@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Ink6128 — an Amstrad CPC 6128 emulator in TypeScript, running in your browser." />
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <title>Ink6128 — Amstrad CPC 6128 emulator</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img src="./logo.svg" alt="" width="36" height="36" />
+        <span>Ink<b>6128</b></span>
+      </a>
+      <nav class="actions">
+        <button id="btn-pause" type="button" title="Pause / resume (F12)">Pause</button>
+        <button id="btn-reset" type="button" title="Reset the machine">Reset</button>
+        <button id="btn-scanlines" type="button" aria-pressed="true" title="Toggle CRT scanlines">CRT</button>
+        <button id="btn-fullscreen" type="button" title="Fullscreen">Fullscreen</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="monitor" id="monitor">
+        <canvas id="screen" width="768" height="272" tabindex="0" aria-label="CPC screen"></canvas>
+        <div class="crt" aria-hidden="true"></div>
+        <div class="overlay" id="overlay">
+          <p id="overlay-text">Loading ROMs…</p>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <span id="status-led" class="led"></span>
+        <span id="status-text">Booting</span>
+        <span class="spacer"></span>
+        <span id="status-speed">—</span>
+      </footer>
+
+      <section class="help">
+        <h2>Keyboard</h2>
+        <ul>
+          <li><kbd>Enter</kbd> Return · <kbd>Backspace</kbd> DEL · <kbd>Delete</kbd> CLR · <kbd>Esc</kbd> ESC</li>
+          <li><kbd>Alt</kbd> COPY · <kbd>Ctrl</kbd> CONTROL · arrows = cursor keys · numpad = f0–f9</li>
+          <li>Type naturally: characters are translated to the CPC layout. Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) types BASIC listings for you.</li>
+        </ul>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
