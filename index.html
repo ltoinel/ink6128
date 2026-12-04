@@ -45,7 +45,7 @@
         >
           <span class="icon" data-icon="joystick"></span><span class="label">Joystick</span>
         </button>
-        <button id="btn-scanlines" type="button" aria-pressed="true" title="Toggle CRT scanlines">
+        <button id="btn-filter" type="button" title="Display filter: CRT, sharp pixels or smoothed edges">
           <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
         </button>
         <button id="btn-fullscreen" type="button" title="Fullscreen">
@@ -58,7 +58,6 @@
       <div class="view" id="view-emulator">
         <section class="monitor" id="monitor">
           <canvas id="screen" width="768" height="272" tabindex="0" aria-label="CPC screen"></canvas>
-          <div class="crt" aria-hidden="true"></div>
           <div class="overlay" id="overlay">
             <p id="overlay-text">Loading ROMs…</p>
           </div>
@@ -369,7 +368,9 @@
           <section id="help-display">
             <h2>Display &amp; sound</h2>
             <p>
-              <b>CRT</b> toggles the scanlines, <b>Fullscreen</b> fills the screen. Browsers only allow sound
+              The display button switches between three filters: <b>CRT</b> (curved glass, scanlines and
+              phosphor mask of an old TV), <b>Sharp</b> (crisp square pixels) and <b>Smooth</b> (staircase
+              edges smoothed, Scale2x-style). <b>Fullscreen</b> fills the screen. Browsers only allow sound
               after a click or a key press: it starts by itself then, and <b>Sound</b> mutes it.
             </p>
           </section>

@@ -4,6 +4,7 @@ import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
+import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
@@ -35,7 +36,9 @@ const led = element('status-led');
 const statusText = element('status-text');
 const statusSpeed = element('status-speed');
 const pauseButton = element('btn-pause');
-const crtButton = element('btn-scanlines');
+const filterButton = element('btn-filter');
+/** The display filter is remembered between visits. */
+const FILTER_KEY = 'ink6128-filter';
 const soundButton = element('btn-sound');
 
 async function loadRom(url: string): Promise<Uint8Array> {
@@ -47,8 +50,7 @@ async function loadRom(url: string): Promise<Uint8Array> {
 /** Drives the emulator from requestAnimationFrame and paints its frame buffer. */
 class Emulator {
   private readonly input: KeyboardInput;
-  private readonly image: ImageData;
-  private readonly context: CanvasRenderingContext2D;
+  private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
   private paused = false;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -61,14 +63,11 @@ class Emulator {
   private elapsedMs = 0;
 
   constructor(private readonly cpc: Cpc) {
-    const context = canvas.getContext('2d', { alpha: false });
-    if (!context) throw new Error('Canvas 2D is not available');
-    this.context = context;
-    this.image = new ImageData(
-      new Uint8ClampedArray(cpc.video.frameBuffer.buffer),
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT,
-    );
+    this.renderer = createRenderer(canvas, cpc.video.frameBuffer, SCREEN_WIDTH, SCREEN_HEIGHT);
+    // ?filter=sharp in the URL overrides the remembered choice.
+    const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
+    this.renderer.filter = FILTERS.find((f) => f === saved) ?? 'crt';
+    this.showFilter();
     this.input = new KeyboardInput(cpc.keyboard);
     this.input.attach(window);
     cpc.onFrame = () => {
@@ -122,6 +121,19 @@ class Emulator {
         console.warn('Audio unavailable', error);
         setButton(soundButton, 'sound-off', 'No sound');
       });
+  }
+
+  /** Cycles through the display filters: CRT, sharp pixels, smoothed edges. */
+  nextFilter(): void {
+    const next: Filter = FILTERS[(FILTERS.indexOf(this.renderer.filter) + 1) % FILTERS.length];
+    this.renderer.filter = next;
+    localStorage.setItem(FILTER_KEY, next);
+    this.showFilter();
+  }
+
+  private showFilter(): void {
+    filterButton.hidden = !this.renderer.filtered;
+    setButton(filterButton, 'crt', FILTER_LABELS[this.renderer.filter]);
   }
 
   /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */
@@ -181,7 +193,7 @@ class Emulator {
     }
     this.elapsedMs += elapsed;
     if (this.elapsedMs >= 1000) this.showSpeed();
-    this.context.putImageData(this.image, 0, 0);
+    this.renderer.draw();
     requestAnimationFrame(this.frame);
   };
 
@@ -230,9 +242,8 @@ function bindControls(emulator: Emulator): void {
   window.addEventListener('gamepadconnected', (event) => {
     emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
   });
-  crtButton.addEventListener('click', () => {
-    const disabled = monitor.classList.toggle('no-crt');
-    crtButton.setAttribute('aria-pressed', String(!disabled));
+  filterButton.addEventListener('click', () => {
+    emulator.nextFilter();
   });
   window.addEventListener('keydown', (event) => {
     if (event.code !== PAUSE_KEY) return;
