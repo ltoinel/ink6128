@@ -11,7 +11,9 @@ mem[0x0000] = 0x76; // warm boot -> HALT
 mem[0x0005] = 0xc9; // BDOS -> RET (intercepted below)
 const cpu = new Z80({
   read: (a) => mem[a],
-  write: (a, v) => { mem[a] = v; },
+  write: (a, v) => {
+    mem[a] = v;
+  },
   ioRead: () => 0xff,
   ioWrite: () => {},
 });
@@ -28,7 +30,10 @@ while (!cpu.halted) {
     if (out.includes('\n')) {
       const lines = out.split('\n');
       out = lines.pop()!;
-      for (const l of lines) { process.stdout.write(l + '\n'); if (l.includes('ERROR')) errors++; }
+      for (const l of lines) {
+        process.stdout.write(l + '\n');
+        if (l.includes('ERROR')) errors++;
+      }
     }
   }
   cpu.step();

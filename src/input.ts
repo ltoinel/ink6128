@@ -1,126 +1,199 @@
 import type { KeyboardMatrix } from './cpc/keyboard';
-import { CpcKey, SPECIAL_KEYS, charToCpc } from './cpc/keyboard';
+import { CpcKey, SPECIAL_KEYS, charToCpc, type KeyStroke } from './cpc/keyboard';
 
-interface Held {
-  key: number;
-  /** Forced CPC shift state for translated characters, or null for raw keys. */
-  shift: boolean | null;
+/** The subset of a DOM KeyboardEvent this module needs (which keeps it testable). */
+export interface KeyEventLike {
+  readonly code: string;
+  readonly key: string;
+  readonly repeat?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
+  preventDefault(): void;
+}
+
+interface HeldKey {
+  readonly key: CpcKey;
+  /** CPC shift state forced by a translated character; null for a raw key. */
+  readonly shift: boolean | null;
   /** Emulated frame at which the key went down. */
-  since: number;
-  /** Frame at which a short tap may be released (set on keyup). */
+  readonly since: number;
+  /** Frame at which a tap shorter than MIN_HOLD_FRAMES is finally released. */
   releaseAt?: number;
 }
 
-/** The firmware scans the keyboard every 1/50 s; keep taps down long enough to be seen. */
+/** The firmware scans the keyboard every 1/50 s: a key must stay down long enough to be seen. */
 const MIN_HOLD_FRAMES = 3;
-const QUEUE = '__queue__';
+/** Frames with no key down between two queued keystrokes, so that repeats register. */
+const GAP_FRAMES = 2;
+/** Extra pause after RETURN, to let BASIC process the line. */
+const RETURN_SETTLE_FRAMES = 6;
+/** Pseudo key code under which the queued keystroke being typed is held. */
+const QUEUE_SLOT = '(queue)';
+const RETURN: KeyStroke = { key: CpcKey.Return, shift: false };
 
 /**
- * Translates browser keyboard events into CPC matrix presses.
- * Printable characters are mapped by the character they produce, so any host
- * layout (AZERTY, QWERTZ…) types what is printed on the key. Very fast typing
- * is buffered so that no keystroke is lost.
+ * Translates host keyboard events into presses on the CPC keyboard matrix.
+ *
+ * Printable characters are mapped by the character they produce rather than
+ * by key position, so any host layout (AZERTY, QWERTZ…) types what is printed
+ * on the key. Keystrokes arriving faster than the CPC can scan them are
+ * queued, as is pasted text.
  */
 export class KeyboardInput {
-  private readonly held = new Map<string, Held>();
+  private readonly held = new Map<string, HeldKey>();
+  /** Host keys whose press went to the queue: their release must be ignored. */
   private readonly queuedCodes = new Set<string>();
+  private readonly queue: KeyStroke[] = [];
+  private queueFrame = 0;
   private hostShift = false;
-  private readonly queue: string[] = [];
-  private queueTimer = 0;
   private frame = 0;
 
   constructor(private readonly matrix: KeyboardMatrix) {}
 
-  attach(target: HTMLElement | Window): void {
-    target.addEventListener('keydown', (e) => this.onKey(e as KeyboardEvent, true));
-    target.addEventListener('keyup', (e) => this.onKey(e as KeyboardEvent, false));
-    window.addEventListener('blur', () => { this.held.clear(); this.hostShift = false; this.refresh(); });
+  /** Listens to keyboard events on a DOM target, and releases keys when focus is lost. */
+  attach(target: EventTarget): void {
+    target.addEventListener('keydown', (e) => {
+      this.keyDown(e as KeyboardEvent);
+    });
+    target.addEventListener('keyup', (e) => {
+      this.keyUp(e as KeyboardEvent);
+    });
+    target.addEventListener('blur', () => {
+      this.releaseAll();
+    });
   }
 
-  private onKey(e: KeyboardEvent, down: boolean): void {
-    if (e.metaKey) return;
-    if (e.ctrlKey && down && (e.code === 'KeyV' || e.code === 'KeyC')) return; // leave copy/paste to the browser
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.hostShift = down;
+  keyDown(event: KeyEventLike): void {
+    if (isHostShortcut(event)) return;
+    if (isShift(event.code)) this.hostShift = true;
 
-    if (!down) {
-      if (this.queuedCodes.delete(e.code)) { e.preventDefault(); return; }
-      const h = this.held.get(e.code);
-      if (h) {
-        if (this.frame - h.since < MIN_HOLD_FRAMES) h.releaseAt = h.since + MIN_HOLD_FRAMES;
-        else this.held.delete(e.code);
-        this.refresh();
-        e.preventDefault();
-      }
+    const stroke = toKeyStroke(event);
+    if (!stroke) return;
+    event.preventDefault();
+    if (event.repeat && (this.held.has(event.code) || this.queuedCodes.has(event.code))) return;
+
+    // A raw key (cursor, shift…) is never queued: it must track the host key exactly.
+    const queueable = stroke.shift !== null || stroke.key === CpcKey.Return;
+    if (queueable && this.isDelivering()) {
+      this.queue.push({ key: stroke.key, shift: stroke.shift ?? false });
+      this.queuedCodes.add(event.code);
       return;
     }
-    if (e.repeat && (this.held.has(e.code) || this.queuedCodes.has(e.code))) { e.preventDefault(); return; }
-
-    const special = SPECIAL_KEYS[e.code];
-    let entry: Held | undefined;
-    if (special !== undefined) entry = { key: special, shift: null, since: this.frame };
-    else if (e.key.length === 1) {
-      const m = charToCpc(e.key);
-      if (m) entry = { key: m.key, shift: m.shift, since: this.frame };
-    }
-    if (!entry) return;
-    e.preventDefault();
-
-    // A keystroke arriving while earlier taps are still being delivered is buffered.
-    const busy = this.queue.length > 0 || [...this.held.values()].some((h) => h.releaseAt !== undefined);
-    if (busy && entry.shift !== null) {
-      this.queue.push(e.key);
-      this.queuedCodes.add(e.code);
-      return;
-    }
-    if (busy && e.code === 'Enter') {
-      this.queue.push('\n');
-      this.queuedCodes.add(e.code);
-      return;
-    }
-    this.held.set(e.code, entry);
+    this.held.set(event.code, { ...stroke, since: this.frame });
     this.refresh();
   }
 
+  keyUp(event: KeyEventLike): void {
+    if (event.metaKey) return;
+    if (isShift(event.code)) this.hostShift = false;
+    if (this.queuedCodes.delete(event.code)) {
+      event.preventDefault();
+      return;
+    }
+    const key = this.held.get(event.code);
+    if (!key) return;
+    event.preventDefault();
+    const earliestRelease = key.since + MIN_HOLD_FRAMES;
+    if (this.frame < earliestRelease) key.releaseAt = earliestRelease;
+    else this.held.delete(event.code);
+    this.refresh();
+  }
+
+  releaseAll(): void {
+    this.held.clear();
+    this.queuedCodes.clear();
+    this.hostShift = false;
+    this.refresh();
+  }
+
+  /** Queues text to be typed into the machine; unmappable characters are skipped. */
+  typeText(text: string): void {
+    for (const ch of text.replace(/\r\n?/g, '\n')) {
+      const stroke = ch === '\n' ? RETURN : charToCpc(ch);
+      if (stroke) this.queue.push(stroke);
+    }
+  }
+
+  /** Number of keystrokes still waiting to be typed. */
+  get pending(): number {
+    return this.queue.length;
+  }
+
+  /** Advances time by one emulated frame (50 Hz). */
+  tick(): void {
+    this.frame++;
+    const expired = this.expireTaps();
+    const typed = this.advanceQueue();
+    if (expired || typed) this.refresh();
+  }
+
+  /** True while earlier keystrokes are still being fed to the CPC. */
+  private isDelivering(): boolean {
+    if (this.queue.length > 0) return true;
+    for (const key of this.held.values()) if (key.releaseAt !== undefined) return true;
+    return false;
+  }
+
+  private expireTaps(): boolean {
+    let changed = false;
+    for (const [code, key] of this.held) {
+      if (key.releaseAt !== undefined && this.frame >= key.releaseAt) {
+        this.held.delete(code);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /** Types the keystroke at the head of the queue: press, hold, release, pause. */
+  private advanceQueue(): boolean {
+    const stroke = this.queue.at(0);
+    if (!stroke) return false;
+    const hostKeysDown = this.held.size > (this.held.has(QUEUE_SLOT) ? 1 : 0);
+    if (hostKeysDown) return false;
+
+    this.queueFrame++;
+    if (this.queueFrame === 1) {
+      this.held.set(QUEUE_SLOT, { ...stroke, since: this.frame });
+      return true;
+    }
+    if (this.queueFrame === 1 + MIN_HOLD_FRAMES) {
+      this.held.delete(QUEUE_SLOT);
+      return true;
+    }
+    const settle = stroke.key === CpcKey.Return ? RETURN_SETTLE_FRAMES : 0;
+    if (this.queueFrame >= 1 + MIN_HOLD_FRAMES + GAP_FRAMES + settle) {
+      this.queue.shift();
+      this.queueFrame = 0;
+    }
+    return false;
+  }
+
+  /** Rebuilds the matrix from the held keys. The latest translated character decides SHIFT. */
   private refresh(): void {
     this.matrix.releaseAll();
     let shift = this.hostShift;
-    for (const h of this.held.values()) {
-      this.matrix.press(h.key);
-      if (h.shift !== null) shift = h.shift;
+    for (const key of this.held.values()) {
+      this.matrix.press(key.key);
+      if (key.shift !== null) shift = key.shift;
     }
     if (shift) this.matrix.press(CpcKey.Shift);
     else this.matrix.release(CpcKey.Shift);
   }
+}
 
-  /** Types text into the machine, one character every few frames. */
-  typeText(text: string): void {
-    for (const ch of text.replace(/\r\n?/g, '\n')) this.queue.push(ch);
-  }
+function isShift(code: string): boolean {
+  return code === 'ShiftLeft' || code === 'ShiftRight';
+}
 
-  /** Must be called once per emulated frame (50 Hz). */
-  tick(): void {
-    this.frame++;
-    let changed = false;
-    for (const [code, h] of this.held) {
-      if (h.releaseAt !== undefined && this.frame >= h.releaseAt) { this.held.delete(code); changed = true; }
-    }
+/** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
+function isHostShortcut(event: KeyEventLike): boolean {
+  if (event.metaKey) return true;
+  return Boolean(event.ctrlKey) && (event.code === 'KeyV' || event.code === 'KeyC');
+}
 
-    const others = [...this.held.keys()].some((k) => k !== QUEUE);
-    if (this.queue.length > 0 && !others) {
-      this.queueTimer++;
-      if (this.queueTimer === 1) {
-        const ch = this.queue[0];
-        const m = ch === '\n' ? { key: CpcKey.Return, shift: false } : charToCpc(ch);
-        if (m) this.held.set(QUEUE, { key: m.key, shift: m.shift, since: this.frame });
-        changed = true;
-      } else if (this.queueTimer === 1 + MIN_HOLD_FRAMES) {
-        this.held.delete(QUEUE);
-        changed = true;
-      } else if (this.queueTimer >= (this.queue[0] === '\n' ? 10 : 2 + MIN_HOLD_FRAMES)) {
-        this.queue.shift();
-        this.queueTimer = 0;
-      }
-    }
-    if (changed) this.refresh();
-  }
+function toKeyStroke(event: KeyEventLike): { key: CpcKey; shift: boolean | null } | undefined {
+  const special = SPECIAL_KEYS[event.code];
+  if (special !== undefined) return { key: special, shift: null };
+  return event.key.length === 1 ? charToCpc(event.key) : undefined;
 }
