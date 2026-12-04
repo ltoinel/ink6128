@@ -428,3 +428,175 @@ kbd {
     transform: rotate(360deg);
   }
 }
+.debugger {
+  margin-top: 12px;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d123866;
+  font-size: 0.9rem;
+}
+.debugger-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.debugger-bar .spacer {
+  flex: 1;
+}
+.debugger .drive-icon {
+  opacity: 1;
+  filter: none;
+  color: var(--accent);
+}
+.debugger-state {
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+}
+.debugger.running .debugger-state {
+  color: #3dff8a;
+}
+.debugger-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .debugger-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.debugger form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.debugger input {
+  width: 7em;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+}
+.debugger input.invalid {
+  border-color: #ff7a7a;
+}
+.debugger form button {
+  padding: 3px 10px;
+}
+.debugger ol,
+.debugger ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    0.85rem/1.55 ui-monospace,
+    monospace;
+}
+.debugger-code li {
+  display: grid;
+  grid-template-columns: 14px 4.5ch 13ch 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.debugger-code li:hover {
+  background: #ffffff0d;
+}
+.debugger-code li.current {
+  background: #ffd23f26;
+  color: var(--accent);
+}
+.debugger-code .gutter {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.debugger-code li.breakpoint .gutter {
+  background: #ff3d5a;
+  box-shadow: 0 0 6px #ff3d5a;
+}
+.debugger .address {
+  color: var(--muted);
+}
+.debugger-code .bytes {
+  overflow: hidden;
+  color: #6f76ad;
+  text-overflow: ellipsis;
+}
+.debugger-registers {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 2px 10px;
+  justify-content: start;
+  font:
+    0.85rem/1.5 ui-monospace,
+    monospace;
+}
+.debugger-registers .name {
+  color: var(--muted);
+  text-align: right;
+}
+.debugger-flags {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  font:
+    0.8rem ui-monospace,
+    monospace;
+}
+.debugger-flags span {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+}
+.debugger-flags span.set {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.debugger-interrupts {
+  margin-top: 6px;
+  color: var(--muted);
+  font:
+    0.8rem ui-monospace,
+    monospace;
+}
+.debugger h3 {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.debugger-list li {
+  cursor: pointer;
+}
+.debugger-list li:hover {
+  color: var(--accent);
+}
+.debugger-list li.empty {
+  color: var(--muted);
+  cursor: default;
+}
+.debugger-memory {
+  margin-top: 14px !important;
+}
+.debugger-dump {
+  margin: 0;
+  overflow-x: auto;
+  color: var(--text);
+  font:
+    0.85rem/1.5 ui-monospace,
+    monospace;
+}

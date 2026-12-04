@@ -64,6 +64,12 @@ export class Cpc implements Z80Bus, CrtcListener {
 
   /** T-states executed beyond the budget of the previous run() call. */
   private overrun = 0;
+  /** Addresses where run() stops before executing the instruction. */
+  readonly breakpoints = new Set<number>();
+  /** Set when run() stopped on a breakpoint; cleared by the next run(). */
+  breakpointHit: number | undefined;
+  /** The breakpoint run() stopped on, passed over when execution resumes. */
+  private resumeFrom: number | undefined;
   /** Bus accesses of the current instruction, to apply the Gate Array's wait states. */
   private readonly busTimer = new BusTimer();
   /** Characters already drawn during the current instruction (before an I/O write). */
@@ -106,26 +112,42 @@ export class Cpc implements Z80Bus, CrtcListener {
     this.fdc.reset();
     this.keyboard.releaseAll();
     this.overrun = 0;
+    this.resumeFrom = undefined;
   }
 
   /**
-   * Runs the machine for (at least) the given number of T-states.
-   *
-   * Every instruction is stretched to a whole number of microseconds, as the
-   * Gate Array does with its WAIT signal. This is an approximation: the real
-   * stretching depends on each machine cycle of the instruction.
+   * Runs the machine for (at least) the given number of T-states, or until
+   * the CPU reaches a breakpoint (then breakpointHit is set and the rest of
+   * the time is dropped). Calling run() again resumes past that breakpoint.
    */
   run(tStates: number): void {
     let remaining = tStates - this.overrun;
+    this.breakpointHit = undefined;
     while (remaining > 0) {
-      const chars = this.step();
-      remaining -= chars * T_STATES_PER_CHAR;
-      this.clockVideo(chars);
-      this.psg.advance(chars);
-      this.fdc.advance(chars);
-      this.tape.advance(chars);
+      if (this.breakpoints.size > 0 && this.stopsAt(this.cpu.pc)) {
+        this.breakpointHit = this.resumeFrom = this.cpu.pc;
+        this.overrun = 0;
+        return;
+      }
+      remaining -= this.stepInstruction() * T_STATES_PER_CHAR;
     }
     this.overrun = -remaining;
+  }
+
+  private stopsAt(pc: number): boolean {
+    if (pc === this.resumeFrom) return false;
+    return this.breakpoints.has(pc) && !this.cpu.halted;
+  }
+
+  /** Executes one instruction with all the chips clocked; returns its length in microseconds. */
+  stepInstruction(): number {
+    this.resumeFrom = undefined;
+    const chars = this.step();
+    this.clockVideo(chars);
+    this.psg.advance(chars);
+    this.fdc.advance(chars);
+    this.tape.advance(chars);
+    return chars;
   }
 
   /** Executes one instruction; returns its length in microseconds (CRTC characters). */

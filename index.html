@@ -48,6 +48,14 @@
         <button id="btn-filter" type="button" title="Display filter: CRT, sharp pixels or smoothed edges">
           <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
         </button>
+        <button
+          id="btn-debug"
+          type="button"
+          title="Debugger: registers, code, memory, breakpoints"
+          aria-pressed="false"
+        >
+          <span class="icon" data-icon="bug"></span><span class="label">Debug</span>
+        </button>
         <button id="btn-fullscreen" type="button" title="Fullscreen">
           <span class="icon" data-icon="fullscreen"></span><span class="label">Fullscreen</span>
         </button>
@@ -156,6 +164,57 @@
             </button>
           </div>
         </section>
+
+        <section class="debugger" id="debugger" hidden aria-label="Debugger">
+          <div class="debugger-bar">
+            <span class="drive-icon" data-icon="bug"></span>
+            <span class="drive-label">Debugger</span>
+            <span class="debugger-state" data-field="state">Running</span>
+            <span class="spacer"></span>
+            <button data-action="break" type="button" title="Stop or continue (F9)">Break</button>
+            <button data-action="step" type="button" title="Execute one instruction (F7)">Step</button>
+            <button data-action="over" type="button" title="Step over a CALL, RST or loop (F8)">
+              Step over
+            </button>
+          </div>
+          <div class="debugger-grid">
+            <div class="debugger-code">
+              <form data-form="goto">
+                <label
+                  >Code <input name="address" placeholder="PC" autocomplete="off" spellcheck="false"
+                /></label>
+                <button type="submit">Go</button>
+              </form>
+              <ol data-field="code" title="Click a line to set or clear a breakpoint"></ol>
+            </div>
+            <div class="debugger-side">
+              <div class="debugger-registers" data-field="registers"></div>
+              <div class="debugger-flags" data-field="flags"></div>
+              <div class="debugger-interrupts" data-field="interrupts"></div>
+              <h3>Stack</h3>
+              <ol class="debugger-list" data-field="stack"></ol>
+              <h3>Breakpoints</h3>
+              <form data-form="breakpoint">
+                <input
+                  name="address"
+                  placeholder="&amp;BB5A"
+                  aria-label="Breakpoint address"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="submit">Add</button>
+              </form>
+              <ul class="debugger-list" data-field="breakpoints"></ul>
+            </div>
+          </div>
+          <form class="debugger-memory" data-form="memory">
+            <label
+              >Memory <input name="address" value="&amp;0000" autocomplete="off" spellcheck="false"
+            /></label>
+            <button type="submit">Show</button>
+          </form>
+          <pre class="debugger-dump" data-field="memory"></pre>
+        </section>
       </div>
 
       <div class="view" id="view-editor" hidden>
@@ -195,7 +254,7 @@
             <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Discs</a> ·
             <a href="#help-tape">Cassettes</a> · <a href="#help-editor">BASIC editor</a> ·
             <a href="#help-states">Save states</a> · <a href="#help-display">Display &amp; sound</a> ·
-            <a href="#help-basic">BASIC cheat sheet</a> ·
+            <a href="#help-debugger">Debugger</a> · <a href="#help-basic">BASIC cheat sheet</a> ·
             <a href="#help-trouble">Troubleshooting</a>
           </nav>
 
@@ -370,8 +429,49 @@
             <p>
               The display button switches between three filters: <b>CRT</b> (curved glass, scanlines and
               phosphor mask of an old TV), <b>Sharp</b> (crisp square pixels) and <b>Smooth</b> (staircase
-              edges smoothed, Scale2x-style). <b>Fullscreen</b> fills the screen. Browsers only allow sound
-              after a click or a key press: it starts by itself then, and <b>Sound</b> mutes it.
+              edges smoothed, Scale2x-style); the filters need WebGL, without it the picture is shown as is.
+              <b>Fullscreen</b> fills the screen. Browsers only allow sound after a click or a key press: it
+              starts by itself then, and <b>Sound</b> mutes it.
+            </p>
+          </section>
+
+          <section id="help-debugger">
+            <h2>Debugger</h2>
+            <p>
+              <b>Debug</b> opens a panel under the screen for looking inside running programs: the Z80
+              registers and flags, the stack, the code being executed (disassembled) and a memory dump.
+              Addresses are typed in hexadecimal (<code>&amp;BB5A</code>, <code>BB5A</code>,
+              <code>$BB5A</code>) or as a register name (<code>HL</code>, <code>SP</code>).
+            </p>
+            <table>
+              <tr>
+                <th>Action</th>
+                <th>How</th>
+              </tr>
+              <tr>
+                <td>Stop / continue</td>
+                <td><b>Break</b> / <b>Continue</b>, or <kbd>F9</kbd></td>
+              </tr>
+              <tr>
+                <td>Execute one instruction</td>
+                <td><b>Step</b>, or <kbd>F7</kbd></td>
+              </tr>
+              <tr>
+                <td>Run a <code>CALL</code>, <code>RST</code> or loop in one go</td>
+                <td><b>Step over</b>, or <kbd>F8</kbd></td>
+              </tr>
+              <tr>
+                <td>Set or clear a breakpoint</td>
+                <td>Click a line of code, or type its address under <i>Breakpoints</i></td>
+              </tr>
+              <tr>
+                <td>See the code a return address goes back to</td>
+                <td>Click a stack entry</td>
+              </tr>
+            </table>
+            <p>
+              Memory is shown as the Z80 currently sees it, with the ROM and RAM banks selected at that
+              moment. The machine stops <i>before</i> executing the instruction of a breakpoint.
             </p>
           </section>
 

@@ -55,10 +55,13 @@ export class KeyboardInput {
 
   constructor(private readonly matrix: KeyboardMatrix) {}
 
-  /** Listens to keyboard events on a DOM target, and releases keys when focus is lost. */
+  /**
+   * Listens to keyboard events on a DOM target, and releases keys when focus
+   * is lost. Typing in a text field of the page is left to that field.
+   */
   attach(target: EventTarget): void {
     target.addEventListener('keydown', (e) => {
-      this.keyDown(e as KeyboardEvent);
+      if (!isTextField(e.target)) this.keyDown(e as KeyboardEvent);
     });
     target.addEventListener('keyup', (e) => {
       this.keyUp(e as KeyboardEvent);
@@ -208,6 +211,13 @@ function isShift(code: string): boolean {
 }
 
 /** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
+/** A form field or editable element: its keys belong to the page, not to the CPC. */
+function isTextField(target: EventTarget | null): boolean {
+  const element = target as { tagName?: string; isContentEditable?: boolean } | null;
+  if (!element?.tagName) return false;
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName) || element.isContentEditable === true;
+}
+
 function isHostShortcut(event: KeyEventLike): boolean {
   if (event.metaKey) return true;
   return Boolean(event.ctrlKey) && (event.code === 'KeyV' || event.code === 'KeyC');

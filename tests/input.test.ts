@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CpcKey, KeyboardMatrix } from '../src/cpc/keyboard';
 import { KeyboardInput, type KeyEventLike } from '../src/input';
 
@@ -194,6 +194,17 @@ describe('KeyboardInput', () => {
     dispatch('keydown', 'KeyB', 'b');
     target.dispatchEvent(new Event('blur'));
     expect(isDown(CpcKey.B)).toBe(false);
+  });
+
+  it('leaves the keys typed in a text field of the page to that field', () => {
+    for (const tagName of ['TEXTAREA', 'INPUT']) {
+      const field = Object.assign(new EventTarget(), { tagName });
+      input.attach(field);
+      const preventDefault = vi.fn();
+      field.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyA', key: 'a', preventDefault }));
+      expect(isDown(CpcKey.A)).toBe(false);
+      expect(preventDefault).not.toHaveBeenCalled();
+    }
   });
 
   it('drives joystick 0 with the arrows and X/Z in joystick mode', () => {

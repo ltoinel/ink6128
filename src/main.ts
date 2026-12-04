@@ -8,6 +8,7 @@ import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } fr
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
+import { DebuggerPanel } from './ui/debugger-panel';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -52,11 +53,12 @@ class Emulator {
   private readonly input: KeyboardInput;
   private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
-  private paused = false;
+  paused = false;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   readonly drives: DrivePanel[];
   readonly snapshots: SnapshotControls;
   readonly tape: TapePanel;
+  readonly debugger: DebuggerPanel;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -84,6 +86,7 @@ class Emulator {
     this.snapshots = bindSnapshots(cpc, element('states'), (text) => {
       this.flash(text);
     });
+    this.debugger = new DebuggerPanel(element('debugger'), cpc, this);
   }
 
   /** Shows a short message in the status bar. */
@@ -166,14 +169,21 @@ class Emulator {
   }
 
   togglePause(): void {
-    this.paused = !this.paused;
+    this.setPaused(!this.paused);
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
     setButton(pauseButton, this.paused ? 'play' : 'pause', this.paused ? 'Resume' : 'Pause');
     this.showStatus();
+    this.debugger.update();
   }
 
   reset(): void {
     this.input.releaseAll();
     this.cpc.reset();
+    this.debugger.update();
     canvas.focus();
   }
 
@@ -190,7 +200,9 @@ class Emulator {
       this.emulatedMs += elapsed;
       this.audio.play(this.cpc.psg.takeSamples());
       this.tape.update();
+      if (this.cpc.breakpointHit !== undefined) this.debugger.onBreak();
     }
+    this.debugger.tick();
     this.elapsedMs += elapsed;
     if (this.elapsedMs >= 1000) this.showSpeed();
     this.renderer.draw();
@@ -241,6 +253,10 @@ function bindControls(emulator: Emulator): void {
   });
   window.addEventListener('gamepadconnected', (event) => {
     emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
+  });
+  const debugButton = element('btn-debug');
+  debugButton.addEventListener('click', () => {
+    debugButton.setAttribute('aria-pressed', String(emulator.debugger.toggle()));
   });
   filterButton.addEventListener('click', () => {
     emulator.nextFilter();

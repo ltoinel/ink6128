@@ -1,0 +1,216 @@
+import type { Cpc } from '../cpc/cpc';
+import { Debugger, parseAddress, type Register } from '../cpc/debugger';
+import { hex16 } from '../z80/disasm';
+
+/** What the panel needs from the emulator loop. */
+export interface DebugHost {
+  readonly paused: boolean;
+  setPaused(paused: boolean): void;
+}
+
+const CODE_LINES = 18;
+const MEMORY_ROWS = 8;
+/** While the machine runs, the panel is refreshed every few frames only. */
+const REFRESH_FRAMES = 10;
+const KEYS = { break: 'F9', step: 'F7', over: 'F8' } as const;
+
+const plain = (value: number, digits: number): string =>
+  value.toString(16).toUpperCase().padStart(digits, '0');
+
+function field(root: HTMLElement, name: string): HTMLElement {
+  const found = root.querySelector<HTMLElement>(`[data-field="${name}"]`);
+  if (!found) throw new Error(`Missing debugger field ${name}`);
+  return found;
+}
+
+/**
+ * The debugger panel under the screen: registers, flags, stack, disassembly
+ * with breakpoints, memory dump; break, step into, step over.
+ */
+export class DebuggerPanel {
+  readonly debug: Debugger;
+  /** Address the disassembly starts from; undefined follows the PC. */
+  private codeAddress: number | undefined;
+  private memoryAddress = 0;
+  private frames = 0;
+
+  constructor(
+    readonly root: HTMLElement,
+    private readonly cpc: Cpc,
+    private readonly host: DebugHost,
+  ) {
+    this.debug = new Debugger(cpc);
+    root.addEventListener('click', (event) => {
+      this.onClick(event);
+    });
+    root.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.onSubmit(event.target as HTMLFormElement);
+    });
+    window.addEventListener('keydown', (event) => {
+      if (!this.visible) return;
+      const action = Object.entries(KEYS).find(([, key]) => key === event.code)?.[0];
+      if (!action) return;
+      event.preventDefault();
+      this.run(action);
+    });
+  }
+
+  get visible(): boolean {
+    return !this.root.hidden;
+  }
+
+  toggle(): boolean {
+    this.root.hidden = !this.root.hidden;
+    if (this.visible) this.update();
+    return this.visible;
+  }
+
+  /** The machine stopped on a breakpoint. */
+  onBreak(): void {
+    this.debug.stopped();
+    this.host.setPaused(true);
+    this.codeAddress = undefined;
+    if (!this.visible) this.toggle();
+    this.update();
+  }
+
+  /** Called on every frame. */
+  tick(): void {
+    if (!this.visible || this.host.paused) return;
+    if (++this.frames % REFRESH_FRAMES === 0) this.update();
+  }
+
+  private run(action: string): void {
+    this.codeAddress = undefined;
+    switch (action) {
+      case 'break':
+        if (!this.host.paused) this.debug.stopped();
+        this.host.setPaused(!this.host.paused);
+        break;
+      case 'step':
+        this.host.setPaused(true);
+        this.debug.stepInto();
+        break;
+      case 'over':
+        this.host.setPaused(true);
+        // A CALL runs at full speed until it returns: onBreak() comes then.
+        if (this.debug.stepOver()) this.host.setPaused(false);
+        break;
+    }
+    this.update();
+  }
+
+  private onClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    const button = target.closest<HTMLButtonElement>('button[data-action]');
+    if (button) {
+      this.run(button.dataset.action ?? '');
+      return;
+    }
+    const line = target.closest<HTMLElement>('[data-address]');
+    if (line?.dataset.address) {
+      const address = Number(line.dataset.address);
+      // A stack entry shows the code it returns to; a code line or a listed breakpoint toggles it.
+      if (line.dataset.kind === 'jump') this.codeAddress = address;
+      else this.debug.toggleBreakpoint(address);
+      this.update();
+    }
+  }
+
+  private onSubmit(form: HTMLFormElement): void {
+    const input = form.elements.namedItem('address') as HTMLInputElement | null;
+    if (!input) return;
+    const address = parseAddress(input.value, this.debug.registers());
+    input.classList.toggle('invalid', address === undefined);
+    if (address === undefined) return;
+    switch (form.dataset.form) {
+      case 'goto':
+        this.codeAddress = address;
+        break;
+      case 'memory':
+        this.memoryAddress = address;
+        break;
+      case 'breakpoint':
+        this.debug.toggleBreakpoint(address);
+        input.value = '';
+        break;
+    }
+    this.update();
+  }
+
+  update(): void {
+    if (!this.visible) return;
+    const paused = this.host.paused;
+    this.root.classList.toggle('running', !paused);
+    const breakButton = this.root.querySelector<HTMLButtonElement>('[data-action="break"]');
+    if (breakButton) breakButton.textContent = paused ? 'Continue' : 'Break';
+    field(this.root, 'state').textContent = paused ? `Stopped at ${hex16(this.cpc.cpu.pc)}` : 'Running';
+    this.renderRegisters(this.debug.registers());
+    this.renderCode();
+    this.renderStack();
+    this.renderBreakpoints();
+    this.renderMemory();
+  }
+
+  private renderRegisters(registers: Register[]): void {
+    field(this.root, 'registers').innerHTML = registers
+      .map((r) => `<span class="name">${r.name}</span><span class="value">${plain(r.value, r.digits)}</span>`)
+      .join('');
+    field(this.root, 'flags').innerHTML = this.debug
+      .flags()
+      .map((f) => `<span class="${f.set ? 'set' : ''}">${f.name}</span>`)
+      .join('');
+    field(this.root, 'interrupts').textContent = this.debug.interruptState();
+  }
+
+  private renderCode(): void {
+    const pc = this.cpc.cpu.pc;
+    const lines = this.debug.disassembly(CODE_LINES, this.codeAddress ?? pc);
+    field(this.root, 'code').innerHTML = lines
+      .map((line) => {
+        const classes = [
+          line.address === pc ? 'current' : '',
+          this.cpc.breakpoints.has(line.address) ? 'breakpoint' : '',
+        ].join(' ');
+        const bytes = line.bytes.map((b) => plain(b, 2)).join(' ');
+        return (
+          `<li class="${classes}" data-address="${line.address}">` +
+          `<span class="gutter" title="Toggle breakpoint"></span>` +
+          `<span class="address">${plain(line.address, 4)}</span>` +
+          `<span class="bytes">${bytes}</span><span class="text">${line.text}</span></li>`
+        );
+      })
+      .join('');
+  }
+
+  private renderStack(): void {
+    field(this.root, 'stack').innerHTML = this.debug
+      .stack()
+      .map(
+        (entry) =>
+          `<li data-address="${entry.value}" data-kind="jump" title="Disassemble from ${hex16(entry.value)}">` +
+          `<span class="address">${plain(entry.address, 4)}</span> ${plain(entry.value, 4)}</li>`,
+      )
+      .join('');
+  }
+
+  private renderBreakpoints(): void {
+    const breakpoints = this.debug.breakpoints();
+    field(this.root, 'breakpoints').innerHTML = breakpoints.length
+      ? breakpoints
+          .map(
+            (address) =>
+              `<li data-address="${address}" data-kind="breakpoint" title="Remove">${hex16(address)} ✕</li>`,
+          )
+          .join('')
+      : '<li class="empty">None: click a line of code</li>';
+  }
+
+  private renderMemory(): void {
+    field(this.root, 'memory').textContent = this.debug
+      .memory(this.memoryAddress, MEMORY_ROWS)
+      .map((row) => `${plain(row.address, 4)}  ${row.bytes.map((b) => plain(b, 2)).join(' ')}  ${row.text}`)
+      .join('\n');
+  }
+}
