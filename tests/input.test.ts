@@ -195,4 +195,33 @@ describe('KeyboardInput', () => {
     target.dispatchEvent(new Event('blur'));
     expect(isDown(CpcKey.B)).toBe(false);
   });
+
+  it('drives joystick 0 with the arrows and X/Z in joystick mode', () => {
+    input.keyDown(event('ArrowUp', 'ArrowUp'));
+    expect(isDown(CpcKey.CursorUp)).toBe(true);
+    input.keyUp(event('ArrowUp', 'ArrowUp'));
+    ticks(5);
+    input.joystickMode = true;
+    input.keyDown(event('ArrowLeft', 'ArrowLeft'));
+    input.keyDown(event('KeyX', 'x'));
+    expect(isDown(CpcKey.JoyLeft)).toBe(true);
+    expect(isDown(CpcKey.JoyFire1)).toBe(true);
+    expect(isDown(CpcKey.CursorLeft)).toBe(false);
+    input.keyDown(event('KeyA', 'a')); // other keys still type
+    expect(isDown(CpcKey.A)).toBe(true);
+  });
+
+  it('merges the keys held by other devices, such as a gamepad', () => {
+    input.setExternal('pad', [CpcKey.JoyUp, CpcKey.JoyFire2]);
+    expect(isDown(CpcKey.JoyUp)).toBe(true);
+    input.keyDown(event('KeyA', 'a'));
+    expect(isDown(CpcKey.JoyFire2)).toBe(true);
+    input.setExternal('pad', [CpcKey.JoyUp, CpcKey.JoyFire2]); // unchanged: no refresh needed
+    input.setExternal('pad', []);
+    expect(isDown(CpcKey.JoyUp)).toBe(false);
+    expect(isDown(CpcKey.A)).toBe(true);
+    input.setExternal('pad', [CpcKey.JoyDown]);
+    input.releaseAll();
+    expect(isDown(CpcKey.JoyDown)).toBe(false);
+  });
 });

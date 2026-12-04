@@ -6,6 +6,7 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { KeyboardInput } from './input';
+import { gamepadKeys } from './joystick';
 
 const SYSTEM_ROM_URL = './roms/cpc6128.rom';
 const AMSDOS_ROM_URL = './roms/amsdos.rom';
@@ -114,6 +115,20 @@ class Emulator {
       });
   }
 
+  /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */
+  toggleJoystick(): boolean {
+    this.input.joystickMode = !this.input.joystickMode;
+    this.input.releaseAll();
+    this.flash(this.input.joystickMode ? 'Joystick: arrows + X / Z' : 'Arrows are the cursor keys');
+    return this.input.joystickMode;
+  }
+
+  /** Reads the first connected gamepad into joystick 0. */
+  private pollGamepad(): void {
+    const pad = navigator.getGamepads().find((p) => p !== null);
+    this.input.setExternal('gamepad', pad ? gamepadKeys(pad) : []);
+  }
+
   toggleMute(): void {
     if (!this.audio.running) {
       this.enableSound();
@@ -149,6 +164,7 @@ class Emulator {
     const elapsed = Math.min(now - this.lastTime, MAX_FRAME_MS);
     this.lastTime = now;
     if (!this.paused) {
+      this.pollGamepad();
       this.cpc.run(Math.round(elapsed * T_STATES_PER_MS));
       this.emulatedMs += elapsed;
       this.audio.play(this.cpc.psg.takeSamples());
@@ -196,6 +212,14 @@ function bindControls(emulator: Emulator): void {
       { once: true },
     );
   }
+  const joystickButton = element('btn-joystick');
+  joystickButton.addEventListener('click', () => {
+    joystickButton.setAttribute('aria-pressed', String(emulator.toggleJoystick()));
+    canvas.focus();
+  });
+  window.addEventListener('gamepadconnected', (event) => {
+    emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
+  });
   crtButton.addEventListener('click', () => {
     const disabled = monitor.classList.toggle('no-crt');
     crtButton.setAttribute('aria-pressed', String(!disabled));
