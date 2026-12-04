@@ -48,15 +48,45 @@
         <span id="status-speed">—</span>
       </footer>
 
-      <section class="drive" id="drive" aria-live="polite">
-        <span class="drive-label">Drive A</span>
-        <span id="drive-name" class="drive-name">No disc — drop a .dsk file on the screen</span>
-        <span class="spacer"></span>
-        <code id="drive-command" hidden></code>
-        <button id="btn-run-disc" type="button" hidden title="Type the command that starts this disc">
-          Run
-        </button>
-        <button id="btn-eject" type="button" hidden title="Eject the disc">Eject</button>
+      <section class="drives" aria-live="polite">
+        <div class="drive" data-drive="0">
+          <span class="drive-label">Drive A</span>
+          <span class="drive-name">No disc</span>
+          <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+            >modified</span
+          >
+          <span class="spacer"></span>
+          <code class="drive-command" hidden></code>
+          <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+            Run
+          </button>
+          <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
+          <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
+          <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+            Save
+          </button>
+          <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+          <input type="file" accept=".dsk" hidden />
+        </div>
+        <div class="drive" data-drive="1">
+          <span class="drive-label">Drive B</span>
+          <span class="drive-name">No disc</span>
+          <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+            >modified</span
+          >
+          <span class="spacer"></span>
+          <code class="drive-command" hidden></code>
+          <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+            Run
+          </button>
+          <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
+          <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
+          <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+            Save
+          </button>
+          <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+          <input type="file" accept=".dsk" hidden />
+        </div>
       </section>
 
       <section class="help">
@@ -71,8 +101,9 @@
             types BASIC listings for you.
           </li>
           <li>
-            Discs: drop a <code>.dsk</code> file on the screen, then type <code>CAT</code> to list it,
-            <code>RUN"name</code> or <code>|CPM</code> to start it.
+            Discs: drop a <code>.dsk</code> file on the screen (or on drive B), then type <code>CAT</code> to
+            list it, <code>RUN"name</code> or <code>|CPM</code> to start it. <code>|B</code> switches to drive
+            B. Written discs are kept in your browser; <b>Save</b> downloads them.
           </li>
         </ul>
       </section>

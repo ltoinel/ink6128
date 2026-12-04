@@ -16,6 +16,11 @@ export interface Sector {
   /** Rewritten when the sector is written with or without a deleted data mark. */
   st2: number;
   data: Uint8Array;
+  /**
+   * Weak (random) sectors: the different versions read from the original disk.
+   * A protection reads the sector several times and expects the data to change.
+   */
+  copies?: Uint8Array[] | undefined;
 }
 
 export interface Track {
@@ -26,7 +31,9 @@ export interface DiskImage {
   /** tracks[side][track]; an unformatted track has no sectors. */
   readonly tracks: Track[][];
   readonly sides: number;
-  readonly trackCount: number;
+  /** Grows when the CPC formats a track beyond the end of the image. */
+  trackCount: number; /** The write-protect tab: writes and formats fail with "not writable". */
+  writeProtected?: boolean;
 }
 
 const DISK_INFO_SIZE = 0x100;
@@ -86,6 +93,8 @@ function parseTrack(block: Uint8Array, extended: boolean): Track {
     const storedLength = extended ? block[info + 6] | (block[info + 7] << 8) : 0;
     // Standard images store every sector with the track's sector size.
     const length = storedLength || sectorSize(extended ? n : block[0x14]);
+    const stored = block.slice(dataOffset, dataOffset + length);
+    const copies = weakCopies(stored, n);
     sectors.push({
       c: block[info],
       h: block[info + 1],
@@ -93,11 +102,23 @@ function parseTrack(block: Uint8Array, extended: boolean): Track {
       n,
       st1: block[info + 4],
       st2: block[info + 5],
-      data: block.slice(dataOffset, dataOffset + length),
+      data: copies?.[0] ?? stored,
+      copies,
     });
     dataOffset += length;
   }
   return { sectors };
+}
+
+/**
+ * Extended images store a weak sector as several copies one after the other:
+ * the stored length is then a multiple of the declared size.
+ */
+function weakCopies(stored: Uint8Array, n: number): Uint8Array[] | undefined {
+  const size = sectorSize(n);
+  const count = stored.length / size;
+  if (!Number.isInteger(count) || count < 2) return undefined;
+  return Array.from({ length: count }, (_, i) => stored.slice(i * size, (i + 1) * size));
 }
 
 /** AMSDOS disk formats, with the number of their first sector. */

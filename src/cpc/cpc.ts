@@ -111,6 +111,7 @@ export class Cpc implements Z80Bus, CrtcListener {
         this.crtc.clock();
       }
       this.psg.advance(chars);
+      this.fdc.advance(chars);
     }
     this.overrun = -remaining;
   }

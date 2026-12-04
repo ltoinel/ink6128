@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
-import { parseDsk } from '../src/disk/dsk';
+import { listFiles, parseDsk } from '../src/disk/dsk';
+import { createBlankDisk } from '../src/disk/dsk-writer';
 import { KeyboardInput } from '../src/input';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
@@ -121,5 +122,12 @@ describe('CPC 6128 with the Amstrad firmware', () => {
   it('reports a missing disc', () => {
     type('CAT\n', 3);
     expect(screen().join('\n')).toContain('Drive A: disc missing');
+  });
+
+  it('uses drive B with |B, on a disc created by the emulator', () => {
+    cpc.insertDisk(createBlankDisk(), 1);
+    type('|B\n10 PRINT "ON B"\nSAVE"B\nCAT\n', 4);
+    expect(screen().join('\n')).toContain('Drive B: user  0');
+    expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
   });
 });

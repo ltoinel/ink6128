@@ -195,11 +195,16 @@ kbd {
   height: 100%;
   aspect-ratio: 768 / 544;
 }
+.drives {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
 .drive {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 8px 12px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -221,6 +226,16 @@ kbd {
 }
 .drive.loaded .drive-name {
   color: var(--text);
+}
+.drive-modified {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f5b94233;
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+.drive.dragging {
+  outline: 2px solid var(--accent);
 }
 .drive code {
   font-family: ui-monospace, monospace;

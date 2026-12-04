@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseDsk } from '../src/disk/dsk';
-import { Fdc } from '../src/disk/fdc';
+import { Fdc, REVOLUTION_US } from '../src/disk/fdc';
 import { amsdosTrack, buildExtendedDsk, type TrackSpec } from './helpers/dsk-builder';
 
 // Main status register values.
@@ -224,9 +224,84 @@ describe('Fdc', () => {
     expect(results()[2]).toBe(0x40);
   });
 
-  it('refuses to format, reporting the disk as write protected', () => {
+  it('formats a track with the sector IDs sent by the CPU', () => {
+    const written: number[] = [];
+    fdc.onWrite = (drive) => written.push(drive);
+    send(FORMAT, 0, 2, 2, 0x52, 0x11);
+    expect(fdc.readStatus()).toBe(WRITING);
+    send(0, 0, 0x41, 2, 0, 0, 0x42, 2);
+    expect(results()).toEqual([0, 0, 0, 0, 0, 0x42, 2]);
+    expect(written).toEqual([0]);
+    transfer(READ_DATA, 0x41, 0x41);
+    expect(new Set(readBytes())).toEqual(new Set([0x11]));
+  });
+
+  it('formats past the end of the image, growing it', () => {
+    send(SEEK, 0, 5);
+    results();
+    send(FORMAT, 0, 2, 1, 0x52, 0xe5);
+    send(5, 0, 0xc1, 2);
+    results();
+    const disk = fdc.disk();
+    expect(disk?.trackCount).toBe(6);
+    expect(disk?.tracks[0][3].sectors).toEqual([]);
+    expect(disk?.tracks[0][5].sectors[0].c).toBe(5);
+  });
+
+  it('formats a track with no sector', () => {
+    send(FORMAT, 0, 2, 0, 0x52, 0xe5);
+    expect(results()[0]).toBe(0);
+    expect(fdc.disk()?.tracks[0][0].sectors).toEqual([]);
+  });
+
+  it('cannot format without a disk', () => {
+    fdc.insert(undefined);
+    send(FORMAT, 0, 2, 9, 0x52, 0xe5);
+    expect(results()[0]).toBe(0x48);
+  });
+
+  it('refuses writes and formats on a write-protected disk', () => {
+    const disk = fdc.disk();
+    if (disk) disk.writeProtected = true;
+    send(SENSE_DRIVE, 0);
+    expect(results()[0] & 0x40).toBe(0x40);
+    transfer(WRITE_DATA, 0xc1, 0xc1);
+    expect(results().slice(0, 2)).toEqual([0x40, 0x02]);
     send(FORMAT, 0, 2, 9, 0x52, 0xe5);
     expect(results().slice(0, 2)).toEqual([0x40, 0x02]);
+  });
+
+  it('returns a different version of a weak sector at each read', () => {
+    const weak = new Uint8Array(1024);
+    weak.fill(1, 0, 512).fill(2, 512);
+    insert([[[{ r: 1, data: weak, st1: 0x20, st2: 0x20 }]]]);
+    const firstBytes: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      transfer(READ_DATA, 1, 1);
+      firstBytes.push(readBytes()[0]);
+      results();
+    }
+    expect(firstBytes).toEqual([1, 2, 1]);
+  });
+
+  it('makes a weak sector stable once it has been rewritten', () => {
+    const weak = new Uint8Array(1024).fill(1, 0, 512);
+    insert([[[{ r: 1, data: weak }]]]);
+    transfer(WRITE_DATA, 1, 1);
+    for (let i = 0; i < 512; i++) fdc.writeData(7);
+    results();
+    expect(fdc.disk()?.tracks[0][0].sectors[0].copies).toBeUndefined();
+  });
+
+  it('turns the disk with time: Read ID returns the sector under the head', () => {
+    fdc.advance(REVOLUTION_US / 2); // half a turn: the head is over the second of three sectors
+    send(READ_ID, 0);
+    expect(results()[5]).toBe(0xc3);
+    fdc.motorOn = false;
+    fdc.advance(REVOLUTION_US / 3); // the disk stops with the motor
+    fdc.motorOn = true;
+    send(READ_ID, 0);
+    expect(results()[5]).toBe(0xc1);
   });
 
   it('ignores data reads and writes outside a transfer', () => {

@@ -1,7 +1,8 @@
 import './style.css';
 import { AudioOutput } from './audio';
 import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
-import { autostartCommand, parseDsk, type DiskImage } from './disk/dsk';
+import { parseDsk, type DiskImage } from './disk/dsk';
+import { createDrives, type DrivePanel } from './ui/drives';
 import { KeyboardInput } from './input';
 
 const SYSTEM_ROM_URL = './roms/cpc6128.rom';
@@ -31,11 +32,6 @@ const statusSpeed = element('status-speed');
 const pauseButton = element('btn-pause');
 const crtButton = element('btn-scanlines');
 const soundButton = element('btn-sound');
-const drivePanel = element('drive');
-const driveName = element('drive-name');
-const driveCommand = element('drive-command');
-const runDiscButton = element('btn-run-disc');
-const ejectButton = element('btn-eject');
 
 async function loadRom(url: string): Promise<Uint8Array> {
   const response = await fetch(url);
@@ -50,8 +46,7 @@ class Emulator {
   private readonly context: CanvasRenderingContext2D;
   private readonly audio = new AudioOutput();
   private paused = false;
-  /** Command suggested to start the disc in drive A. */
-  private runCommand: string | undefined;
+  readonly drives: DrivePanel[];
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -71,6 +66,10 @@ class Emulator {
     cpc.onFrame = () => {
       this.input.tick();
     };
+    this.drives = createDrives(cpc, (text) => {
+      this.typeText(text);
+      canvas.focus();
+    });
   }
 
   start(): void {
@@ -122,24 +121,6 @@ class Emulator {
 
   typeText(text: string): void {
     this.input.typeText(text);
-  }
-
-  /** Puts a disc in drive A. Nothing is typed: the user decides when to run it. */
-  insertDisk(disk: DiskImage | undefined, name = ''): void {
-    this.cpc.insertDisk(disk);
-    this.runCommand = disk ? autostartCommand(disk) : undefined;
-    drivePanel.classList.toggle('loaded', disk !== undefined);
-    driveName.textContent = disk ? name : 'No disc — drop a .dsk file on the screen';
-    driveName.title = name;
-    driveCommand.textContent = this.runCommand ?? '';
-    driveCommand.hidden = runDiscButton.hidden = this.runCommand === undefined;
-    ejectButton.hidden = disk === undefined;
-  }
-
-  /** Types the command that starts the disc in drive A. */
-  runDisk(): void {
-    if (this.runCommand) this.input.typeText(`${this.runCommand}\n`);
-    canvas.focus();
   }
 
   private readonly frame = (now: number): void => {
@@ -208,12 +189,6 @@ function bindControls(emulator: Emulator): void {
     event.preventDefault();
     emulator.typeText(text);
   });
-  runDiscButton.addEventListener('click', () => {
-    emulator.runDisk();
-  });
-  ejectButton.addEventListener('click', () => {
-    emulator.insertDisk(undefined);
-  });
   bindDiskDrop(emulator);
   overlay.addEventListener('click', () => {
     overlay.classList.add('hidden');
@@ -238,15 +213,10 @@ function bindDiskDrop(emulator: Emulator): void {
     setDragging(false);
     const file = event.dataTransfer?.files[0];
     if (!file) return;
-    file
-      .arrayBuffer()
-      .then((buffer) => {
-        emulator.insertDisk(parseDsk(new Uint8Array(buffer)), file.name);
-      })
-      .catch((error: unknown) => {
-        emulator.insertDisk(undefined);
-        driveName.textContent = `${file.name}: ${error instanceof Error ? error.message : String(error)}`;
-      });
+    // Dropped on drive B's panel: drive B; anywhere else: drive A.
+    const target = event.target instanceof Element ? event.target.closest('.drive') : null;
+    const panel = emulator.drives.find((d) => d.root === target) ?? emulator.drives[0];
+    void panel.insertFile(file);
   });
 }
 
@@ -278,8 +248,12 @@ async function main(): Promise<void> {
   }
   const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }));
   bindControls(emulator);
-  const startupDisk = await loadStartupDisk();
-  if (startupDisk) emulator.insertDisk(startupDisk.disk, startupDisk.name);
+  // The discs left in the drives last time win over the local disk/ directory.
+  const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));
+  if (!restoredA) {
+    const startupDisk = await loadStartupDisk();
+    if (startupDisk) emulator.drives[0].insert(startupDisk.disk, startupDisk.name);
+  }
   overlayText.textContent = 'Click to focus the CPC';
   setTimeout(() => {
     overlay.classList.add('hidden');
