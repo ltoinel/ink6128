@@ -1,11 +1,16 @@
 name: Z80 exerciser (ZEXDOC)
 
-# The full instruction exerciser takes several minutes, so it runs weekly
-# and on demand rather than on every push.
+# The full instruction exerciser takes several minutes, so it runs weekly,
+# on demand, and whenever the CPU core changes.
 on:
   workflow_dispatch:
   schedule:
     - cron: '0 4 * * 1'
+  push:
+    branches: [main]
+    paths: ['src/z80/**']
+  pull_request:
+    paths: ['src/z80/**']
 
 permissions:
   contents: read
@@ -15,15 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Download ZEXDOC
-        run: |
-          mkdir -p tests/fixtures
-          curl -sSfL -o tests/fixtures/zexdoc.com https://raw.githubusercontent.com/anotherlin/z80emu/master/testfiles/zexdoc.com
       - name: Run ZEXDOC
         run: npm run zexdoc

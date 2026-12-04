@@ -1,9 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Ink6128 — an Amstrad CPC 6128 emulator in TypeScript, running in your browser." />
+    <meta
+      name="description"
+      content="Ink6128 — an Amstrad CPC 6128 emulator in TypeScript, running in your browser."
+    />
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <title>Ink6128 — Amstrad CPC 6128 emulator</title>
   </head>
@@ -16,6 +19,14 @@
       <nav class="actions">
         <button id="btn-pause" type="button" title="Pause / resume (F12)">Pause</button>
         <button id="btn-reset" type="button" title="Reset the machine">Reset</button>
+        <button
+          id="btn-sound"
+          type="button"
+          aria-pressed="false"
+          title="Sound (starts on first click or key press)"
+        >
+          Sound off
+        </button>
         <button id="btn-scanlines" type="button" aria-pressed="true" title="Toggle CRT scanlines">CRT</button>
         <button id="btn-fullscreen" type="button" title="Fullscreen">Fullscreen</button>
       </nav>
@@ -37,15 +48,47 @@
         <span id="status-speed">—</span>
       </footer>
 
+      <section class="drive" id="drive" aria-live="polite">
+        <span class="drive-label">Drive A</span>
+        <span id="drive-name" class="drive-name">No disc — drop a .dsk file on the screen</span>
+        <span class="spacer"></span>
+        <code id="drive-command" hidden></code>
+        <button id="btn-run-disc" type="button" hidden title="Type the command that starts this disc">
+          Run
+        </button>
+        <button id="btn-eject" type="button" hidden title="Eject the disc">Eject</button>
+      </section>
+
       <section class="help">
         <h2>Keyboard</h2>
         <ul>
-          <li><kbd>Enter</kbd> Return · <kbd>Backspace</kbd> DEL · <kbd>Delete</kbd> CLR · <kbd>Esc</kbd> ESC</li>
+          <li>
+            <kbd>Enter</kbd> Return · <kbd>Backspace</kbd> DEL · <kbd>Delete</kbd> CLR · <kbd>Esc</kbd> ESC
+          </li>
           <li><kbd>Alt</kbd> COPY · <kbd>Ctrl</kbd> CONTROL · arrows = cursor keys · numpad = f0–f9</li>
-          <li>Type naturally: characters are translated to the CPC layout. Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) types BASIC listings for you.</li>
+          <li>
+            Type naturally: characters are translated to the CPC layout. Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>)
+            types BASIC listings for you.
+          </li>
+          <li>
+            Discs: drop a <code>.dsk</code> file on the screen, then type <code>CAT</code> to list it,
+            <code>RUN"name</code> or <code>|CPM</code> to start it.
+          </li>
         </ul>
       </section>
     </main>
+    <footer class="credits">
+      <p>
+        Ink6128 is open-source software, made by
+        <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>.
+        <a href="https://github.com/ltoinel/ink6128">Source code on GitHub</a> ·
+        <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">GPL v3</a>
+      </p>
+      <p class="legal">
+        CPC firmware © Amstrad / Locomotive Software, distributed with permission for emulators. Not
+        affiliated with Amstrad.
+      </p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

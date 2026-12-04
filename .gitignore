@@ -2,3 +2,6 @@ node_modules
 dist
 tests/fixtures/*.com
 public/roms/*.rom
+coverage
+disk/*
+!disk/README.md

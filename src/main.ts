@@ -1,85 +1,290 @@
 import './style.css';
+import { AudioOutput } from './audio';
 import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
+import { autostartCommand, parseDsk, type DiskImage } from './disk/dsk';
 import { KeyboardInput } from './input';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const SYSTEM_ROM_URL = './roms/cpc6128.rom';
+const AMSDOS_ROM_URL = './roms/amsdos.rom';
+/** AMSDOS sits in expansion ROM slot 7, as in a real 6128. */
+const AMSDOS_SLOT = 7;
+/** Disk images published by the local server (see scripts/disk-server.ts). */
+const DISK_INDEX_URL = './disk/index.json';
+/** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
+const MAX_FRAME_MS = 100;
+const T_STATES_PER_MS = CPU_CLOCK / 1000;
+const PAUSE_KEY = 'F12';
 
-const canvas = $<HTMLCanvasElement>('screen');
-const ctx = canvas.getContext('2d', { alpha: false })!;
-const monitor = $('monitor');
-const overlay = $('overlay');
-const overlayText = $('overlay-text');
-const led = $('status-led');
-const statusText = $('status-text');
-const statusSpeed = $('status-speed');
-
-async function loadRom(path: string): Promise<Uint8Array> {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
+function element(id: string): HTMLElement {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element #${id}`);
+  return found;
 }
 
-async function start(): Promise<void> {
-  let system: Uint8Array;
+const canvas = element('screen') as HTMLCanvasElement;
+const monitor = element('monitor');
+const overlay = element('overlay');
+const overlayText = element('overlay-text');
+const led = element('status-led');
+const statusText = element('status-text');
+const statusSpeed = element('status-speed');
+const pauseButton = element('btn-pause');
+const crtButton = element('btn-scanlines');
+const soundButton = element('btn-sound');
+const drivePanel = element('drive');
+const driveName = element('drive-name');
+const driveCommand = element('drive-command');
+const runDiscButton = element('btn-run-disc');
+const ejectButton = element('btn-eject');
+
+async function loadRom(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** Drives the emulator from requestAnimationFrame and paints its frame buffer. */
+class Emulator {
+  private readonly input: KeyboardInput;
+  private readonly image: ImageData;
+  private readonly context: CanvasRenderingContext2D;
+  private readonly audio = new AudioOutput();
+  private paused = false;
+  /** Command suggested to start the disc in drive A. */
+  private runCommand: string | undefined;
+  private lastTime = performance.now();
+  /** Emulated and elapsed milliseconds since the speed display was last updated. */
+  private emulatedMs = 0;
+  private elapsedMs = 0;
+
+  constructor(private readonly cpc: Cpc) {
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) throw new Error('Canvas 2D is not available');
+    this.context = context;
+    this.image = new ImageData(
+      new Uint8ClampedArray(cpc.video.frameBuffer.buffer),
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT,
+    );
+    this.input = new KeyboardInput(cpc.keyboard);
+    this.input.attach(window);
+    cpc.onFrame = () => {
+      this.input.tick();
+    };
+  }
+
+  start(): void {
+    this.showStatus();
+    requestAnimationFrame(this.frame);
+  }
+
+  /** Starts audio; must be called from a user gesture (browser autoplay policy). */
+  enableSound(): void {
+    if (this.audio.running) return;
+    this.audio
+      .start()
+      .then((sampleRate) => {
+        this.cpc.psg.enableOutput(sampleRate);
+        this.showSound();
+      })
+      .catch((error: unknown) => {
+        console.warn('Audio unavailable', error);
+        soundButton.textContent = 'No sound';
+      });
+  }
+
+  toggleMute(): void {
+    if (!this.audio.running) {
+      this.enableSound();
+      return;
+    }
+    this.audio.muted = !this.audio.muted;
+    this.showSound();
+  }
+
+  private showSound(): void {
+    const on = this.audio.running && !this.audio.muted;
+    soundButton.setAttribute('aria-pressed', String(on));
+    soundButton.textContent = on ? 'Sound on' : 'Sound off';
+  }
+
+  togglePause(): void {
+    this.paused = !this.paused;
+    pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
+    this.showStatus();
+  }
+
+  reset(): void {
+    this.input.releaseAll();
+    this.cpc.reset();
+    canvas.focus();
+  }
+
+  typeText(text: string): void {
+    this.input.typeText(text);
+  }
+
+  /** Puts a disc in drive A. Nothing is typed: the user decides when to run it. */
+  insertDisk(disk: DiskImage | undefined, name = ''): void {
+    this.cpc.insertDisk(disk);
+    this.runCommand = disk ? autostartCommand(disk) : undefined;
+    drivePanel.classList.toggle('loaded', disk !== undefined);
+    driveName.textContent = disk ? name : 'No disc — drop a .dsk file on the screen';
+    driveName.title = name;
+    driveCommand.textContent = this.runCommand ?? '';
+    driveCommand.hidden = runDiscButton.hidden = this.runCommand === undefined;
+    ejectButton.hidden = disk === undefined;
+  }
+
+  /** Types the command that starts the disc in drive A. */
+  runDisk(): void {
+    if (this.runCommand) this.input.typeText(`${this.runCommand}\n`);
+    canvas.focus();
+  }
+
+  private readonly frame = (now: number): void => {
+    const elapsed = Math.min(now - this.lastTime, MAX_FRAME_MS);
+    this.lastTime = now;
+    if (!this.paused) {
+      this.cpc.run(Math.round(elapsed * T_STATES_PER_MS));
+      this.emulatedMs += elapsed;
+      this.audio.play(this.cpc.psg.takeSamples());
+    }
+    this.elapsedMs += elapsed;
+    if (this.elapsedMs >= 1000) this.showSpeed();
+    this.context.putImageData(this.image, 0, 0);
+    requestAnimationFrame(this.frame);
+  };
+
+  private showSpeed(): void {
+    const percent = Math.round((this.emulatedMs / this.elapsedMs) * 100);
+    statusSpeed.textContent = this.paused ? '—' : `${percent}% · 4 MHz`;
+    this.emulatedMs = this.elapsedMs = 0;
+  }
+
+  private showStatus(): void {
+    led.className = `led ${this.paused ? 'paused' : 'on'}`;
+    statusText.textContent = this.paused ? 'Paused' : 'Running — CPC 6128 · 128K · BASIC 1.1';
+  }
+}
+
+function bindControls(emulator: Emulator): void {
+  pauseButton.addEventListener('click', () => {
+    emulator.togglePause();
+  });
+  element('btn-reset').addEventListener('click', () => {
+    emulator.reset();
+  });
+  element('btn-fullscreen').addEventListener('click', () => {
+    monitor.requestFullscreen().catch((error: unknown) => {
+      console.warn('Fullscreen refused', error);
+    });
+  });
+  soundButton.addEventListener('click', () => {
+    emulator.toggleMute();
+  });
+  // Browsers only start audio after a user gesture: use the first one.
+  for (const type of ['pointerdown', 'keydown'] as const) {
+    window.addEventListener(
+      type,
+      () => {
+        emulator.enableSound();
+      },
+      { once: true },
+    );
+  }
+  crtButton.addEventListener('click', () => {
+    const disabled = monitor.classList.toggle('no-crt');
+    crtButton.setAttribute('aria-pressed', String(!disabled));
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== PAUSE_KEY) return;
+    event.preventDefault();
+    emulator.togglePause();
+  });
+  window.addEventListener('paste', (event) => {
+    const text = event.clipboardData?.getData('text');
+    if (!text) return;
+    event.preventDefault();
+    emulator.typeText(text);
+  });
+  runDiscButton.addEventListener('click', () => {
+    emulator.runDisk();
+  });
+  ejectButton.addEventListener('click', () => {
+    emulator.insertDisk(undefined);
+  });
+  bindDiskDrop(emulator);
+  overlay.addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    canvas.focus();
+  });
+}
+
+/** Accepts .dsk files dropped on the page. */
+function bindDiskDrop(emulator: Emulator): void {
+  const setDragging = (on: boolean): void => {
+    monitor.classList.toggle('dragging', on);
+  };
+  window.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    setDragging(true);
+  });
+  window.addEventListener('dragleave', () => {
+    setDragging(false);
+  });
+  window.addEventListener('drop', (event) => {
+    event.preventDefault();
+    setDragging(false);
+    const file = event.dataTransfer?.files[0];
+    if (!file) return;
+    file
+      .arrayBuffer()
+      .then((buffer) => {
+        emulator.insertDisk(parseDsk(new Uint8Array(buffer)), file.name);
+      })
+      .catch((error: unknown) => {
+        emulator.insertDisk(undefined);
+        driveName.textContent = `${file.name}: ${error instanceof Error ? error.message : String(error)}`;
+      });
+  });
+}
+
+/** Fetches the first image of the local disk/ directory, if the server publishes one. */
+async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | undefined> {
   try {
-    system = await loadRom('./roms/cpc6128.rom');
-  } catch {
+    const index = await fetch(DISK_INDEX_URL);
+    if (!index.ok) return undefined;
+    const names = (await index.json()) as string[];
+    const name = names.at(0);
+    if (name === undefined) return undefined;
+    const image = await loadRom(`./disk/${encodeURIComponent(name)}`);
+    return { name, disk: parseDsk(image) };
+  } catch (error) {
+    console.warn('No start-up disc', error);
+    return undefined;
+  }
+}
+
+async function main(): Promise<void> {
+  let system: Uint8Array;
+  let amsdos: Uint8Array;
+  try {
+    [system, amsdos] = await Promise.all([loadRom(SYSTEM_ROM_URL), loadRom(AMSDOS_ROM_URL)]);
+  } catch (error) {
+    console.error(error);
     overlayText.textContent = 'ROM not found — run "npm run roms" to download the CPC 6128 firmware.';
     return;
   }
-
-  const cpc = new Cpc({ system });
-  const input = new KeyboardInput(cpc.keyboard);
-  input.attach(window);
-  cpc.onFrame = () => input.tick();
-
-  const image = new ImageData(new Uint8ClampedArray(cpc.frameBuffer.buffer), SCREEN_WIDTH, SCREEN_HEIGHT);
-  let paused = false;
-  let last = performance.now();
-  let emulated = 0;
-  let wall = 0;
-
-  const setStatus = () => {
-    led.className = `led ${paused ? 'paused' : 'on'}`;
-    statusText.textContent = paused ? 'Paused' : 'Running — CPC 6128 · 128K · BASIC 1.1';
-  };
-
-  const frame = (now: number) => {
-    const elapsed = Math.min(now - last, 100);
-    last = now;
-    if (!paused) {
-      cpc.run(Math.round(elapsed * (CPU_CLOCK / 1000)));
-      emulated += elapsed;
-    }
-    wall += elapsed;
-    if (wall >= 1000) {
-      statusSpeed.textContent = paused ? '—' : `${Math.round((emulated / wall) * 100)}% · 4 MHz`;
-      emulated = wall = 0;
-    }
-    ctx.putImageData(image, 0, 0);
-    requestAnimationFrame(frame);
-  };
-
-  const togglePause = () => { paused = !paused; setStatus(); };
-  $('btn-pause').addEventListener('click', () => { togglePause(); $('btn-pause').textContent = paused ? 'Resume' : 'Pause'; });
-  $('btn-reset').addEventListener('click', () => { cpc.reset(); canvas.focus(); });
-  $('btn-fullscreen').addEventListener('click', () => monitor.requestFullscreen?.());
-  const crtBtn = $('btn-scanlines');
-  crtBtn.addEventListener('click', () => {
-    const on = monitor.classList.toggle('no-crt');
-    crtBtn.setAttribute('aria-pressed', String(!on));
-  });
-  window.addEventListener('keydown', (e) => { if (e.code === 'F12') { e.preventDefault(); togglePause(); } });
-  window.addEventListener('paste', (e) => {
-    const text = e.clipboardData?.getData('text');
-    if (text) { e.preventDefault(); input.typeText(text); }
-  });
-
+  const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }));
+  bindControls(emulator);
+  const startupDisk = await loadStartupDisk();
+  if (startupDisk) emulator.insertDisk(startupDisk.disk, startupDisk.name);
   overlayText.textContent = 'Click to focus the CPC';
-  overlay.addEventListener('click', () => { overlay.classList.add('hidden'); canvas.focus(); });
-  setTimeout(() => overlay.classList.add('hidden'), 1500);
-  setStatus();
-  requestAnimationFrame(frame);
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+  }, 1500);
+  emulator.start();
 }
 
-start();
+void main();

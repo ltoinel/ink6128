@@ -1,4 +1,4 @@
-import type { Cpc } from './cpc';
+import type { Cpc } from '../../src/cpc/cpc';
 
 /**
  * Reads the text currently displayed in MODE 1 (40x25) by matching each
@@ -20,7 +20,7 @@ export function readScreenText(cpc: Cpc, osRom: Uint8Array): string[] {
         const addr = 0xc000 + ((offset + row * 80 + col * 2) & 0x7ff) + l * 0x800;
         let bits = 0;
         for (let i = 0; i < 2; i++) {
-          const v = cpc.ram[addr + i];
+          const v = cpc.memory.ram[addr + i];
           // Any non-zero pen counts as "ink" for each of the 4 mode-1 pixels.
           bits = (bits << 4) | ((v >> 4) | (v & 0x0f));
         }
