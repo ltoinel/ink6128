@@ -108,7 +108,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('catalogues an empty disc through AMSDOS', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('CAT\n', 2);
+    type('CAT\n', 4);
     const text = screen().join('\n');
     expect(text).toContain('Drive A: user  0');
     expect(text).toContain('178K free');
@@ -116,10 +116,10 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('saves a program to disc and loads it back', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 3);
-    type('CAT\n', 2);
+    type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 4);
+    type('CAT\n', 4);
     expect(screen().join('\n')).toContain('HELLO   .BAS');
-    type('RUN"HELLO\n', 3);
+    type('RUN"HELLO\n', 4);
     expect(screen()).toContain('FROM DISC');
   });
 
@@ -130,7 +130,8 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('uses drive B with |B, on a disc created by the emulator', () => {
     cpc.insertDisk(createBlankDisk(), 1);
-    type('|B\n10 PRINT "ON B"\nSAVE"B\nCAT\n', 4);
+    type('|B\n10 PRINT "ON B"\nSAVE"B\n', 4);
+    type('CAT\n', 4);
     expect(screen().join('\n')).toContain('Drive B: user  0');
     expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
   });

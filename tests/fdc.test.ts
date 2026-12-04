@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseDsk } from '../src/disk/dsk';
-import { Fdc, REVOLUTION_US } from '../src/disk/fdc';
+import { BYTE_US, Fdc, REVOLUTION_US } from '../src/disk/fdc';
 import { amsdosTrack, buildExtendedDsk, type TrackSpec } from './helpers/dsk-builder';
 
 // Main status register values.
@@ -21,6 +21,8 @@ const READ_DELETED = 0x4c;
 const FORMAT = 0x4d;
 const SEEK = 0x0f;
 const READ_TRACK = 0x42;
+/** Time step of the simulated rotation in the tests. */
+const STEP_US = 8;
 
 /** Sector filled with its own number, to check which sector was read. */
 const numbered = (r: number, extra: Partial<TrackSpec[number]> = {}): TrackSpec[number] => ({
@@ -35,15 +37,31 @@ describe('Fdc', () => {
   const send = (...bytes: number[]): void => {
     for (const byte of bytes) fdc.writeData(byte);
   };
+  /** Lets the disk turn while the controller waits for it (execution phase, no request). */
+  const spin = (): number => {
+    let us = 0;
+    while ((fdc.readStatus() & 0xa0) === 0x20 && us < 3 * REVOLUTION_US) {
+      fdc.advance(STEP_US);
+      us += STEP_US;
+    }
+    return us;
+  };
   const results = (): number[] => {
+    spin();
     const out: number[] = [];
     while (fdc.readStatus() === RESULT) out.push(fdc.readData());
     return out;
   };
   const readBytes = (): number[] => {
     const out: number[] = [];
-    while (fdc.readStatus() === READING) out.push(fdc.readData());
+    while (spin() >= 0 && fdc.readStatus() === READING) out.push(fdc.readData());
     return out;
+  };
+  const writeBytes = (count: number, value: (i: number) => number): void => {
+    for (let i = 0; i < count; i++) {
+      spin();
+      fdc.writeData(value(i));
+    }
   };
   /** Issues a read/write command for sectors first..last on the current track. */
   const transfer = (command: number, first: number, last: number, track = 0, unitHead = 0): void => {
@@ -76,7 +94,6 @@ describe('Fdc', () => {
 
   it('reads sectors up to EOT and ends with "end of cylinder", as on a CPC', () => {
     transfer(READ_DATA, 0xc1, 0xc2);
-    expect(fdc.readStatus()).toBe(READING);
     const data = readBytes();
     expect(data.length).toBe(1024);
     expect([data[0], data[511], data[512], data[1023]]).toEqual([0xc1, 0xc1, 0xc2, 0xc2]);
@@ -207,8 +224,7 @@ describe('Fdc', () => {
 
   it('writes sectors and reads them back', () => {
     transfer(WRITE_DATA, 0xc2, 0xc3);
-    expect(fdc.readStatus()).toBe(WRITING);
-    for (let i = 0; i < 1024; i++) fdc.writeData(i & 0xff);
+    writeBytes(1024, (i) => i & 0xff);
     expect(results()).toEqual([0x40, 0x80, 0x00, 0, 0, 0xc4, 2]);
     transfer(READ_DATA, 0xc3, 0xc3);
     const data = readBytes();
@@ -217,7 +233,7 @@ describe('Fdc', () => {
 
   it('writes deleted data marks', () => {
     transfer(WRITE_DELETED, 0xc1, 0xc1);
-    for (let i = 0; i < 512; i++) fdc.writeData(0);
+    writeBytes(512, () => 0);
     results();
     transfer(READ_DATA, 0xc1, 0xc1);
     readBytes();
@@ -288,7 +304,7 @@ describe('Fdc', () => {
     const weak = new Uint8Array(1024).fill(1, 0, 512);
     insert([[[{ r: 1, data: weak }]]]);
     transfer(WRITE_DATA, 1, 1);
-    for (let i = 0; i < 512; i++) fdc.writeData(7);
+    writeBytes(512, () => 7);
     results();
     expect(fdc.disk()?.tracks[0][0].sectors[0].copies).toBeUndefined();
   });
@@ -302,6 +318,59 @@ describe('Fdc', () => {
     fdc.motorOn = true;
     send(READ_ID, 0);
     expect(results()[5]).toBe(0xc1);
+  });
+
+  it('waits for the sector to come under the head, then delivers a byte every 32 µs', () => {
+    // Three sectors: c2 starts a third of a turn after the index.
+    transfer(READ_DATA, 0xc2, 0xc2);
+    expect(fdc.readStatus()).toBe(0x70); // execution, no request yet
+    const latency = spin();
+    expect(latency).toBeGreaterThan(REVOLUTION_US / 3);
+    expect(latency).toBeLessThan(REVOLUTION_US / 3 + 2000);
+    expect(fdc.readData()).toBe(0xc2);
+    expect(fdc.readStatus()).toBe(0x70); // the next byte is not there yet
+    expect(fdc.readData()).toBe(0xff); // and reading anyway gets nothing
+    expect(spin()).toBe(BYTE_US);
+    readBytes();
+    results();
+  });
+
+  it('gives up on a missing sector at the second index pulse', () => {
+    fdc.advance(REVOLUTION_US / 4);
+    transfer(READ_DATA, 0xc9, 0xc9);
+    const time = spin();
+    expect(time).toBeGreaterThanOrEqual((7 * REVOLUTION_US) / 4);
+    expect(time).toBeLessThan((7 * REVOLUTION_US) / 4 + STEP_US);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x04, 0x00]);
+  });
+
+  it('takes the time of the ID field for Read ID', () => {
+    send(READ_ID, 0);
+    expect(spin()).toBeGreaterThan(0);
+    expect(results()[5]).toBe(0xc1);
+  });
+
+  it('matches the whole sector ID: C, H, R and N', () => {
+    insert([
+      [[numbered(1, { c: 5 }), numbered(2, { n: 3, data: new Uint8Array(1024) }), numbered(3, { c: 0xff })]],
+    ]);
+    transfer(READ_DATA, 2, 2); // N=2 asked, the sector has N=3
+    expect(results().slice(0, 3)).toEqual([0x40, 0x04, 0x00]);
+    transfer(READ_DATA, 1, 1); // cylinder 0 asked, the ID says 5
+    expect(results().slice(0, 3)).toEqual([0x40, 0x04, 0x10]);
+    transfer(READ_DATA, 3, 3); // the ID says cylinder &FF
+    expect(results().slice(0, 3)).toEqual([0x40, 0x04, 0x12]);
+    send(READ_DATA, 0, 5, 0, 1, 2, 1, 0x2a, 0xff);
+    expect(readBytes()[0]).toBe(1);
+  });
+
+  it('does not turn the disk, or find a sector, with the motor off', () => {
+    transfer(READ_DATA, 0xc2, 0xc2);
+    fdc.motorOn = false;
+    fdc.advance(REVOLUTION_US);
+    expect(fdc.readStatus()).toBe(0x70);
+    fdc.motorOn = true;
+    expect(readBytes().length).toBe(512);
   });
 
   it('ignores data reads and writes outside a transfer', () => {
