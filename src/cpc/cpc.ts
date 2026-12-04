@@ -9,6 +9,7 @@ import { Memory, type CpcRoms } from './memory';
 import { Ppi } from './ppi';
 import { Psg } from './psg';
 import { Video } from './video';
+import { BusTimer } from './wait-states';
 
 export type { CpcRoms } from './memory';
 export { SCREEN_HEIGHT, SCREEN_WIDTH } from './video';
@@ -63,6 +64,17 @@ export class Cpc implements Z80Bus, CrtcListener {
 
   /** T-states executed beyond the budget of the previous run() call. */
   private overrun = 0;
+  /** Bus accesses of the current instruction, to apply the Gate Array's wait states. */
+  private readonly busTimer = new BusTimer();
+  /** Characters already drawn during the current instruction (before an I/O write). */
+  private charsDone = 0;
+  /** Refresh register when the current instruction started. */
+  private rAtStart = 0;
+  /**
+   * Gate Array wait states, access by access (true), or every instruction
+   * simply rounded up to a whole microsecond (false, the old approximation).
+   */
+  exactTiming = true;
 
   constructor(roms: CpcRoms) {
     this.memory = new Memory(roms);
@@ -106,17 +118,48 @@ export class Cpc implements Z80Bus, CrtcListener {
   run(tStates: number): void {
     let remaining = tStates - this.overrun;
     while (remaining > 0) {
-      const chars = Math.ceil(this.cpu.step() / T_STATES_PER_CHAR);
+      const chars = this.step();
       remaining -= chars * T_STATES_PER_CHAR;
-      for (let i = 0; i < chars; i++) {
-        this.video.renderChar();
-        this.crtc.clock();
-      }
+      this.clockVideo(chars);
       this.psg.advance(chars);
       this.fdc.advance(chars);
       this.tape.advance(chars);
     }
     this.overrun = -remaining;
+  }
+
+  /** Executes one instruction; returns its length in microseconds (CRTC characters). */
+  private step(): number {
+    this.rAtStart = this.cpu.r;
+    this.busTimer.reset();
+    this.charsDone = 0;
+    const tStates = this.cpu.step();
+    if (!this.exactTiming || this.busTimer.interrupt) return Math.ceil(tStates / T_STATES_PER_CHAR);
+    return this.busTimer.instructionUs(this.opcodeFetchesSoFar(), tStates);
+  }
+
+  /** Draws the characters of the instruction that were not drawn yet. */
+  private clockVideo(chars: number): void {
+    for (let i = this.charsDone; i < chars; i++) {
+      this.video.renderChar();
+      this.crtc.clock();
+    }
+    this.charsDone = Math.max(this.charsDone, chars);
+  }
+
+  /**
+   * Before an I/O write takes effect, the screen catches up to the moment it
+   * happens within the instruction: palette and CRTC changes land on the
+   * right character, which raster effects rely on.
+   */
+  private catchUpVideo(): void {
+    if (!this.exactTiming || this.busTimer.interrupt) return;
+    this.clockVideo(this.busTimer.latestAccessUs(this.opcodeFetchesSoFar()));
+  }
+
+  /** Opcode fetches of the instruction so far: the refresh register counts them. */
+  private opcodeFetchesSoFar(): number {
+    return (this.cpu.r - this.rAtStart) & 0x7f;
   }
 
   /** Inserts a disk into drive A (or B), or ejects it when undefined. */
@@ -126,14 +169,18 @@ export class Cpc implements Z80Bus, CrtcListener {
 
   // ---- Z80 bus --------------------------------------------------------------
   read(addr: number): number {
-    return this.memory.read(addr);
+    const value = this.memory.read(addr);
+    this.busTimer.record('mem', false, value);
+    return value;
   }
 
   write(addr: number, value: number): void {
+    this.busTimer.record('mem', true, value);
     this.memory.write(addr, value);
   }
 
   ioRead(port: number): number {
+    this.busTimer.record('io', false, 0);
     // Unselected devices leave the bus floating high.
     let value = 0xff;
     if ((port & A14) === 0 && portFunction(port) === CRTC_READ) value &= this.crtc.readRegister();
@@ -145,6 +192,8 @@ export class Cpc implements Z80Bus, CrtcListener {
   }
 
   ioWrite(port: number, value: number): void {
+    this.busTimer.record('io', true, value);
+    this.catchUpVideo();
     if ((port & A15) === 0 && (port & A14) !== 0) this.gateArray.write(value);
     if ((port & A15) === 0 && (value & RAM_BANKING) === RAM_BANKING) this.memory.selectRamConfig(value);
     if ((port & A14) === 0) this.crtcWrite(portFunction(port), value);
@@ -160,6 +209,7 @@ export class Cpc implements Z80Bus, CrtcListener {
   }
 
   interruptAck(): void {
+    this.busTimer.interrupt = true;
     this.gateArray.acknowledgeInterrupt();
   }
 
