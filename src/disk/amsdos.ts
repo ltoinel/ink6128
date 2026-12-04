@@ -1,0 +1,227 @@
+/**
+ * Writes and reads files on AMSDOS discs (the CP/M 2.2 file system of the CPC):
+ * 1K blocks, a 64-entry directory in blocks 0-1, extents of 16K.
+ */
+import { detectFormat, type DiskImage, type Sector } from './dsk';
+
+const BLOCK_SIZE = 1024;
+const RECORD_SIZE = 128;
+const SECTOR_SIZE = 512;
+const SECTORS_PER_TRACK = 9;
+const DIRECTORY_ENTRIES = 64;
+const ENTRY_SIZE = 32;
+const DIRECTORY_BLOCKS = 2;
+const BLOCKS_PER_EXTENT = 16;
+const RECORDS_PER_EXTENT = (BLOCKS_PER_EXTENT * BLOCK_SIZE) / RECORD_SIZE;
+const DELETED = 0xe5;
+/** End of an ASCII file. */
+const EOF = 0x1a;
+const HEADER_SIZE = 128;
+
+const LAYOUT = {
+  data: { firstSector: 0xc1, reservedTracks: 0 },
+  system: { firstSector: 0x41, reservedTracks: 2 },
+} as const;
+
+/** File types of the AMSDOS header. */
+export const FILE_TYPE = { basic: 0, binary: 2 } as const;
+
+export interface AmsdosHeader {
+  type: number;
+  load: number;
+  /** Entry point, for binary files run with RUN"name. */
+  exec?: number;
+}
+
+function layout(disk: DiskImage): (typeof LAYOUT)[keyof typeof LAYOUT] {
+  const format = detectFormat(disk);
+  if (format === 'unknown') throw new Error('Not an AMSDOS disc (data or system format)');
+  return LAYOUT[format];
+}
+
+/** Number of 1K blocks available for directory and files. */
+function blockCount(disk: DiskImage): number {
+  const { reservedTracks } = layout(disk);
+  return Math.floor(((disk.trackCount - reservedTracks) * SECTORS_PER_TRACK * SECTOR_SIZE) / BLOCK_SIZE);
+}
+
+function sectorOf(disk: DiskImage, logical: number): Sector {
+  const { firstSector, reservedTracks } = layout(disk);
+  const track = disk.tracks[0][reservedTracks + Math.floor(logical / SECTORS_PER_TRACK)];
+  const r = firstSector + (logical % SECTORS_PER_TRACK);
+  const sector = track.sectors.find((s) => s.r === r);
+  if (!sector) throw new Error(`Sector &${r.toString(16)} missing`);
+  return sector;
+}
+
+/** Reads or writes 1K block n (two 512-byte sectors). */
+function blockSectors(disk: DiskImage, block: number): [Sector, Sector] {
+  return [sectorOf(disk, block * 2), sectorOf(disk, block * 2 + 1)];
+}
+
+function directory(disk: DiskImage): Uint8Array {
+  const bytes = new Uint8Array(DIRECTORY_ENTRIES * ENTRY_SIZE);
+  for (let block = 0; block < DIRECTORY_BLOCKS; block++) {
+    blockSectors(disk, block).forEach((sector, i) => {
+      bytes.set(sector.data.subarray(0, SECTOR_SIZE), (block * 2 + i) * SECTOR_SIZE);
+    });
+  }
+  return bytes;
+}
+
+function writeDirectory(disk: DiskImage, bytes: Uint8Array): void {
+  for (let block = 0; block < DIRECTORY_BLOCKS; block++) {
+    blockSectors(disk, block).forEach((sector, i) => {
+      const start = (block * 2 + i) * SECTOR_SIZE;
+      sector.data = bytes.slice(start, start + SECTOR_SIZE);
+    });
+  }
+}
+
+/** "game.bas" → the 11 upper-case characters of a directory entry. */
+function directoryName(name: string): number[] {
+  const [base = '', extension = ''] = name.toUpperCase().split('.');
+  if (!/^[A-Z0-9_\-$#@!%&'(){}~^]{1,8}$/.test(base) || !/^[A-Z0-9_\-$]{0,3}$/.test(extension)) {
+    throw new Error(`Invalid AMSDOS file name: ${name} (8 characters, a 3-character extension)`);
+  }
+  return Array.from(base.padEnd(8) + extension.padEnd(3), (c) => c.charCodeAt(0));
+}
+
+function entryMatches(dir: Uint8Array, offset: number, name: number[]): boolean {
+  return dir[offset] !== DELETED && name.every((c, i) => (dir[offset + 1 + i] & 0x7f) === c);
+}
+
+function usedBlocks(dir: Uint8Array): Set<number> {
+  const used = new Set<number>([0, 1]);
+  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
+    if (dir[offset] === DELETED) continue;
+    for (let i = 0; i < BLOCKS_PER_EXTENT; i++) {
+      const block = dir[offset + 16 + i];
+      if (block) used.add(block);
+    }
+  }
+  return used;
+}
+
+/** The 128-byte header AMSDOS puts in front of BASIC and binary files. */
+export function amsdosHeader(name: string, length: number, header: AmsdosHeader): Uint8Array {
+  const bytes = new Uint8Array(HEADER_SIZE);
+  bytes.set(directoryName(name), 1);
+  bytes[18] = header.type;
+  const word = (offset: number, value: number): void => {
+    bytes[offset] = value & 0xff;
+    bytes[offset + 1] = (value >> 8) & 0xff;
+  };
+  word(21, header.load);
+  word(24, length);
+  word(26, header.exec ?? 0);
+  word(64, length);
+  let checksum = 0;
+  for (let i = 0; i < 67; i++) checksum += bytes[i];
+  word(67, checksum);
+  return bytes;
+}
+
+/**
+ * Writes a file to an AMSDOS disc, replacing a file of the same name.
+ * Without a header, the file is a plain ASCII file (as saved with SAVE"name",A).
+ */
+export function writeFile(disk: DiskImage, name: string, data: Uint8Array, header?: AmsdosHeader): void {
+  const entryName = directoryName(name);
+  deleteFile(disk, name);
+  const contents = header ? concat(amsdosHeader(name, data.length, header), data) : asciiFile(data);
+  const dir = directory(disk);
+  const used = usedBlocks(dir);
+  const free = Array.from({ length: blockCount(disk) }, (_, b) => b).filter((b) => !used.has(b));
+  const blocksNeeded = Math.max(1, Math.ceil(contents.length / BLOCK_SIZE));
+  if (blocksNeeded > free.length) throw new Error(`Disc full: ${name} needs ${blocksNeeded}K`);
+  const blocks = free.slice(0, blocksNeeded);
+  blocks.forEach((block, i) => {
+    const chunk = new Uint8Array(BLOCK_SIZE).fill(EOF);
+    chunk.set(contents.subarray(i * BLOCK_SIZE, (i + 1) * BLOCK_SIZE));
+    blockSectors(disk, block).forEach((sector, half) => {
+      sector.data = chunk.slice(half * SECTOR_SIZE, (half + 1) * SECTOR_SIZE);
+    });
+  });
+  writeExtents(dir, entryName, blocks, Math.ceil(contents.length / RECORD_SIZE));
+  writeDirectory(disk, dir);
+}
+
+function writeExtents(dir: Uint8Array, name: number[], blocks: number[], records: number): void {
+  const extents = Math.max(1, Math.ceil(blocks.length / BLOCKS_PER_EXTENT));
+  for (let extent = 0; extent < extents; extent++) {
+    let offset = 0;
+    while (offset < dir.length && dir[offset] !== DELETED) offset += ENTRY_SIZE;
+    if (offset >= dir.length) throw new Error('Directory full (64 entries)');
+    const entry = new Uint8Array(ENTRY_SIZE);
+    entry.set(name, 1);
+    entry[12] = extent;
+    entry[15] = Math.min(RECORDS_PER_EXTENT, records - extent * RECORDS_PER_EXTENT);
+    entry.set(blocks.slice(extent * BLOCKS_PER_EXTENT, (extent + 1) * BLOCKS_PER_EXTENT), 16);
+    dir.set(entry, offset);
+  }
+}
+
+/** Removes a file; does nothing if it does not exist. */
+export function deleteFile(disk: DiskImage, name: string): void {
+  const entryName = directoryName(name);
+  const dir = directory(disk);
+  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
+    if (entryMatches(dir, offset, entryName)) dir[offset] = DELETED;
+  }
+  writeDirectory(disk, dir);
+}
+
+/** Reads a file back: its raw contents (header included), or undefined if absent. */
+export function readFile(disk: DiskImage, name: string): Uint8Array | undefined {
+  const entryName = directoryName(name);
+  const dir = directory(disk);
+  const extents: { extent: number; offset: number }[] = [];
+  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
+    if (entryMatches(dir, offset, entryName)) extents.push({ extent: dir[offset + 12], offset });
+  }
+  if (extents.length === 0) return undefined;
+  extents.sort((a, b) => a.extent - b.extent);
+  const parts: Uint8Array[] = [];
+  let records = 0;
+  for (const { offset } of extents) {
+    records += dir[offset + 15];
+    for (let i = 0; i < BLOCKS_PER_EXTENT; i++) {
+      const block = dir[offset + 16 + i];
+      if (block) parts.push(...blockSectors(disk, block).map((s) => s.data));
+    }
+  }
+  return concat(...parts).slice(0, records * RECORD_SIZE);
+}
+
+const LINE_NUMBER = /^\s*\d+/;
+const AUTO_NUMBER_STEP = 10;
+
+/**
+ * BASIC source as an ASCII file, with CR LF line endings. A listing without
+ * any line number is numbered 10, 20, 30… so it can be typed like a script.
+ */
+export function basicSource(text: string): Uint8Array {
+  let lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+  if (!lines.some((line) => LINE_NUMBER.test(line))) {
+    lines = lines.map((line, i) => `${(i + 1) * AUTO_NUMBER_STEP} ${line.trim()}`);
+  }
+  return Uint8Array.from(`${lines.join('\r\n')}\r\n`, (c) => c.charCodeAt(0) & 0xff);
+}
+
+function asciiFile(data: Uint8Array): Uint8Array {
+  return concat(data, Uint8Array.of(EOF));
+}
+
+function concat(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((total, p) => total + p.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}

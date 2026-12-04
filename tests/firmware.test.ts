@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
+import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
 import { KeyboardInput } from '../src/input';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
@@ -129,5 +130,16 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     type('|B\n10 PRINT "ON B"\nSAVE"B\nCAT\n', 4);
     expect(screen().join('\n')).toContain('Drive B: user  0');
     expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
+  });
+
+  it('runs BASIC and binary files written to a disc by the emulator', () => {
+    const disk = createBlankDisk();
+    writeFile(disk, 'MENU.BAS', basicSource('PRINT "BUILT BY INK"\nPRINT PEEK(&4000)'));
+    writeFile(disk, 'DATA.BIN', Uint8Array.of(0x99), { type: FILE_TYPE.binary, load: 0x4000 });
+    cpc.insertDisk(disk);
+    type('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', 4);
+    const text = screen();
+    expect(text).toContain('BUILT BY INK');
+    expect(text).toContain(' 153');
   });
 });

@@ -89,6 +89,32 @@
         </div>
       </section>
 
+      <details class="editor" id="basic-editor">
+        <summary>BASIC disc maker</summary>
+        <p class="editor-hint">
+          Write a program, then put it on a disc. Lines without numbers are numbered 10, 20, 30…
+        </p>
+        <textarea spellcheck="false" rows="12" aria-label="BASIC listing"></textarea>
+        <div class="editor-bar">
+          <label>File name <input name="filename" value="PROGRAM" maxlength="12" /></label>
+          <span class="editor-message" role="alert"></span>
+          <span class="spacer"></span>
+          <button data-action="type" type="button" title="Type the listing on the CPC keyboard">
+            Type it
+          </button>
+          <button data-action="download" type="button" title="Download a .dsk containing this program">
+            Download .dsk
+          </button>
+          <button
+            data-action="insert-run"
+            type="button"
+            title="Insert the disc in drive A and run the program"
+          >
+            Insert &amp; run
+          </button>
+        </div>
+      </details>
+
       <section class="help">
         <h2>Keyboard</h2>
         <ul>

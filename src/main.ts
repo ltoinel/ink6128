@@ -2,6 +2,7 @@ import './style.css';
 import { AudioOutput } from './audio';
 import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
+import { bindBasicEditor } from './ui/basic-editor';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { KeyboardInput } from './input';
 
@@ -190,6 +191,15 @@ function bindControls(emulator: Emulator): void {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator);
+  bindBasicEditor(element('basic-editor'), {
+    insert: (disk, name) => {
+      emulator.drives[0].insert(disk, name);
+    },
+    type: (text) => {
+      emulator.typeText(text);
+      canvas.focus();
+    },
+  });
   overlay.addEventListener('click', () => {
     overlay.classList.add('hidden');
     canvas.focus();

@@ -270,3 +270,55 @@ kbd {
   font-size: 0.78rem;
   opacity: 0.75;
 }
+.editor {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d123866;
+}
+.editor summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.editor-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #00006e;
+  color: #ffff40;
+  font:
+    0.95rem/1.4 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+.editor-bar .spacer {
+  flex: 1;
+}
+.editor-bar input {
+  width: 9em;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+}
+.editor-message {
+  color: #ff7a7a;
+}
