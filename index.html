@@ -112,7 +112,33 @@
             <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
             <input type="file" accept=".dsk" hidden />
           </div>
-          <div class="drive" id="states">
+          <div class="drive" id="tape">
+            <span class="drive-icon" data-icon="tape"></span>
+            <span class="drive-label">Tape</span>
+            <span class="drive-name">No tape</span>
+            <progress max="1" value="0" hidden aria-label="Tape position"></progress>
+            <span class="spacer"></span>
+            <button data-action="run" type="button" hidden title='Rewind, press PLAY and type |TAPE, RUN"'>
+              Run
+            </button>
+            <button
+              data-action="play"
+              type="button"
+              hidden
+              aria-pressed="false"
+              title="The PLAY key of the deck"
+            >
+              <span class="icon" data-icon="play"></span><span class="label">Play</span>
+            </button>
+            <button data-action="rewind" type="button" hidden title="Rewind">
+              <span class="icon" data-icon="rewind"></span>
+            </button>
+            <button data-action="insert" type="button" title="Insert a .cdt tape">Insert…</button>
+            <button data-action="eject" type="button" hidden title="Eject the tape">Eject</button>
+            <input type="file" accept=".cdt,.tzx" hidden />
+          </div>
+          <div class="drive loaded" id="states">
+            <span class="drive-icon" data-icon="state"></span>
             <span class="drive-label">State</span>
             <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
             <span class="spacer"></span>
@@ -131,10 +157,6 @@
             </button>
           </div>
         </section>
-
-        <p class="help-link">
-          New here? Read the <a href="#help">help</a>: keyboard, discs, joystick, save states…
-        </p>
       </div>
 
       <div class="view" id="view-editor" hidden>
@@ -172,8 +194,9 @@
           <nav class="help-toc" aria-label="Help topics">
             <a href="#help-start">Getting started</a> · <a href="#help-keyboard">Keyboard</a> ·
             <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Discs</a> ·
-            <a href="#help-editor">BASIC editor</a> · <a href="#help-states">Save states</a> ·
-            <a href="#help-display">Display &amp; sound</a> · <a href="#help-basic">BASIC cheat sheet</a> ·
+            <a href="#help-tape">Cassettes</a> · <a href="#help-editor">BASIC editor</a> ·
+            <a href="#help-states">Save states</a> · <a href="#help-display">Display &amp; sound</a> ·
+            <a href="#help-basic">BASIC cheat sheet</a> ·
             <a href="#help-trouble">Troubleshooting</a>
           </nav>
 
@@ -303,6 +326,20 @@
                 <code>|ERA,"name"</code> deletes a file.
               </li>
             </ul>
+          </section>
+
+          <section id="help-tape">
+            <h2>Cassettes</h2>
+            <p>
+              Many games were sold on tape. Drop a <code>.cdt</code> (or <code>.tzx</code>) file on the
+              screen, or use <b>Insert…</b> in the Tape panel, then press <b>Run</b>: it rewinds, presses PLAY
+              and types <code>|TAPE</code> and <code>RUN"</code> for you. Loading takes as long as on the real
+              machine — the reels turn while the CPC runs the motor.
+            </p>
+            <p>
+              By hand: <b>Play</b> presses the deck's PLAY key, then type <code>|TAPE</code>,
+              <code>RUN"</code> and any key. <code>|DISC</code> goes back to the disc drive.
+            </p>
           </section>
 
           <section id="help-editor">

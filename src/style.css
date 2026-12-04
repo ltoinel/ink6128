@@ -373,13 +373,6 @@ kbd {
   opacity: 1;
   filter: none;
 }
-.help-link {
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  text-align: center;
-}
-.help-link a,
 .help-page a {
   color: var(--accent);
 }
@@ -425,4 +418,28 @@ kbd {
 .help-page code {
   color: var(--accent);
   font-family: ui-monospace, monospace;
+}
+.drive progress {
+  width: 140px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.drive button[data-action='play'],
+.drive button[data-action='rewind'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.drive button[hidden] {
+  display: none;
+}
+.spinning .reel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reel 0.8s linear infinite;
+}
+@keyframes reel {
+  to {
+    transform: rotate(360deg);
+  }
 }

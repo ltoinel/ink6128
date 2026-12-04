@@ -6,6 +6,8 @@ const PATHS = {
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  rewind: '<path d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
@@ -49,11 +51,36 @@ function svg(name: IconName): string {
   );
 }
 
+/** A compact cassette: label window, two reels that turn while the tape plays. */
+const TAPE =
+  '<svg viewBox="0 0 36 26" width="31" height="22" aria-hidden="true">' +
+  '<rect x="1" y="1" width="34" height="24" rx="2.5" fill="#1d2133" stroke="#3a4170"/>' +
+  '<rect x="4" y="3.5" width="28" height="13" rx="1.5" fill="#f3efe0"/>' +
+  '<rect x="9" y="7" width="18" height="6.5" rx="3.2" fill="#1d2133"/>' +
+  '<g class="reel"><circle cx="12.5" cy="10.2" r="2.4" fill="#b9bfcc"/><path d="M12.5 8.4v3.6M10.7 10.2h3.6" stroke="#1d2133" stroke-width=".9"/></g>' +
+  '<g class="reel"><circle cx="23.5" cy="10.2" r="2.4" fill="#b9bfcc"/><path d="M23.5 8.4v3.6M21.7 10.2h3.6" stroke="#1d2133" stroke-width=".9"/></g>' +
+  '<path d="M8 25l2.5-5h15l2.5 5" fill="#2a3050" stroke="#3a4170"/>' +
+  '<rect x="5" y="4.5" width="5" height="2" rx=".5" fill="#ff3d7f"/>' +
+  '</svg>';
+
+/** A save state: the CPC monitor with a snapshot "bookmark" on it. */
+const STATE =
+  '<svg viewBox="0 0 32 30" width="27" height="25" aria-hidden="true">' +
+  '<rect x="1" y="1" width="30" height="21" rx="3" fill="#1d2133" stroke="#3a4170"/>' +
+  '<rect x="4" y="4" width="24" height="15" rx="1.5" fill="#00006e"/>' +
+  '<path d="M7 8h9M7 11h13M7 14h7" stroke="#ffff40" stroke-width="1.4"/>' +
+  '<path d="M21 3h6v9l-3-2.2-3 2.2z" fill="#ffd23f" stroke="#1d2133" stroke-width=".8"/>' +
+  '<path d="M11 22h10l1.5 5h-13z" fill="#2a3050" stroke="#3a4170"/>' +
+  '</svg>';
+
+const PICTURES: Partial<Record<string, string>> = { disc: DISC, tape: TAPE, state: STATE };
+
 /** Draws every <span data-icon="name"> under root. */
 export function renderIcons(root: ParentNode): void {
   for (const slot of Array.from(root.querySelectorAll<HTMLElement>('[data-icon]'))) {
     const name = slot.dataset.icon ?? '';
-    if (name === 'disc') slot.innerHTML = DISC;
+    const picture = PICTURES[name];
+    if (picture !== undefined) slot.innerHTML = picture;
     else if (isIconName(name)) slot.innerHTML = svg(name);
   }
 }

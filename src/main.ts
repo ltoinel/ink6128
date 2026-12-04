@@ -6,6 +6,7 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
+import { TapePanel } from './ui/tape-panel';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -53,6 +54,7 @@ class Emulator {
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   readonly drives: DrivePanel[];
   readonly snapshots: SnapshotControls;
+  readonly tape: TapePanel;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -76,6 +78,10 @@ class Emulator {
       this.typeText(text);
       canvas.focus();
     });
+    this.tape = new TapePanel(element('tape'), cpc, (text) => {
+      this.typeText(text);
+      canvas.focus();
+    });
     this.snapshots = bindSnapshots(cpc, element('states'), (text) => {
       this.flash(text);
     });
@@ -92,7 +98,9 @@ class Emulator {
 
   /** Opens a file dropped or chosen by the user: a snapshot, or a disc for the given drive. */
   openFile(file: File, drive = 0): void {
-    if (file.name.toLowerCase().endsWith('.sna')) void this.snapshots.open(file);
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.sna')) void this.snapshots.open(file);
+    else if (name.endsWith('.cdt') || name.endsWith('.tzx')) void this.tape.insertFile(file);
     else void this.drives[drive].insertFile(file);
   }
 
@@ -169,6 +177,7 @@ class Emulator {
       this.cpc.run(Math.round(elapsed * T_STATES_PER_MS));
       this.emulatedMs += elapsed;
       this.audio.play(this.cpc.psg.takeSamples());
+      this.tape.update();
     }
     this.elapsedMs += elapsed;
     if (this.elapsedMs >= 1000) this.showSpeed();

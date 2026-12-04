@@ -1,5 +1,6 @@
 import { Fdc } from '../disk/fdc';
 import type { DiskImage } from '../disk/dsk';
+import { TapeDeck } from '../tape/tape';
 import { Z80, type Z80Bus } from '../z80/z80';
 import { Crtc, type CrtcListener } from './crtc';
 import { GateArray } from './gate-array';
@@ -53,6 +54,7 @@ export class Cpc implements Z80Bus, CrtcListener {
   readonly ppi: Ppi;
   readonly video: Video;
   readonly fdc = new Fdc();
+  readonly tape = new TapeDeck();
 
   /** Number of frames displayed since power-on. */
   frameCount = 0;
@@ -75,7 +77,7 @@ export class Cpc implements Z80Bus, CrtcListener {
       },
     });
     this.psg = new Psg(this.keyboard);
-    this.ppi = new Ppi(this.psg, () => this.crtc.vsync);
+    this.ppi = new Ppi(this.psg, () => this.crtc.vsync, this.tape);
     // The video hardware only ever sees the base 64K, whatever the banking.
     this.video = new Video(this.crtc, this.gateArray, this.memory.ram);
   }
@@ -112,6 +114,7 @@ export class Cpc implements Z80Bus, CrtcListener {
       }
       this.psg.advance(chars);
       this.fdc.advance(chars);
+      this.tape.advance(chars);
     }
     this.overrun = -remaining;
   }

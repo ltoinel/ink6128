@@ -11,6 +11,16 @@ const DEFAULT_CONTROL = 0x82;
  * bits 3-1 manufacturer (Amstrad). Bit 0 carries the CRTC VSYNC.
  */
 const PORT_B_STATIC = 0x5e;
+/** Port B bit 7: data from the cassette deck. */
+const PORT_B_CASSETTE = 0x80;
+/** Port C bit 4 switches the cassette motor. */
+const PORT_C_MOTOR = 0x10;
+
+/** The cassette deck as seen from the PPI. */
+export interface CassettePort {
+  readonly level: boolean;
+  motorOn: boolean;
+}
 
 /**
  * Intel 8255 Peripheral Interface. On the CPC, port A is the PSG data bus,
@@ -25,6 +35,7 @@ export class Ppi {
   constructor(
     private readonly psg: Psg,
     private readonly vsync: () => boolean,
+    private readonly cassette?: CassettePort,
   ) {}
 
   /** PSG bus control function, from BDIR and BC1 on port C bits 7-6. */
@@ -36,6 +47,7 @@ export class Ppi {
     this.portA = 0;
     this.portC = 0;
     this.controlWord = DEFAULT_CONTROL;
+    if (this.cassette) this.cassette.motorOn = false;
   }
 
   /** Output latches and control word, for snapshots. */
@@ -58,7 +70,7 @@ export class Ppi {
         if ((this.controlWord & CONTROL_PORT_A_INPUT) === 0) return this.portA;
         return this.busControl === PSG_BUS.read ? this.psg.read() : 0xff;
       case 1:
-        return PORT_B_STATIC | (this.vsync() ? 1 : 0);
+        return PORT_B_STATIC | (this.vsync() ? 1 : 0) | (this.cassette?.level ? PORT_B_CASSETTE : 0);
       case 2:
         return this.portC;
       default:
@@ -89,6 +101,7 @@ export class Ppi {
         }
     }
     this.psg.keyboardLine = this.portC & 0x0f;
+    if (this.cassette) this.cassette.motorOn = (this.portC & PORT_C_MOTOR) !== 0;
     this.psg.control(this.busControl, this.portA);
   }
 }

@@ -5,7 +5,9 @@ import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
 import { KeyboardInput } from '../src/input';
+import { parseTzx } from '../src/tape/tzx';
 import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
+import { buildCdt, TAPE_FILE_TYPE } from './helpers/cpc-tape';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
 
@@ -159,5 +161,27 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     expect(cpc.gateArray.inks[1]).toBe(0x0c); // INK 1,6: bright red
     type('MODE 1: PRINT a*2\n', 1);
     expect(screen()).toContain(' 84');
+  });
+
+  it('loads a file from a cassette, with the motor driven by the firmware', () => {
+    cpc.tape.insert(
+      parseTzx(
+        buildCdt({
+          name: 'DATA',
+          type: TAPE_FILE_TYPE.binary,
+          data: Uint8Array.of(0x5a, 0xa5),
+          load: 0x4000,
+        }),
+      ),
+    );
+    type('MEMORY &3FFF\n|TAPE\nLOAD"",&4000\n', 1);
+    expect(screen().join('\n')).toContain('Press PLAY then any key');
+    expect(cpc.tape.motorOn).toBe(false);
+    cpc.tape.playing = true;
+    type(' ', 12); // 3 s of blank tape, then two records of ~2.7 s
+    expect(screen().join('\n')).toContain('Loading DATA block 1');
+    type('PRINT PEEK(&4000);PEEK(&4001)\n');
+    expect(screen()).toContain(' 90  165');
+    expect(cpc.tape.motorOn).toBe(false);
   });
 });
