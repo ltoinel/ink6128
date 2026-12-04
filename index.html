@@ -12,154 +12,399 @@
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="./">
+      <a class="brand" href="#emulator">
         <img src="./logo.svg" alt="" width="36" height="36" />
         <span>Ink<b>6128</b></span>
       </a>
-      <nav class="actions">
-        <button id="btn-pause" type="button" title="Pause / resume (F12)">Pause</button>
-        <button id="btn-reset" type="button" title="Reset the machine">Reset</button>
+      <nav class="views" aria-label="Screens">
+        <a href="#emulator" data-view="emulator"><span class="icon" data-icon="monitor"></span>Emulator</a>
+        <a href="#editor" data-view="editor"><span class="icon" data-icon="code"></span>BASIC editor</a>
+        <a href="#help" data-view="help"><span class="icon" data-icon="help"></span>Help</a>
+      </nav>
+      <span class="spacer"></span>
+      <nav class="actions" aria-label="Machine">
+        <button id="btn-pause" type="button" title="Pause / resume (F12)">
+          <span class="icon" data-icon="pause"></span><span class="label">Pause</span>
+        </button>
+        <button id="btn-reset" type="button" title="Reset the machine">
+          <span class="icon" data-icon="reset"></span><span class="label">Reset</span>
+        </button>
         <button
           id="btn-sound"
           type="button"
           aria-pressed="false"
           title="Sound (starts on first click or key press)"
         >
-          Sound off
+          <span class="icon" data-icon="sound-off"></span><span class="label">Sound off</span>
         </button>
         <button
           id="btn-joystick"
           type="button"
           aria-pressed="false"
-          title="Joystick mode: arrows move, X fires (fire 1), Z is fire 2. Gamepads always work."
+          title="Joystick mode: arrows move, X is fire 1, Z is fire 2. Gamepads always work."
         >
-          Joystick
+          <span class="icon" data-icon="joystick"></span><span class="label">Joystick</span>
         </button>
-        <button id="btn-scanlines" type="button" aria-pressed="true" title="Toggle CRT scanlines">CRT</button>
-        <button id="btn-fullscreen" type="button" title="Fullscreen">Fullscreen</button>
+        <button id="btn-scanlines" type="button" aria-pressed="true" title="Toggle CRT scanlines">
+          <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
+        </button>
+        <button id="btn-fullscreen" type="button" title="Fullscreen">
+          <span class="icon" data-icon="fullscreen"></span><span class="label">Fullscreen</span>
+        </button>
       </nav>
     </header>
 
     <main>
-      <section class="monitor" id="monitor">
-        <canvas id="screen" width="768" height="272" tabindex="0" aria-label="CPC screen"></canvas>
-        <div class="crt" aria-hidden="true"></div>
-        <div class="overlay" id="overlay">
-          <p id="overlay-text">Loading ROMs…</p>
-        </div>
-      </section>
+      <div class="view" id="view-emulator">
+        <section class="monitor" id="monitor">
+          <canvas id="screen" width="768" height="272" tabindex="0" aria-label="CPC screen"></canvas>
+          <div class="crt" aria-hidden="true"></div>
+          <div class="overlay" id="overlay">
+            <p id="overlay-text">Loading ROMs…</p>
+          </div>
+        </section>
 
-      <footer class="statusbar">
-        <span id="status-led" class="led"></span>
-        <span id="status-text">Booting</span>
-        <span class="spacer"></span>
-        <span id="status-speed">—</span>
-      </footer>
+        <footer class="statusbar">
+          <span id="status-led" class="led"></span>
+          <span id="status-text">Booting</span>
+          <span class="spacer"></span>
+          <span id="status-speed">—</span>
+        </footer>
 
-      <section class="drives" aria-live="polite">
-        <div class="drive" data-drive="0">
-          <span class="drive-label">Drive A</span>
-          <span class="drive-name">No disc</span>
-          <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
-            >modified</span
-          >
-          <span class="spacer"></span>
-          <code class="drive-command" hidden></code>
-          <button data-action="run" type="button" hidden title="Type the command that starts this disc">
-            Run
-          </button>
-          <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
-          <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
-          <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
-            Save
-          </button>
-          <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
-          <input type="file" accept=".dsk" hidden />
-        </div>
-        <div class="drive" data-drive="1">
-          <span class="drive-label">Drive B</span>
-          <span class="drive-name">No disc</span>
-          <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
-            >modified</span
-          >
-          <span class="spacer"></span>
-          <code class="drive-command" hidden></code>
-          <button data-action="run" type="button" hidden title="Type the command that starts this disc">
-            Run
-          </button>
-          <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
-          <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
-          <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
-            Save
-          </button>
-          <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
-          <input type="file" accept=".dsk" hidden />
-        </div>
-        <div class="drive" id="states">
-          <span class="drive-label">State</span>
-          <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
-          <span class="spacer"></span>
-          <button data-action="save-state" type="button" title="Save the machine state in your browser (F2)">
-            Save state
-          </button>
-          <button data-action="load-state" type="button" title="Restore the saved state (F4)">
-            Load state
-          </button>
-          <button data-action="export-state" type="button" title="Download a .sna snapshot">
-            Export .sna
-          </button>
-        </div>
-      </section>
+        <section class="drives" aria-live="polite">
+          <div class="drive" data-drive="0">
+            <span class="drive-icon" data-icon="disc"></span>
+            <span class="drive-label">Drive A</span>
+            <span class="drive-name">No disc</span>
+            <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+              >modified</span
+            >
+            <span class="spacer"></span>
+            <code class="drive-command" hidden></code>
+            <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+              Run
+            </button>
+            <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
+            <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
+            <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+              Save
+            </button>
+            <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+            <input type="file" accept=".dsk" hidden />
+          </div>
+          <div class="drive" data-drive="1">
+            <span class="drive-icon" data-icon="disc"></span>
+            <span class="drive-label">Drive B</span>
+            <span class="drive-name">No disc</span>
+            <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+              >modified</span
+            >
+            <span class="spacer"></span>
+            <code class="drive-command" hidden></code>
+            <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+              Run
+            </button>
+            <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
+            <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
+            <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+              Save
+            </button>
+            <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+            <input type="file" accept=".dsk" hidden />
+          </div>
+          <div class="drive" id="states">
+            <span class="drive-label">State</span>
+            <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
+            <span class="spacer"></span>
+            <button
+              data-action="save-state"
+              type="button"
+              title="Save the machine state in your browser (F2)"
+            >
+              Save state
+            </button>
+            <button data-action="load-state" type="button" title="Restore the saved state (F4)">
+              Load state
+            </button>
+            <button data-action="export-state" type="button" title="Download a .sna snapshot">
+              Export .sna
+            </button>
+          </div>
+        </section>
 
-      <details class="editor" id="basic-editor">
-        <summary>BASIC disc maker</summary>
-        <p class="editor-hint">
-          Write a program, then put it on a disc. Lines without numbers are numbered 10, 20, 30…
+        <p class="help-link">
+          New here? Read the <a href="#help">help</a>: keyboard, discs, joystick, save states…
         </p>
-        <textarea spellcheck="false" rows="12" aria-label="BASIC listing"></textarea>
-        <div class="editor-bar">
-          <label>File name <input name="filename" value="PROGRAM" maxlength="12" /></label>
-          <span class="editor-message" role="alert"></span>
-          <span class="spacer"></span>
-          <button data-action="type" type="button" title="Type the listing on the CPC keyboard">
-            Type it
-          </button>
-          <button data-action="download" type="button" title="Download a .dsk containing this program">
-            Download .dsk
-          </button>
-          <button
-            data-action="insert-run"
-            type="button"
-            title="Insert the disc in drive A and run the program"
-          >
-            Insert &amp; run
-          </button>
-        </div>
-      </details>
+      </div>
 
-      <section class="help">
-        <h2>Keyboard</h2>
-        <ul>
-          <li>
-            <kbd>Enter</kbd> Return · <kbd>Backspace</kbd> DEL · <kbd>Delete</kbd> CLR · <kbd>Esc</kbd> ESC
-          </li>
-          <li><kbd>Alt</kbd> COPY · <kbd>Ctrl</kbd> CONTROL · arrows = cursor keys · numpad = f0–f9</li>
-          <li>
-            <b>Joystick</b> mode: arrows move, <kbd>X</kbd> fire 1, <kbd>Z</kbd> fire 2. A gamepad works at
-            any time (D-pad or stick, A/B).
-          </li>
-          <li>
-            Type naturally: characters are translated to the CPC layout. Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>)
-            types BASIC listings for you.
-          </li>
-          <li>
-            Discs: drop a <code>.dsk</code> file on the screen (or on drive B), then type <code>CAT</code> to
-            list it, <code>RUN"name</code> or <code>|CPM</code> to start it. <code>|B</code> switches to drive
-            B. Written discs are kept in your browser; <b>Save</b> downloads them. Drop a
-            <code>.sna</code> snapshot to resume it.
-          </li>
-        </ul>
-      </section>
+      <div class="view" id="view-editor" hidden>
+        <section class="editor" id="basic-editor">
+          <h1>BASIC editor</h1>
+          <p class="editor-hint">
+            Write a program, then put it on a disc and run it on the CPC. Lines without numbers are numbered
+            10, 20, 30…; the listing is kept in your browser.
+          </p>
+          <textarea spellcheck="false" rows="24" aria-label="BASIC listing"></textarea>
+          <div class="editor-bar">
+            <label>File name <input name="filename" value="PROGRAM" maxlength="12" /></label>
+            <span class="editor-message" role="alert"></span>
+            <span class="spacer"></span>
+            <button data-action="type" type="button" title="Type the listing on the CPC keyboard">
+              Type it
+            </button>
+            <button data-action="download" type="button" title="Download a .dsk containing this program">
+              Download .dsk
+            </button>
+            <button
+              data-action="insert-run"
+              type="button"
+              title="Insert the disc in drive A and run the program"
+            >
+              Insert &amp; run
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="view" id="view-help" hidden>
+        <article class="help-page">
+          <h1>Help</h1>
+          <nav class="help-toc" aria-label="Help topics">
+            <a href="#help-start">Getting started</a> · <a href="#help-keyboard">Keyboard</a> ·
+            <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Discs</a> ·
+            <a href="#help-editor">BASIC editor</a> · <a href="#help-states">Save states</a> ·
+            <a href="#help-display">Display &amp; sound</a> · <a href="#help-basic">BASIC cheat sheet</a> ·
+            <a href="#help-trouble">Troubleshooting</a>
+          </nav>
+
+          <section id="help-start">
+            <h2>Getting started</h2>
+            <p>
+              Ink6128 is an Amstrad CPC 6128: it boots straight into Locomotive BASIC 1.1. Click the screen so
+              it receives your keystrokes, then type, for example, <code>PRINT "HELLO"</code> and
+              <kbd>Enter</kbd>.
+            </p>
+            <p>
+              To play a game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the drive
+              A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
+            </p>
+          </section>
+
+          <section id="help-keyboard">
+            <h2>Keyboard</h2>
+            <p>
+              Type naturally: characters are translated to the CPC layout, so AZERTY, QWERTZ and QWERTY
+              keyboards all type what is printed on their keys. Fast typing is buffered, and
+              <kbd>Ctrl</kbd>+<kbd>V</kbd>
+              types a whole BASIC listing.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Your keyboard</th>
+                  <th>CPC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><kbd>Enter</kbd></td>
+                  <td>RETURN</td>
+                </tr>
+                <tr>
+                  <td>Numpad <kbd>Enter</kbd></td>
+                  <td>ENTER (small enter key)</td>
+                </tr>
+                <tr>
+                  <td><kbd>Backspace</kbd></td>
+                  <td>DEL (delete left)</td>
+                </tr>
+                <tr>
+                  <td><kbd>Delete</kbd></td>
+                  <td>CLR (delete under the cursor)</td>
+                </tr>
+                <tr>
+                  <td><kbd>Esc</kbd></td>
+                  <td>ESC — twice stops a BASIC program</td>
+                </tr>
+                <tr>
+                  <td><kbd>Alt</kbd></td>
+                  <td>
+                    COPY — <kbd>Shift</kbd>+arrows move the copy cursor, COPY copies the character under it
+                  </td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd></td>
+                  <td>CONTROL</td>
+                </tr>
+                <tr>
+                  <td>Arrows</td>
+                  <td>Cursor keys (or the joystick in joystick mode)</td>
+                </tr>
+                <tr>
+                  <td>Numpad <kbd>0</kbd>–<kbd>9</kbd>, <kbd>.</kbd></td>
+                  <td>Function keys f0–f9, f.</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Emulator shortcuts</h3>
+            <table>
+              <tbody>
+                <tr>
+                  <td><kbd>F12</kbd></td>
+                  <td>Pause / resume</td>
+                </tr>
+                <tr>
+                  <td><kbd>F2</kbd></td>
+                  <td>Save the machine state</td>
+                </tr>
+                <tr>
+                  <td><kbd>F4</kbd></td>
+                  <td>Restore the saved state</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section id="help-joystick">
+            <h2>Joystick</h2>
+            <p>
+              Press <b>Joystick</b> in the toolbar to turn the arrows into joystick 0: <kbd>X</kbd> is fire 1,
+              <kbd>Z</kbd> is fire 2 (by key position, so on AZERTY use the keys left of the bottom row).
+              Every other key still types. Press the button again to get the cursor keys back.
+            </p>
+            <p>
+              A <b>gamepad</b> works at any time, without joystick mode: D-pad or left stick to move, A or Y
+              for fire 1, B or X for fire 2. Press a button once so the browser detects it.
+            </p>
+          </section>
+
+          <section id="help-discs">
+            <h2>Discs</h2>
+            <ul>
+              <li>
+                <b>Insert</b>: drop a <code>.dsk</code> file on the screen (drive A) or on the drive B panel,
+                or use <b>Insert…</b>.
+              </li>
+              <li>
+                <b>Run</b>: the drive A panel suggests the command that starts the disc
+                (<code>RUN"DISC</code>, <code>|CPM</code>…) and types it for you. Nothing starts on its own.
+              </li>
+              <li><b>New</b>: inserts a blank formatted disc, ready for <code>SAVE"name</code>.</li>
+              <li>
+                <b>Save</b>: downloads the disc as a <code>.dsk</code> file, with everything the CPC wrote to
+                it.
+              </li>
+              <li>
+                Discs written by the CPC are marked <i>modified</i> and kept in your browser: they are still
+                in the drives when you come back.
+              </li>
+              <li>
+                <code>CAT</code> lists the files, <code>|A</code> and <code>|B</code> switch drives,
+                <code>|ERA,"name"</code> deletes a file.
+              </li>
+            </ul>
+          </section>
+
+          <section id="help-editor">
+            <h2>BASIC editor</h2>
+            <p>
+              The <a href="#editor">BASIC editor</a> turns a program written in your browser into a disc.
+              <b>Insert &amp; run</b> puts it in drive A and runs it; <b>Download .dsk</b> saves the disc;
+              <b>Type it</b> types the listing on the CPC keyboard instead. Lines without numbers are numbered
+              10, 20, 30…
+            </p>
+            <p>
+              From a terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> builds a
+              disc from files on your computer.
+            </p>
+          </section>
+
+          <section id="help-states">
+            <h2>Save states</h2>
+            <p>
+              <b>Save state</b> (<kbd>F2</kbd>) freezes the whole machine in your browser;
+              <b>Load state</b> (<kbd>F4</kbd>) brings it back, even after closing the page.
+              <b>Export .sna</b> downloads a snapshot that other CPC emulators can open, and dropping a
+              <code>.sna</code> file on the screen resumes it.
+            </p>
+          </section>
+
+          <section id="help-display">
+            <h2>Display &amp; sound</h2>
+            <p>
+              <b>CRT</b> toggles the scanlines, <b>Fullscreen</b> fills the screen. Browsers only allow sound
+              after a click or a key press: it starts by itself then, and <b>Sound</b> mutes it.
+            </p>
+          </section>
+
+          <section id="help-basic">
+            <h2>BASIC cheat sheet</h2>
+            <table>
+              <tbody>
+                <tr>
+                  <td><code>LIST</code> · <code>RUN</code> · <code>NEW</code></td>
+                  <td>Show, start, erase the program</td>
+                </tr>
+                <tr>
+                  <td><code>AUTO</code></td>
+                  <td>Number lines automatically while typing (<kbd>Esc</kbd> stops)</td>
+                </tr>
+                <tr>
+                  <td><code>EDIT 20</code></td>
+                  <td>Edit line 20</td>
+                </tr>
+                <tr>
+                  <td><code>MODE 0</code> / <code>1</code> / <code>2</code></td>
+                  <td>16 colours 20 columns / 4 colours 40 columns / 2 colours 80 columns</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>INK 1,24</code> · <code>PEN 1</code> · <code>PAPER 0</code> · <code>BORDER 5</code>
+                  </td>
+                  <td>Colours</td>
+                </tr>
+                <tr>
+                  <td><code>CLS</code> · <code>LOCATE x,y</code></td>
+                  <td>Clear the screen, move the cursor</td>
+                </tr>
+                <tr>
+                  <td><code>PLOT x,y</code> · <code>DRAW x,y</code></td>
+                  <td>Graphics (640×400 coordinates)</td>
+                </tr>
+                <tr>
+                  <td><code>SOUND 1,200,50</code></td>
+                  <td>Play a note</td>
+                </tr>
+                <tr>
+                  <td><code>JOY(0)</code> · <code>INKEY$</code></td>
+                  <td>Read the joystick, read a key</td>
+                </tr>
+                <tr>
+                  <td><code>SAVE"name"</code> · <code>LOAD"name"</code> · <code>CAT</code></td>
+                  <td>Disc files</td>
+                </tr>
+                <tr>
+                  <td><code>|CPM</code></td>
+                  <td>Start CP/M from a system disc</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section id="help-trouble">
+            <h2>Troubleshooting</h2>
+            <ul>
+              <li><b>Nothing happens when I type</b>: click the CPC screen first.</li>
+              <li><b>No sound</b>: click once on the page, then check the Sound button.</li>
+              <li><b>A game asks to press fire</b>: try joystick mode, <kbd>Space</kbd>, or a gamepad.</li>
+              <li>
+                <b>A disc does not start</b>: type <code>CAT</code>; CP/M discs start with <code>|CPM</code>.
+              </li>
+              <li><b>The machine is stuck</b>: <b>Reset</b>, or <b>Load state</b> if you saved one.</li>
+            </ul>
+          </section>
+        </article>
+      </div>
     </main>
     <footer class="credits">
       <p>

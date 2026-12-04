@@ -3,6 +3,7 @@ import { AudioOutput } from './audio';
 import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
+import { renderIcons, setButton } from './ui/icons';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { KeyboardInput } from './input';
@@ -111,7 +112,7 @@ class Emulator {
       })
       .catch((error: unknown) => {
         console.warn('Audio unavailable', error);
-        soundButton.textContent = 'No sound';
+        setButton(soundButton, 'sound-off', 'No sound');
       });
   }
 
@@ -141,12 +142,12 @@ class Emulator {
   private showSound(): void {
     const on = this.audio.running && !this.audio.muted;
     soundButton.setAttribute('aria-pressed', String(on));
-    soundButton.textContent = on ? 'Sound on' : 'Sound off';
+    setButton(soundButton, on ? 'sound-on' : 'sound-off', on ? 'Sound on' : 'Sound off');
   }
 
   togglePause(): void {
     this.paused = !this.paused;
-    pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
+    setButton(pauseButton, this.paused ? 'play' : 'pause', this.paused ? 'Resume' : 'Pause');
     this.showStatus();
   }
 
@@ -241,6 +242,7 @@ function bindControls(emulator: Emulator): void {
       emulator.drives[0].insert(disk, name);
     },
     type: (text) => {
+      showView('emulator');
       emulator.typeText(text);
       canvas.focus();
     },
@@ -291,7 +293,34 @@ async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | un
   }
 }
 
+const VIEWS = ['emulator', 'editor', 'help'] as const;
+type View = (typeof VIEWS)[number];
+
+/** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
+function showView(view: View): void {
+  // #help-keyboard and the like are anchors inside the help screen.
+  if (!location.hash.startsWith(`#${view}`)) history.replaceState(null, '', `#${view}`);
+  for (const name of VIEWS) {
+    element(`view-${name}`).hidden = name !== view;
+    const link = document.querySelector(`[data-view="${name}"]`);
+    if (name === view) link?.setAttribute('aria-current', 'page');
+    else link?.removeAttribute('aria-current');
+  }
+  if (view === 'editor') element('basic-editor').querySelector('textarea')?.focus();
+}
+
+function bindViews(): void {
+  const fromHash = (): View => VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? 'emulator';
+  window.addEventListener('hashchange', () => {
+    showView(fromHash());
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  });
+  showView(fromHash());
+}
+
 async function main(): Promise<void> {
+  renderIcons(document);
+  bindViews();
   let system: Uint8Array;
   let amsdos: Uint8Array;
   try {
