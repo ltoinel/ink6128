@@ -87,6 +87,20 @@
           <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
           <input type="file" accept=".dsk" hidden />
         </div>
+        <div class="drive" id="states">
+          <span class="drive-label">State</span>
+          <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
+          <span class="spacer"></span>
+          <button data-action="save-state" type="button" title="Save the machine state in your browser (F2)">
+            Save state
+          </button>
+          <button data-action="load-state" type="button" title="Restore the saved state (F4)">
+            Load state
+          </button>
+          <button data-action="export-state" type="button" title="Download a .sna snapshot">
+            Export .sna
+          </button>
+        </div>
       </section>
 
       <details class="editor" id="basic-editor">
@@ -129,7 +143,8 @@
           <li>
             Discs: drop a <code>.dsk</code> file on the screen (or on drive B), then type <code>CAT</code> to
             list it, <code>RUN"name</code> or <code>|CPM</code> to start it. <code>|B</code> switches to drive
-            B. Written discs are kept in your browser; <b>Save</b> downloads them.
+            B. Written discs are kept in your browser; <b>Save</b> downloads them. Drop a
+            <code>.sna</code> snapshot to resume it.
           </li>
         </ul>
       </section>

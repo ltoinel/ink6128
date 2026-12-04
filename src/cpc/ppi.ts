@@ -38,6 +38,19 @@ export class Ppi {
     this.controlWord = DEFAULT_CONTROL;
   }
 
+  /** Output latches and control word, for snapshots. */
+  get state(): { portA: number; portC: number; control: number } {
+    return { portA: this.portA, portC: this.portC, control: this.controlWord };
+  }
+
+  /** Restores the latches without driving the PSG bus (its state is restored separately). */
+  restore(state: { portA: number; portC: number; control: number }): void {
+    this.portA = state.portA;
+    this.portC = state.portC;
+    this.controlWord = state.control;
+    this.psg.keyboardLine = this.portC & 0x0f;
+  }
+
   /** Reads register 0-3 (ports A, B, C and the write-only control word). */
   read(register: number): number {
     switch (register & 3) {

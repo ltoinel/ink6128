@@ -5,6 +5,7 @@ import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
 import { KeyboardInput } from '../src/input';
+import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
 
@@ -141,5 +142,22 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const text = screen();
     expect(text).toContain('BUILT BY INK');
     expect(text).toContain(' 153');
+  });
+
+  it('saves a snapshot and resumes it in another machine', () => {
+    type('a=42: MODE 2: INK 1,6: PRINT "SNAPSHOT"\n', 1);
+    const snapshot = saveSnapshot(cpc);
+
+    cpc = new Cpc({ system: rom, upper: { 7: amsdos } });
+    input = new KeyboardInput(cpc.keyboard);
+    cpc.onFrame = () => {
+      input.tick();
+    };
+    loadSnapshot(cpc, snapshot);
+    cpc.run(CPU_CLOCK / 2);
+    expect(cpc.gateArray.mode).toBe(2);
+    expect(cpc.gateArray.inks[1]).toBe(0x0c); // INK 1,6: bright red
+    type('MODE 1: PRINT a*2\n', 1);
+    expect(screen()).toContain(' 84');
   });
 });

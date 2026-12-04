@@ -90,6 +90,11 @@ export class Memory {
     this.remap();
   }
 
+  /** RAM banking configuration and selected upper ROM, for snapshots. */
+  get state(): { ramConfig: number; upperRomSlot: number } {
+    return { ramConfig: this.ramConfig, upperRomSlot: this.upperRomSlot };
+  }
+
   /** Selects the expansion ROM visible at &C000 (BASIC when the slot is empty). */
   selectUpperRom(slot: number): void {
     this.upperRomSlot = slot & 0xff;

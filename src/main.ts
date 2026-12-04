@@ -4,6 +4,7 @@ import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { createDrives, type DrivePanel } from './ui/drives';
+import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { KeyboardInput } from './input';
 
 const SYSTEM_ROM_URL = './roms/cpc6128.rom';
@@ -47,7 +48,9 @@ class Emulator {
   private readonly context: CanvasRenderingContext2D;
   private readonly audio = new AudioOutput();
   private paused = false;
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
   readonly drives: DrivePanel[];
+  readonly snapshots: SnapshotControls;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -71,6 +74,24 @@ class Emulator {
       this.typeText(text);
       canvas.focus();
     });
+    this.snapshots = bindSnapshots(cpc, element('states'), (text) => {
+      this.flash(text);
+    });
+  }
+
+  /** Shows a short message in the status bar. */
+  flash(text: string): void {
+    statusText.textContent = text;
+    clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      this.showStatus();
+    }, 2000);
+  }
+
+  /** Opens a file dropped or chosen by the user: a snapshot, or a disc for the given drive. */
+  openFile(file: File, drive = 0): void {
+    if (file.name.toLowerCase().endsWith('.sna')) void this.snapshots.open(file);
+    else void this.drives[drive].insertFile(file);
   }
 
   start(): void {
@@ -226,7 +247,7 @@ function bindDiskDrop(emulator: Emulator): void {
     // Dropped on drive B's panel: drive B; anywhere else: drive A.
     const target = event.target instanceof Element ? event.target.closest('.drive') : null;
     const panel = emulator.drives.find((d) => d.root === target) ?? emulator.drives[0];
-    void panel.insertFile(file);
+    emulator.openFile(file, panel.drive);
   });
 }
 
