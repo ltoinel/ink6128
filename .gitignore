@@ -5,4 +5,4 @@ public/roms/*.rom
 coverage
 disk/*
 !disk/README.md
-game/neonheat/build
+games/*/build

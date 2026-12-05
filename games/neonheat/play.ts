@@ -2,7 +2,7 @@
  * Plays NEON HEAT headless: boots the CPC from the disc, runs the loader,
  * then follows a script of actions and saves screenshots.
  *
- * Usage: npx tsx game/neonheat/play.ts [--disk disk/neonheat.dsk] [--out dir] action...
+ * Usage: npx tsx games/neonheat/play.ts [--disk disk/neonheat.dsk] [--out dir] action...
  * Actions: wait:SECONDS  hold:KEYS:SECONDS (keys: u d l r f, e.g. hold:uf:0.5)
  *          shot:NAME  peek:SYMBOL[:COUNT]  seek:SECONDS (walk to a car)
  *          auto:SECONDS[:MISSION] (the autopilot plays until that mission starts)
@@ -23,7 +23,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     disk: { type: 'string', default: 'disk/neonheat.dsk' },
-    out: { type: 'string', default: 'game/neonheat/build/shots' },
+    out: { type: 'string', default: 'games/neonheat/build/shots' },
     slow: { type: 'boolean', default: false },
   },
 });
@@ -45,7 +45,7 @@ const symbol = (name: string): number => {
 };
 // the disc must be the build the symbols come from
 if (values.slow && !readFileSync(values.disk).includes(Buffer.from(game.code.subarray(0, 64)))) {
-  throw new Error(`${values.disk} is not the current build: run npm run game first`);
+  throw new Error(`${values.disk} is not the current build: run npm run neonheat first`);
 }
 const cpc = new Cpc({
   system: new Uint8Array(readFileSync('public/roms/cpc6128.rom')),

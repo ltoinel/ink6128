@@ -37,7 +37,7 @@ export default tseslint.config(
   },
   {
     // The game's build scripts: asset generators draw pixel by pixel.
-    files: ['game/**'],
+    files: ['games/**'],
     rules: {
       'no-console': 'off',
       complexity: 'off',

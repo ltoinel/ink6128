@@ -1,9 +1,9 @@
-/** Writes PNG previews of the city: npx tsx game/neonheat/assets/preview.ts [out dir] */
+/** Writes PNG previews of the city: npx tsx games/neonheat/assets/preview.ts [out dir] */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { penPng } from './common';
 import { buildTiles, MAP_H, MAP_W, TILE_LINES, TILE_PX, World } from './world';
 
-const out = process.argv[2] ?? 'game/neonheat/build/preview';
+const out = process.argv[2] ?? 'games/neonheat/build/preview';
 mkdirSync(out, { recursive: true });
 const world = new World();
 const set = buildTiles(world);
