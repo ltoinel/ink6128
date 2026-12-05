@@ -181,17 +181,22 @@ export function buildGame(): GameBuild {
   };
 }
 
-function main(): void {
-  const { values } = parseArgs({ options: { out: { type: 'string', default: 'disk/neonheat.dsk' } } });
-  const game = buildGame();
+/** The game's disc: the BASIC loader, the title picture, the data and the code. */
+export function buildDisk(game: GameBuild = buildGame()): Uint8Array {
   const disk = createBlankDisk('data');
   writeFile(disk, 'NEONHEAT.BAS', basicSource(game.loader));
   writeFile(disk, 'TITLE.SCR', game.title, { type: FILE_TYPE.binary, load: 0xc000 });
   writeFile(disk, 'TILES.BIN', game.tiles, { type: FILE_TYPE.binary, load: 0x4000 });
   writeFile(disk, 'WORLD.BIN', game.world, { type: FILE_TYPE.binary, load: 0x4000 });
   writeFile(disk, 'HEAT.BIN', game.code, { type: FILE_TYPE.binary, load: LOAD, exec: LOAD });
+  return serializeDsk(disk);
+}
+
+function main(): void {
+  const { values } = parseArgs({ options: { out: { type: 'string', default: 'disk/neonheat.dsk' } } });
+  const game = buildGame();
   mkdirSync(dirname(values.out), { recursive: true });
-  writeFileSync(values.out, serializeDsk(disk));
+  writeFileSync(values.out, buildDisk(game));
   const codeEnd = game.symbols.get('CODE_END') ?? 0;
   console.log(
     `${values.out}: code ${hex(LOAD)}-${hex(codeEnd - 1)} (${codeEnd - LOAD} bytes), ` +

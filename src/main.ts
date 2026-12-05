@@ -6,6 +6,7 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
 import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
+import { bindGames } from './ui/games';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
@@ -42,6 +43,8 @@ const filterButton = element('btn-filter');
 const crtOverlay = element('crt');
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
+/** Frames from a reset to BASIC's prompt, after which typed keys are taken (1.5 s). */
+const BOOT_FRAMES = 75;
 const soundButton = element('btn-sound');
 
 async function loadRom(url: string): Promise<Uint8Array> {
@@ -61,6 +64,8 @@ class Emulator {
   readonly snapshots: SnapshotControls;
   readonly tape: TapePanel;
   readonly debugger: DebuggerPanel;
+  /** A command to type once the CPC has started (see boot). */
+  private startup: { frames: number; command: string } | undefined;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -76,6 +81,10 @@ class Emulator {
     this.input.attach(window);
     cpc.onFrame = () => {
       this.input.tick();
+      if (this.startup && --this.startup.frames <= 0) {
+        this.input.typeText(this.startup.command);
+        this.startup = undefined;
+      }
     };
     this.drives = createDrives(cpc, (text) => {
       this.typeText(text);
@@ -195,6 +204,13 @@ class Emulator {
     canvas.focus();
   }
 
+  /** Restarts the CPC and types a command once BASIC is ready, e.g. RUN"GAME. */
+  boot(command: string): void {
+    this.reset();
+    if (this.paused) this.togglePause();
+    this.startup = { frames: BOOT_FRAMES, command: `${command}\n` };
+  }
+
   typeText(text: string): void {
     this.input.typeText(text);
   }
@@ -278,6 +294,7 @@ function bindControls(emulator: Emulator): void {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator, tabs);
+  bindGameShelf(emulator, tabs);
   bindBasicEditor(element('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
@@ -317,6 +334,30 @@ function bindTabs(emulator: Emulator): Tabs {
     element('debugger').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
   return tabs;
+}
+
+/** The Games tab, shown when games were built next to the page (npm run games). */
+function bindGameShelf(emulator: Emulator, tabs: Tabs): void {
+  void bindGames(element('games'), {
+    insert: (disk, name) => {
+      emulator.drives[0].insert(disk, name);
+    },
+    boot: (command) => {
+      emulator.boot(command);
+    },
+    flash: (text) => {
+      emulator.flash(text);
+    },
+  }).then((found) => {
+    const tab = document.querySelector<HTMLElement>('[data-tab="games"]');
+    if (!found || !tab) {
+      if (tabs.current === 'games') tabs.select('drive-a', false);
+      return;
+    }
+    tab.hidden = false;
+    // The games come first for a new visitor.
+    if (localStorage.getItem('ink6128-tab') === null) tabs.select('games', false);
+  });
 }
 
 function bindDiskDrop(emulator: Emulator, tabs: Tabs): void {

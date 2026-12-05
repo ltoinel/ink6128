@@ -42,6 +42,8 @@ and `6128` is the machine it brings back to life — no plugin, no install, just
 - 📸 **Save states**: one-key save and restore (`F2` / `F4`), `.SNA` import and export
   (versions 1–3).
 - 🕹️ **Joystick**: arrows + `X`/`Z` in joystick mode, or any gamepad (Gamepad API).
+- 🎮 **Games**: the games of `games/` (starting with **Neon Heat**, an original top-down
+  crime game in Z80) wait as 3" discs in the **Games** tab — one click loads and starts them.
 - ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it — or
   download the `.dsk`. `npm run mkdisk` does the same from the command line.
 - 🐞 **Debugger**: Z80 disassembler, breakpoints, step into / over, registers, flags,
@@ -104,7 +106,7 @@ Sound starts on the first click or key press (browsers block audio before that).
 - **Drag and drop** a `.dsk` file onto the screen to insert it into drive A.
 - **Local folder**: when running locally, the first image of the `disk/` directory is
   inserted at start-up. Images in `disk/` are ignored by git and never published.
-- Nothing is started automatically. The drive panel suggests the command that starts the
+- Nothing is started automatically, except the discs of the **Games** tab. The drive panel suggests the command that starts the
   disc (`RUN"DISC`, `|CPM`…) and its **Run** button types it for you. `CAT` lists the files.
 - Writes (`SAVE`, formatting) are kept in your browser and restored on the next visit;
   **Save** downloads the modified `.dsk`. Drive B works the same way (`|B` in BASIC).
@@ -118,6 +120,20 @@ Sound starts on the first click or key press (browsers block audio before that).
   `.bas` / `.txt` files are stored as ASCII BASIC (lines without numbers are numbered
   10, 20…); other files as binaries loaded at the given address (and executed at the
   second one). `--add` adds files to an existing disc, `--system` makes a system-format disc.
+
+## Games
+
+Each game has its own folder, `games/<id>/`, with its sources and a `game.ts` that exports
+its title, a tagline, its disc and the picture for the disc label (see `games/types.ts`).
+`npm run games` builds them all into `public/games/` (with an `index.json`), and runs by
+itself before `npm run dev` and `npm run build`, so the deployed page carries them too.
+The **Games** tab shows each one as a 3" disc: a click puts it in drive A, restarts the CPC
+and types the command that starts it.
+
+- **Neon Heat** (`games/neonheat`): Palmera Bay after dark — steal cars, lose the police,
+  five missions, a synthwave soundtrack. Written in Z80 assembly with the project's own
+  assembler (`src/z80/asm.ts`); `npm run neonheat` builds `disk/neonheat.dsk`, and
+  `npm run neonheat:play` plays it headless (screenshots, autopilot).
 
 ## Roadmap
 

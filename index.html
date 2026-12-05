@@ -80,6 +80,9 @@
         </footer>
 
         <div class="tabs" id="panel-tabs" role="tablist" aria-label="Drives, tape, states and debugger">
+          <button role="tab" type="button" data-tab="games" title="Games to play" hidden>
+            <span class="tab-icon" data-icon="joystick"></span>Games
+          </button>
           <button role="tab" type="button" data-tab="drive-a" title="Drive A">
             <span class="tab-icon" data-icon="disc"></span>Drive A<span class="tab-led"></span>
           </button>
@@ -97,6 +100,10 @@
           </button>
         </div>
         <section class="drives" aria-live="polite">
+          <div class="games" id="games" data-panel="games" role="tabpanel" hidden>
+            <div class="game-shelf"></div>
+            <p class="games-hint">Click a disc: it goes in drive A and the game starts.</p>
+          </div>
           <div class="drive" data-drive="0" data-panel="drive-a" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label">Drive A</span>
@@ -291,8 +298,12 @@
               <kbd>Enter</kbd>.
             </p>
             <p>
-              To play a game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the drive
-              A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
+              The <b>Games</b> tab under the screen holds the games that come with Ink6128: click a disc and
+              it goes in drive A, the CPC restarts and the game starts by itself.
+            </p>
+            <p>
+              To play another game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the
+              drive A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
             </p>
           </section>
 
