@@ -11,7 +11,7 @@ const LABEL = { left: 16, top: 0, width: 128, height: 104 };
 export const game: GameEntry = {
   title: 'Neon Heat',
   tagline: 'Palmera Bay after dark: steal, drive, get rich.',
-  labelColour: '#f4ecdf',
+  labelColour: '#f7f6f2',
   disk: buildDisk,
   label: () => {
     const pens = titlePens();

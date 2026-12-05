@@ -63,22 +63,49 @@ function make<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** A 3" disc: the metal shutter at the top, the label with the game's picture and name below. */
+/**
+ * A 3" disc as Amstrad made them: black ribbed case, the oval head window at
+ * the top, the white hub in the middle, and the paper label across the bottom
+ * with the game's name and picture.
+ */
 function floppy(game: GameListing, base: string): HTMLButtonElement {
   const disc = make('button', 'floppy');
   disc.type = 'button';
   disc.title = `Play ${game.title}`;
-  const label = make('span', 'floppy-label');
-  label.style.setProperty('--paper', game.labelColour);
-  const picture = make('img', 'floppy-picture');
-  picture.src = `${base}${game.label}`;
-  picture.alt = game.title;
-  picture.loading = 'lazy';
-  label.append(picture, make('span', 'floppy-title', game.title), make('span', 'floppy-side', 'Side A'));
-  const shutter = make('span', 'floppy-shutter');
-  shutter.append(make('span', 'floppy-slot'));
-  disc.append(make('span', 'floppy-notch'), shutter, label);
+  const hub = make('span', 'floppy-hub');
+  hub.append(make('span', 'floppy-spindle'));
+  disc.append(
+    make('span', 'floppy-protect'),
+    make('span', 'floppy-window'),
+    make('span', 'floppy-index'),
+    hub,
+    make('span', 'floppy-pin'),
+    label(game, base),
+  );
   return disc;
+}
+
+function label(game: GameListing, base: string): HTMLElement {
+  const paper = make('span', 'floppy-label');
+  paper.style.setProperty('--paper', game.labelColour);
+  const head = make('span', 'label-head');
+  const size = make('span', 'label-size', '3');
+  size.append(make('span', 'label-arrow', '↑'));
+  head.append(
+    make('span', 'label-brand', 'Ink6128'),
+    make('span', 'label-maker', 'GAMES FOR THE CPC 6128'),
+    size,
+  );
+  const text = make('span', 'label-text');
+  text.append(make('span', 'label-machine', 'CPC 6128 · DISC'), make('span', 'label-title', game.title));
+  const picture = make('img', 'label-picture');
+  picture.src = `${base}${game.label}`;
+  picture.alt = '';
+  picture.loading = 'lazy';
+  const body = make('span', 'label-body');
+  body.append(text, picture);
+  paper.append(head, body, make('span', 'label-foot', 'SIDE A · INSERT THIS WAY UP · RUNS BY ITSELF'));
+  return paper;
 }
 
 /** Fills the Games panel; returns false when there is no game to show. */
