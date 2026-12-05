@@ -37,10 +37,11 @@ src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, P
                 AY-3-8912, keyboard, video, wait states, snapshots, debugger
 src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
 src/tape/       .CDT/.TZX tapes
-src/ui/         Browser UI: renderer (WebGL filters), drives, tape, states,
-                debugger panel, BASIC editor, Disks screen, page translation
+src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drives,
+                tape, states, debugger panel, BASIC editor, Disks screen, page
+                translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
 src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
-src/main.ts     Wires the machine to the page
+src/main.ts     The frame loop, and wires the machine and the panels to the page
 games/<id>/     One folder per game: sources and a game.ts exporting `game`
 scripts/        CLI tools (ROM download, mkdisk, game build, page texts); roms.ts
                 reads the ROMs into a CPC 6128 for scripts and tests

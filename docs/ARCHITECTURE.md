@@ -40,8 +40,9 @@ src/
 │                         BASIC editor, Disks screen, tabs, │ coverage figures
 │                         page translation, icons, storage, │
 │                         dom (shared element helpers),     │
-│                         shortcuts (the page's F keys)     │
-└── main.ts               Views, controls, frame loop       ┘
+│                         shortcuts (the page's F keys),    │
+│                         toolbar, status bar               │
+└── main.ts               Views, frame loop, wiring         ┘
 games/
 ├── types.ts              What a game offers the page (title, disc, label picture)
 └── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
