@@ -6,6 +6,8 @@ const PATHS = {
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  disks:
+    '<rect x="4" y="2" width="16" height="20" rx="1.5"/><rect x="10" y="4" width="4" height="5" rx="2"/><circle cx="12" cy="12" r="1.5"/><path d="M6 16h12v6H6z"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   rewind: '<path d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',

@@ -6,6 +6,7 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
 import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
+import { bindGames } from './ui/games';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
@@ -42,6 +43,8 @@ const filterButton = element('btn-filter');
 const crtOverlay = element('crt');
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
+/** Frames from a reset to BASIC's prompt, after which typed keys are taken (1.5 s). */
+const BOOT_FRAMES = 75;
 const soundButton = element('btn-sound');
 
 async function loadRom(url: string): Promise<Uint8Array> {
@@ -61,6 +64,8 @@ class Emulator {
   readonly snapshots: SnapshotControls;
   readonly tape: TapePanel;
   readonly debugger: DebuggerPanel;
+  /** A command to type once the CPC has started (see boot). */
+  private startup: { frames: number; command: string } | undefined;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
@@ -76,6 +81,10 @@ class Emulator {
     this.input.attach(window);
     cpc.onFrame = () => {
       this.input.tick();
+      if (this.startup && --this.startup.frames <= 0) {
+        this.input.typeText(this.startup.command);
+        this.startup = undefined;
+      }
     };
     this.drives = createDrives(cpc, (text) => {
       this.typeText(text);
@@ -195,6 +204,13 @@ class Emulator {
     canvas.focus();
   }
 
+  /** Restarts the CPC and types a command once BASIC is ready, e.g. RUN"GAME. */
+  boot(command: string): void {
+    this.reset();
+    if (this.paused) this.togglePause();
+    this.startup = { frames: BOOT_FRAMES, command: `${command}\n` };
+  }
+
   typeText(text: string): void {
     this.input.typeText(text);
   }
@@ -278,6 +294,7 @@ function bindControls(emulator: Emulator): void {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator, tabs);
+  bindDisks(emulator);
   bindBasicEditor(element('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
@@ -295,28 +312,35 @@ function bindControls(emulator: Emulator): void {
 }
 
 /** Accepts .dsk files dropped on the page. */
-/** The tab bar under the screen, and the toolbar's Debug button that opens the debugger tab. */
+/** The tab bar under the screen: drives, tape, states and the debugger. */
 function bindTabs(emulator: Emulator): Tabs {
   const tabs = new Tabs(element('panel-tabs'), 'drive-a');
-  const debugButton = element('btn-debug');
   tabs.onSelect = (name) => {
-    debugButton.setAttribute('aria-pressed', String(name === 'debugger'));
     if (name === 'debugger') emulator.debugger.update();
   };
   tabs.select(tabs.current, false);
   emulator.debugger.show = () => {
     tabs.select('debugger');
   };
-  debugButton.addEventListener('click', () => {
-    if (tabs.current === 'debugger') {
-      tabs.select('drive-a');
-      return;
-    }
-    showView('emulator');
-    tabs.select('debugger');
-    element('debugger').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
   return tabs;
+}
+
+/** The Disks screen: the games built next to the page (npm run games), started in one click. */
+function bindDisks(emulator: Emulator): void {
+  void bindGames(element('games'), {
+    insert: (disk, name) => {
+      emulator.drives[0].insert(disk, name);
+    },
+    boot: (command) => {
+      showView('emulator');
+      emulator.boot(command);
+    },
+    flash: (text) => {
+      emulator.flash(text);
+    },
+  }).then((found) => {
+    element('games').querySelector<HTMLElement>('.disks-empty')?.toggleAttribute('hidden', found);
+  });
 }
 
 function bindDiskDrop(emulator: Emulator, tabs: Tabs): void {
@@ -361,7 +385,7 @@ async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | un
   }
 }
 
-const VIEWS = ['emulator', 'editor', 'help'] as const;
+const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
 type View = (typeof VIEWS)[number];
 
 /** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
@@ -386,9 +410,26 @@ function bindViews(): void {
   showView(fromHash());
 }
 
+/** Installs the service worker (production only): the page then works offline and installs as an app. */
+function registerServiceWorker(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((registration) => {
+      // What this first visit loaded before the worker was there.
+      const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+      registration.active?.postMessage({ cache: [location.href.split('#')[0], ...loaded] });
+    })
+    .catch((error: unknown) => {
+      console.warn('No offline mode', error);
+    });
+}
+
 async function main(): Promise<void> {
   renderIcons(document);
   bindViews();
+  registerServiceWorker();
   let system: Uint8Array;
   let amsdos: Uint8Array;
   try {

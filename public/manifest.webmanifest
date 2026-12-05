@@ -1,0 +1,27 @@
+{
+  "name": "Ink6128: Amstrad CPC 6128 emulator",
+  "short_name": "Ink6128",
+  "description": "An Amstrad CPC 6128 emulator in your browser: BASIC, discs, tapes, games.",
+  "id": "./",
+  "start_url": "./#emulator",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#05071c",
+  "theme_color": "#05071c",
+  "categories": ["games", "entertainment", "developer"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Disks", "url": "./#disks", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    {
+      "name": "BASIC editor",
+      "url": "./#editor",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

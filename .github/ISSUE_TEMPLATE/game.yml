@@ -1,0 +1,54 @@
+name: Propose a game
+description: Put your CPC 6128 game on the Disks screen.
+title: '[Game] '
+labels: [game]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing your game! It will appear on the **Disks** screen as a 3" disc that starts in one click.
+        Only propose a game you wrote, or one whose authors allow it to be shared.
+  - type: input
+    id: title
+    attributes:
+      label: Title
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author(s)
+    validations:
+      required: true
+  - type: input
+    id: tagline
+    attributes:
+      label: One line for under the disc
+      placeholder: Palmera Bay after dark. Steal, drive, get rich.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: How to play
+      description: The goal, the keys or joystick, anything a player should know.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Disc and label picture
+      description: |
+        Attach the .dsk (zipped) and a picture for the disc label (PNG, about 2.5:1, for example 512 x 208).
+        The disc must start with RUN" (a BASIC loader); say which command if it is not the first program.
+    validations:
+      required: true
+  - type: dropdown
+    id: licence
+    attributes:
+      label: May Ink6128 distribute this disc?
+      options:
+        - Yes, I am the author and I allow it
+        - Yes, the authors allow it (link in the description)
+    validations:
+      required: true

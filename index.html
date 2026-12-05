@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Ink6128 — an Amstrad CPC 6128 emulator in TypeScript, running in your browser."
+      content="Ink6128: an Amstrad CPC 6128 emulator in TypeScript, running in your browser."
     />
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#05071c" />
     <title>Ink6128 — Amstrad CPC 6128 emulator</title>
   </head>
   <body>
@@ -18,6 +21,7 @@
       </a>
       <nav class="views" aria-label="Screens">
         <a href="#emulator" data-view="emulator"><span class="icon" data-icon="monitor"></span>Emulator</a>
+        <a href="#disks" data-view="disks"><span class="icon" data-icon="disks"></span>Disks</a>
         <a href="#editor" data-view="editor"><span class="icon" data-icon="code"></span>BASIC editor</a>
         <a href="#help" data-view="help"><span class="icon" data-icon="help"></span>Help</a>
       </nav>
@@ -47,14 +51,6 @@
         </button>
         <button id="btn-filter" type="button" title="Display filter: CRT, sharp pixels or smoothed edges">
           <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
-        </button>
-        <button
-          id="btn-debug"
-          type="button"
-          title="Debugger: registers, code, memory, breakpoints"
-          aria-pressed="false"
-        >
-          <span class="icon" data-icon="bug"></span><span class="label">Debug</span>
         </button>
         <button id="btn-fullscreen" type="button" title="Fullscreen">
           <span class="icon" data-icon="fullscreen"></span><span class="label">Fullscreen</span>
@@ -235,6 +231,72 @@
         </section>
       </div>
 
+      <div class="view" id="view-disks" hidden>
+        <section class="disks" id="games">
+          <h1>Disks</h1>
+          <p class="disks-hint">
+            The games that come with Ink6128. Click a disc: it goes in drive A, the CPC restarts and the game
+            starts by itself.
+          </p>
+          <div class="game-shelf"></div>
+          <p class="disks-empty" hidden>
+            No disc here yet: <code>npm run games</code> builds the games of <code>games/</code>.
+          </p>
+          <div class="disks-more">
+            <section>
+              <h2>Find more discs</h2>
+              <p>Download a <code>.dsk</code> file, then drop it on the emulator's screen.</p>
+              <ul>
+                <li>
+                  <a href="https://www.cpc-power.com/" target="_blank" rel="noopener">CPC-Power</a>: the
+                  largest CPC software archive, with screenshots and notes for each title.
+                </li>
+                <li>
+                  <a href="https://cpcrulez.fr/" target="_blank" rel="noopener">CPCrulez</a>: games, demos,
+                  magazines and manuals.
+                </li>
+                <li>
+                  <a href="https://itch.io/games/tag-amstrad-cpc" target="_blank" rel="noopener">itch.io</a>:
+                  new games for the CPC, often free, from today's homebrew authors.
+                </li>
+                <li>
+                  <a href="https://cpcretrodev.byterealms.com/" target="_blank" rel="noopener">#CPCRetroDev</a
+                  >: the yearly CPC game contest, every entry downloadable.
+                </li>
+                <li>
+                  <a href="https://www.cpcwiki.eu/" target="_blank" rel="noopener">CPCWiki</a>: the community
+                  encyclopedia, with links to many more collections.
+                </li>
+              </ul>
+              <p class="disks-note">
+                Old commercial games are still under copyright: use the discs their authors allow to share.
+              </p>
+            </section>
+            <section>
+              <h2>Propose your game</h2>
+              <p>
+                You wrote a game for the CPC 6128 and want it on this shelf? Tell us about it: a short
+                description, a <code>.dsk</code> that starts with <code>RUN"</code>, and a picture for the
+                label. Your own work, or work you may share.
+              </p>
+              <a
+                class="button-link"
+                href="https://github.com/ltoinel/ink6128/issues/new?template=game.yml"
+                target="_blank"
+                rel="noopener"
+                >Propose a game</a
+              >
+              <p class="disks-note">
+                Developers can also open a pull request with a <code>games/&lt;name&gt;/</code> folder: see
+                <a href="https://github.com/ltoinel/ink6128#adding-a-game" target="_blank" rel="noopener"
+                  >Adding a game</a
+                >.
+              </p>
+            </section>
+          </div>
+        </section>
+      </div>
+
       <div class="view" id="view-editor" hidden>
         <section class="editor" id="basic-editor">
           <h1>BASIC editor</h1>
@@ -291,8 +353,12 @@
               <kbd>Enter</kbd>.
             </p>
             <p>
-              To play a game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the drive
-              A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
+              The <b>Disks</b> screen holds the games that come with Ink6128: click a disc and it goes in
+              drive A, the CPC restarts and the game starts by itself.
+            </p>
+            <p>
+              To play another game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the
+              drive A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
             </p>
           </section>
 
@@ -463,10 +529,10 @@
           <section id="help-debugger">
             <h2>Debugger</h2>
             <p>
-              <b>Debug</b> (or the <b>Debugger</b> tab under the screen) opens a panel for looking inside
-              running programs: the Z80 registers and flags, the stack, the code being executed (disassembled)
-              and a memory dump. Addresses are typed in hexadecimal (<code>&amp;BB5A</code>,
-              <code>BB5A</code>, <code>$BB5A</code>) or as a register name (<code>HL</code>, <code>SP</code>).
+              The <b>Debugger</b> tab under the screen opens a panel for looking inside running programs: the
+              Z80 registers and flags, the stack, the code being executed (disassembled) and a memory dump.
+              Addresses are typed in hexadecimal (<code>&amp;BB5A</code>, <code>BB5A</code>,
+              <code>$BB5A</code>) or as a register name (<code>HL</code>, <code>SP</code>).
             </p>
             <table>
               <tr>
@@ -574,7 +640,7 @@
         Ink6128 is open-source software, made by
         <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>.
         <a href="https://github.com/ltoinel/ink6128">Source code on GitHub</a> ·
-        <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">GPL v3</a>
+        <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">MIT licence</a>
       </p>
       <p class="legal">
         CPC firmware © Amstrad / Locomotive Software, distributed with permission for emulators. Not
