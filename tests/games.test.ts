@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadGames } from '../scripts/build-games';
 import { autostartCommand, parseDsk, type DiskImage } from '../src/disk/dsk';
-import { launchGame, loadGameList, type GameListing } from '../src/ui/games';
+import { gameLink, launchGame, loadGameList, sharedGame, type GameListing } from '../src/ui/games';
 
 describe('games', () => {
   it('builds every game of games/ with a disc that starts by itself and a PNG label', async () => {
@@ -61,5 +61,20 @@ describe('games', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('shared links', () => {
+  const games = [{ id: 'neonheat', title: 'Neon Heat' }] as GameListing[];
+
+  it('points at the emulator with the disc, keeping the machine parameters but not the language', () => {
+    expect(gameLink('neonheat', '')).toBe('?disk=neonheat#emulator');
+    expect(gameLink('neonheat', '?lang=fr&crtc=1&disk=other')).toBe('?crtc=1&disk=neonheat#emulator');
+  });
+
+  it('finds the game a link asks for, and nothing for an unknown name', () => {
+    expect(sharedGame(games, '?disk=neonheat')?.title).toBe('Neon Heat');
+    expect(sharedGame(games, '?disk=<script>')).toBeUndefined();
+    expect(sharedGame(games, '?lang=fr')).toBeUndefined();
   });
 });

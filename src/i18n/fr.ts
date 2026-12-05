@@ -145,5 +145,7 @@ export const fr: Translation = {
   'debugger.break': 'Arrêt',
   'debugger.continue': 'Continuer',
   'games.play': 'Jouer à {title}',
+  'games.copyLink': 'Copier le lien',
+  'games.linkCopied': 'Lien copié : partagez-le pour lancer le jeu directement',
   'games.loading': 'Chargement de {title}…',
 };

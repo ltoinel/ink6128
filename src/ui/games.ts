@@ -4,6 +4,7 @@
  * and types the command that starts it.
  */
 import { t } from '../i18n/i18n';
+import { onLanguageChange } from './translate-page';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
 /** One entry of games/index.json, written by npm run games. */
@@ -20,6 +21,26 @@ export interface GameListing {
 
 /** Where npm run games writes the games, next to the page. */
 const GAMES_URL = 'games/';
+/** The query parameter of a shared link: ?disk=neonheat starts that game. */
+export const DISK_PARAM = 'disk';
+
+/**
+ * The address that opens the emulator with this game running. The machine's
+ * parameters (CRTC type…) are kept; the language is left out, so whoever opens
+ * the link gets their own.
+ */
+export function gameLink(id: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('lang');
+  params.set(DISK_PARAM, id);
+  return `?${params.toString()}#emulator`;
+}
+
+/** The game a shared link asks for (?disk=), if there is one by that name. */
+export function sharedGame(games: readonly GameListing[], search: string): GameListing | undefined {
+  const id = new URLSearchParams(search).get(DISK_PARAM);
+  return id === null ? undefined : games.find((game) => game.id === id);
+}
 
 export interface GameHost {
   /** Puts a disc in drive A. */
@@ -69,9 +90,9 @@ function make<K extends keyof HTMLElementTagNameMap>(
  * the top, the white hub in the middle, and the paper label across the bottom
  * with the game's name and picture.
  */
-function floppy(game: GameListing, base: string): HTMLButtonElement {
-  const disc = make('button', 'floppy');
-  disc.type = 'button';
+function floppy(game: GameListing, base: string): HTMLAnchorElement {
+  const disc = make('a', 'floppy');
+  disc.href = gameLink(game.id, location.search);
   disc.title = t('games.play', { title: game.title });
   const hub = make('span', 'floppy-hub');
   hub.append(make('span', 'floppy-spindle'));
@@ -109,16 +130,21 @@ function label(game: GameListing, base: string): HTMLElement {
   return paper;
 }
 
-/** Fills the Disks screen; returns false when there is no game to show. */
-export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_URL): Promise<boolean> {
+/** Fills the Disks screen; returns the games shown (none when there is no game). */
+export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_URL): Promise<GameListing[]> {
   const games = await loadGameList(base);
   const shelf = root.querySelector<HTMLElement>('.game-shelf');
-  if (!shelf || games.length === 0) return false;
+  if (!shelf || games.length === 0) return [];
   shelf.replaceChildren(
     ...games.map((game) => {
       const card = make('figure', 'game');
       const disc = floppy(game, base);
-      disc.addEventListener('click', () => {
+      disc.addEventListener('click', (event) => {
+        // Ctrl/Cmd-click, middle click: open the shared link in a new tab instead.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        disc.href = gameLink(game.id, location.search);
+        history.replaceState(null, '', disc.href);
         disc.classList.remove('inserting');
         disc.getBoundingClientRect(); // a reflow restarts the animation
         disc.classList.add('inserting');
@@ -127,10 +153,27 @@ export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_
         });
       });
       const caption = make('figcaption', 'game-caption');
-      caption.append(make('strong', '', game.title), make('span', '', game.tagline));
+      const share = make('button', 'game-share', t('games.copyLink'));
+      share.type = 'button';
+      share.addEventListener('click', () => {
+        const link = new URL(gameLink(game.id, location.search), location.href).href;
+        navigator.clipboard.writeText(link).then(
+          () => {
+            host.flash(t('games.linkCopied'));
+          },
+          () => {
+            host.flash(link);
+          },
+        );
+      });
+      onLanguageChange(() => {
+        share.textContent = t('games.copyLink');
+        disc.title = t('games.play', { title: game.title });
+      });
+      caption.append(make('strong', '', game.title), make('span', '', game.tagline), share);
       card.append(disc, caption);
       return card;
     }),
   );
-  return true;
+  return games;
 }

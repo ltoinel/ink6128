@@ -151,6 +151,8 @@ Sound starts on the first click or key press (browsers block audio before that).
 The **Disks** screen (next to **Emulator** at the top) shows the games that come with
 Ink6128 as Amstrad 3" discs, the game's picture on the label. A click puts the disc in
 drive A, restarts the CPC, switches to the emulator and types the command that starts it.
+Each disc is also a link that can be shared: `https://ink6128.com/?disk=neonheat` opens the
+emulator with the game already starting (**Copy link** under the disc copies it).
 
 - **Neon Heat** (`games/neonheat`): Palmera Bay after dark. Steal cars, lose the police,
   five missions and a synthwave soundtrack. Top-down, mode 0, written in Z80 assembly.
