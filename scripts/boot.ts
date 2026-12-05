@@ -6,9 +6,10 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../src/cpc/cpc';
+import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../src/cpc/cpc';
 import { parseDsk } from '../src/disk/dsk';
 import { KeyboardInput } from '../src/input';
+import { nodeCpc6128 } from './roms';
 
 const { values } = parseArgs({
   options: {
@@ -19,10 +20,7 @@ const { values } = parseArgs({
   },
 });
 
-const cpc = new Cpc({
-  system: new Uint8Array(readFileSync('public/roms/cpc6128.rom')),
-  upper: { 7: new Uint8Array(readFileSync('public/roms/amsdos.rom')) },
-});
+const cpc = nodeCpc6128();
 if (values.disk) cpc.insertDisk(parseDsk(new Uint8Array(readFileSync(values.disk))));
 const input = new KeyboardInput(cpc.keyboard);
 cpc.onFrame = () => {

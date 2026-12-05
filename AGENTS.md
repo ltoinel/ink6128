@@ -42,7 +42,8 @@ src/ui/         Browser UI: renderer (WebGL filters), drives, tape, states,
 src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
 src/main.ts     Wires the machine to the page
 games/<id>/     One folder per game: sources and a game.ts exporting `game`
-scripts/        CLI tools (ROM download, mkdisk, game build, page texts)
+scripts/        CLI tools (ROM download, mkdisk, game build, page texts); roms.ts
+                reads the ROMs into a CPC 6128 for scripts and tests
 tests/          Vitest suites; tests/helpers builds the discs tests need
 public/         Static files: logo, icons, share image, manifest, service worker,
                 robots, sitemap; roms/ and games/ are fetched or built, not committed

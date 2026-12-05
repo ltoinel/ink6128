@@ -1,6 +1,6 @@
 import './style.css';
 import { AudioOutput } from './audio';
-import { Cpc, CPU_CLOCK, parseCrtcType, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
+import { cpc6128, CPU_CLOCK, parseCrtcType, type Cpc, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
@@ -18,8 +18,6 @@ import { gamepadKeys } from './joystick';
 
 const SYSTEM_ROM_URL = './roms/cpc6128.rom';
 const AMSDOS_ROM_URL = './roms/amsdos.rom';
-/** AMSDOS sits in expansion ROM slot 7, as in a real 6128. */
-const AMSDOS_SLOT = 7;
 /** Disk images published by the local server (see scripts/disk-server.ts). */
 const DISK_INDEX_URL = './disk/index.json';
 /** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
@@ -482,7 +480,7 @@ async function main(): Promise<void> {
   }
   // ?crtc=0 to ?crtc=4 picks the CRTC chip, for software that behaves differently on each.
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
-  const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }, { crtcType }));
+  const emulator = new Emulator(cpc6128(system, amsdos, { crtcType }));
   const games = bindControls(emulator);
   emulator.showTexts();
   onLanguageChange(() => {

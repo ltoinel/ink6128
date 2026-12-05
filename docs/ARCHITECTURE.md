@@ -47,6 +47,7 @@ scripts/
 ├── build-games.ts        Builds every game into public/games/ for the Disks screen
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── fetch-assets.mjs      Downloads ROMs / ZEXDOC from pinned commits, checks SHA-256
+├── roms.ts               Reads the downloaded ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
@@ -90,7 +91,8 @@ Chips never reference `Cpc`: they receive what they need through small interface
 
 ## CRTC types
 
-`new Cpc(roms, { crtcType })` (or `?crtc=` in the browser) picks one of the five CRTCs found
+`new Cpc(roms, { crtcType })`, or `cpc6128(system, amsdos, { crtcType })` which puts AMSDOS in
+its slot (`?crtc=` in the browser), picks one of the five CRTCs found
 in CPCs; type 0 is the default. `Crtc` keeps a single counting engine and branches on the
 type only where the chips are known to differ:
 

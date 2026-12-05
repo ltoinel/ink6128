@@ -11,10 +11,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/cpc/cpc';
+import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/cpc/cpc';
 import { CpcKey } from '../../src/cpc/keyboard';
 import { parseDsk } from '../../src/disk/dsk';
 import { KeyboardInput } from '../../src/input';
+import { nodeCpc6128 } from '../../scripts/roms';
 import { png } from './assets/common';
 import { Autoplay } from './autoplay';
 import { buildGame } from './build';
@@ -47,10 +48,7 @@ const symbol = (name: string): number => {
 if (values.slow && !readFileSync(values.disk).includes(Buffer.from(game.code.subarray(0, 64)))) {
   throw new Error(`${values.disk} is not the current build: run npm run neonheat first`);
 }
-const cpc = new Cpc({
-  system: new Uint8Array(readFileSync('public/roms/cpc6128.rom')),
-  upper: { 7: new Uint8Array(readFileSync('public/roms/amsdos.rom')) },
-});
+const cpc = nodeCpc6128();
 cpc.insertDisk(parseDsk(new Uint8Array(readFileSync(values.disk))));
 const input = new KeyboardInput(cpc.keyboard);
 cpc.onFrame = () => {

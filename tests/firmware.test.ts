@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
+import { cpc6128, CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
+import { nodeCpc6128, readRoms, type Cpc6128Roms } from '../scripts/roms';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
@@ -15,17 +15,14 @@ import { readScreenText } from './helpers/screen-text';
  * End-to-end tests running the real Amstrad firmware. They need the ROM
  * downloaded by `npm run roms` (done automatically by `npm test`).
  */
-const ROM_PATH = 'public/roms/cpc6128.rom';
-const AMSDOS_PATH = 'public/roms/amsdos.rom';
 const BOOT_TIME = 2 * CPU_CLOCK;
 
 describe('CPC 6128 with the Amstrad firmware', () => {
-  let rom: Uint8Array;
-  let amsdos: Uint8Array;
+  let roms: Cpc6128Roms;
   let cpc: Cpc;
   let input: KeyboardInput;
 
-  const screen = (): string[] => readScreenText(cpc, rom.subarray(0, 0x4000));
+  const screen = (): string[] => readScreenText(cpc, roms.system.subarray(0, 0x4000));
   /** Types text through the same path as the browser's paste, then lets BASIC run. */
   const type = (text: string, seconds = 0.5): void => {
     input.typeText(text);
@@ -34,13 +31,11 @@ describe('CPC 6128 with the Amstrad firmware', () => {
   };
 
   beforeAll(() => {
-    if (!existsSync(ROM_PATH)) throw new Error(`${ROM_PATH} is missing: run "npm run roms" first`);
-    rom = new Uint8Array(readFileSync(ROM_PATH));
-    amsdos = new Uint8Array(readFileSync(AMSDOS_PATH));
+    roms = readRoms();
   });
 
   beforeEach(() => {
-    cpc = new Cpc({ system: rom, upper: { 7: amsdos } });
+    cpc = nodeCpc6128({}, roms);
     input = new KeyboardInput(cpc.keyboard);
     cpc.onFrame = () => {
       input.tick();
@@ -151,7 +146,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     type('a=42: MODE 2: INK 1,6: PRINT "SNAPSHOT"\n', 1);
     const snapshot = saveSnapshot(cpc);
 
-    cpc = new Cpc({ system: rom, upper: { 7: amsdos } });
+    cpc = nodeCpc6128({}, roms);
     input = new KeyboardInput(cpc.keyboard);
     cpc.onFrame = () => {
       input.tick();
@@ -189,11 +184,10 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
 describe('CPC 6128 firmware on every CRTC type', () => {
   it.each([1, 2, 3, 4] as const)('boots to the BASIC prompt with a type %i CRTC', (crtcType) => {
-    const rom = new Uint8Array(readFileSync(ROM_PATH));
-    const amsdos = new Uint8Array(readFileSync(AMSDOS_PATH));
-    const cpc = new Cpc({ system: rom, upper: { 7: amsdos } }, { crtcType });
+    const { system, amsdos } = readRoms();
+    const cpc = cpc6128(system, amsdos, { crtcType });
     cpc.run(BOOT_TIME);
     expect(cpc.frameCount).toBeGreaterThanOrEqual(99);
-    expect(readScreenText(cpc, rom.subarray(0, 0x4000))).toContain('Ready');
+    expect(readScreenText(cpc, system.subarray(0, 0x4000))).toContain('Ready');
   });
 });
