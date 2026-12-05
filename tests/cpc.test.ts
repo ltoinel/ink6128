@@ -1,60 +1,44 @@
-import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
-import { charToCpc, CpcKey } from '../src/cpc/keyboard';
-import { readScreenText } from '../src/cpc/screen-text';
+import { Cpc } from '../src/cpc/cpc';
 
-const ROM = 'public/roms/cpc6128.rom';
-const hasRom = existsSync(ROM);
+describe('Debugging support', () => {
+  /** A machine whose ROM holds the given program at 0. */
+  const machine = (program: number[]): Cpc => {
+    const system = new Uint8Array(0x8000);
+    system.set(program);
+    return new Cpc({ system });
+  };
+  // 0: INC A / 1: INC B / 2: JR 0
+  const LOOP = [0x3c, 0x04, 0x18, 0xfc];
 
-function boot() {
-  const rom = new Uint8Array(readFileSync(ROM));
-  const cpc = new Cpc({ system: rom });
-  cpc.run(CPU_CLOCK * 2);
-  return { cpc, os: rom.subarray(0, 0x4000) };
-}
-
-function type(cpc: Cpc, text: string) {
-  for (const ch of text) {
-    const key = ch === '\n' ? { key: CpcKey.Return, shift: false } : charToCpc(ch)!;
-    if (key.shift) cpc.keyboard.press(CpcKey.Shift);
-    cpc.keyboard.press(key.key);
-    cpc.run(CPU_CLOCK / 20);
-    cpc.keyboard.releaseAll();
-    cpc.run(CPU_CLOCK / 20);
-  }
-}
-
-describe.skipIf(!hasRom)('CPC 6128', () => {
-  it('boots to the BASIC 1.1 prompt', () => {
-    const { cpc, os } = boot();
-    const screen = readScreenText(cpc, os).join('\n');
-    expect(screen).toContain('Amstrad 128K Microcomputer');
-    expect(screen).toContain('BASIC 1.1');
-    expect(screen).toContain('Ready');
+  it('stops on a breakpoint and resumes past it', () => {
+    const cpc = machine(LOOP);
+    cpc.breakpoints.add(0x0001);
+    cpc.run(1000);
+    expect(cpc.breakpointHit).toBe(1);
+    expect(cpc.cpu.pc).toBe(1);
+    expect(cpc.cpu.a).toBe(0x00); // INC A ran once (A was &FF)
+    cpc.run(1000);
+    expect(cpc.breakpointHit).toBe(1);
+    expect(cpc.cpu.a).toBe(0x01); // one more loop
   });
 
-  it('evaluates a BASIC expression typed on the keyboard', () => {
-    const { cpc, os } = boot();
-    type(cpc, 'PRINT 6*7\n');
-    cpc.run(CPU_CLOCK / 2);
-    const screen = readScreenText(cpc, os);
-    expect(screen).toContain('PRINT 6*7');
-    expect(screen).toContain(' 42');
+  it('runs normally without breakpoints', () => {
+    const cpc = machine(LOOP);
+    cpc.run(1000);
+    expect(cpc.breakpointHit).toBeUndefined();
   });
 
-  it('switches screen modes and colours', () => {
-    const { cpc, os } = boot();
-    type(cpc, 'MODE 1:INK 0,0:PRINT "OK"\n');
-    cpc.run(CPU_CLOCK / 2);
-    expect(cpc.inks[0]).toBe(0x14); // hardware black
-    expect(readScreenText(cpc, os)).toContain('OK');
-  });
-
-  it('runs a program using the 128K RAM banks', () => {
-    const { cpc, os } = boot();
-    type(cpc, '10 FOR I=1 TO 3:PRINT I*I;:NEXT\nRUN\n');
-    cpc.run(CPU_CLOCK);
-    expect(readScreenText(cpc, os).join('\n')).toContain(' 1  4  9');
+  it('steps one instruction at a time, also off a breakpoint', () => {
+    const cpc = machine(LOOP);
+    cpc.breakpoints.add(0x0000);
+    expect(cpc.stepInstruction()).toBe(1);
+    expect(cpc.cpu.pc).toBe(1);
+    cpc.stepInstruction();
+    expect(cpc.stepInstruction()).toBe(3); // JR: 12 T-states
+    expect(cpc.cpu.pc).toBe(0);
+    cpc.run(1000); // stops right away: the breakpoint was reached by stepping
+    expect(cpc.breakpointHit).toBe(0);
+    expect(cpc.cpu.b).toBe(1);
   });
 });

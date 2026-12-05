@@ -1,0 +1,43 @@
+# Contributing to Ink6128
+
+Thanks for your interest! Bug reports, accuracy fixes and new hardware support are welcome.
+
+## Setup
+
+```bash
+npm install        # also installs the git pre-commit hook (Husky)
+npm run dev        # downloads the ROMs on first run
+```
+
+## Before you push
+
+The pre-commit hook runs Prettier and ESLint on staged files, the type checker and the
+test suite. CI runs the same checks plus coverage; run them all locally with:
+
+```bash
+npm run check
+```
+
+If you touch the Z80 core, also run the instruction exerciser (a few minutes):
+
+```bash
+npm run zexdoc
+```
+
+## Guidelines
+
+- **Keep the core DOM-free.** Everything under `src/cpc`, `src/disk` and `src/z80` must run
+  in Node.js. Browser code lives in `src/main.ts` and `src/audio.ts` only.
+- **Name the hardware.** Prefer named constants (`ST1_END_OF_CYLINDER`, `Reg.VerticalTotal`)
+  to magic numbers, and say in a comment which datasheet behaviour a line reproduces.
+- **Test against behaviour, not implementation.** A new chip feature comes with a unit test
+  describing what the real hardware does; a firmware-visible change also gets an end-to-end
+  test in `tests/firmware.test.ts`.
+- **Coverage must stay at or above 90 %** (enforced by `npm run coverage`).
+- **Never commit ROMs or commercial disc images.** Tests build the discs they need with
+  `tests/helpers/dsk-builder.ts`.
+
+## Commit messages
+
+Use the imperative mood and explain _why_ in the body when it is not obvious:
+`fdc: end multi-sector reads with "end of cylinder"`.
