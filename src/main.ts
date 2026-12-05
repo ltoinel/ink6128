@@ -1,8 +1,17 @@
 import './style.css';
 import { AudioOutput } from './audio';
 import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
-import { autostartCommand, parseDsk, type DiskImage } from './disk/dsk';
+import { parseDsk, type DiskImage } from './disk/dsk';
+import { bindBasicEditor } from './ui/basic-editor';
+import { renderIcons, setButton } from './ui/icons';
+import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } from './ui/renderer';
+import { createDrives, type DrivePanel } from './ui/drives';
+import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
+import { TapePanel } from './ui/tape-panel';
+import { DebuggerPanel } from './ui/debugger-panel';
+import { Tabs } from './ui/tabs';
 import { KeyboardInput } from './input';
+import { gamepadKeys } from './joystick';
 
 const SYSTEM_ROM_URL = './roms/cpc6128.rom';
 const AMSDOS_ROM_URL = './roms/amsdos.rom';
@@ -29,13 +38,10 @@ const led = element('status-led');
 const statusText = element('status-text');
 const statusSpeed = element('status-speed');
 const pauseButton = element('btn-pause');
-const crtButton = element('btn-scanlines');
+const filterButton = element('btn-filter');
+/** The display filter is remembered between visits. */
+const FILTER_KEY = 'ink6128-filter';
 const soundButton = element('btn-sound');
-const drivePanel = element('drive');
-const driveName = element('drive-name');
-const driveCommand = element('drive-command');
-const runDiscButton = element('btn-run-disc');
-const ejectButton = element('btn-eject');
 
 async function loadRom(url: string): Promise<Uint8Array> {
   const response = await fetch(url);
@@ -46,31 +52,59 @@ async function loadRom(url: string): Promise<Uint8Array> {
 /** Drives the emulator from requestAnimationFrame and paints its frame buffer. */
 class Emulator {
   private readonly input: KeyboardInput;
-  private readonly image: ImageData;
-  private readonly context: CanvasRenderingContext2D;
+  private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
-  private paused = false;
-  /** Command suggested to start the disc in drive A. */
-  private runCommand: string | undefined;
+  paused = false;
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly drives: DrivePanel[];
+  readonly snapshots: SnapshotControls;
+  readonly tape: TapePanel;
+  readonly debugger: DebuggerPanel;
   private lastTime = performance.now();
   /** Emulated and elapsed milliseconds since the speed display was last updated. */
   private emulatedMs = 0;
   private elapsedMs = 0;
 
   constructor(private readonly cpc: Cpc) {
-    const context = canvas.getContext('2d', { alpha: false });
-    if (!context) throw new Error('Canvas 2D is not available');
-    this.context = context;
-    this.image = new ImageData(
-      new Uint8ClampedArray(cpc.video.frameBuffer.buffer),
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT,
-    );
+    this.renderer = createRenderer(canvas, cpc.video.frameBuffer, SCREEN_WIDTH, SCREEN_HEIGHT);
+    // ?filter=sharp in the URL overrides the remembered choice.
+    const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
+    this.renderer.filter = FILTERS.find((f) => f === saved) ?? 'crt';
+    this.showFilter();
     this.input = new KeyboardInput(cpc.keyboard);
     this.input.attach(window);
     cpc.onFrame = () => {
       this.input.tick();
     };
+    this.drives = createDrives(cpc, (text) => {
+      this.typeText(text);
+      canvas.focus();
+    });
+    this.tape = new TapePanel(element('tape'), cpc, (text) => {
+      this.typeText(text);
+      canvas.focus();
+    });
+    this.snapshots = bindSnapshots(cpc, element('states'), (text) => {
+      this.flash(text);
+    });
+    this.debugger = new DebuggerPanel(element('debugger'), cpc, this);
+  }
+
+  /** Shows a short message in the status bar. */
+  flash(text: string): void {
+    statusText.textContent = text;
+    clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      this.showStatus();
+    }, 2000);
+  }
+
+  /** Opens a file dropped or chosen by the user: a snapshot, or a disc for the given drive. */
+  openFile(file: File, drive = 0): void {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.sna')) void this.snapshots.open(file);
+    else if (name.endsWith('.cdt') || name.endsWith('.tzx')) void this.tape.insertFile(file);
+    else void this.drives[drive].insertFile(file);
   }
 
   start(): void {
@@ -89,8 +123,35 @@ class Emulator {
       })
       .catch((error: unknown) => {
         console.warn('Audio unavailable', error);
-        soundButton.textContent = 'No sound';
+        setButton(soundButton, 'sound-off', 'No sound');
       });
+  }
+
+  /** Cycles through the display filters: CRT, sharp pixels, smoothed edges. */
+  nextFilter(): void {
+    const next: Filter = FILTERS[(FILTERS.indexOf(this.renderer.filter) + 1) % FILTERS.length];
+    this.renderer.filter = next;
+    localStorage.setItem(FILTER_KEY, next);
+    this.showFilter();
+  }
+
+  private showFilter(): void {
+    filterButton.hidden = !this.renderer.filtered;
+    setButton(filterButton, 'crt', FILTER_LABELS[this.renderer.filter]);
+  }
+
+  /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */
+  toggleJoystick(): boolean {
+    this.input.joystickMode = !this.input.joystickMode;
+    this.input.releaseAll();
+    this.flash(this.input.joystickMode ? 'Joystick: arrows + X / Z' : 'Arrows are the cursor keys');
+    return this.input.joystickMode;
+  }
+
+  /** Reads the first connected gamepad into joystick 0. */
+  private pollGamepad(): void {
+    const pad = navigator.getGamepads().find((p) => p !== null);
+    this.input.setExternal('gamepad', pad ? gamepadKeys(pad) : []);
   }
 
   toggleMute(): void {
@@ -105,18 +166,25 @@ class Emulator {
   private showSound(): void {
     const on = this.audio.running && !this.audio.muted;
     soundButton.setAttribute('aria-pressed', String(on));
-    soundButton.textContent = on ? 'Sound on' : 'Sound off';
+    setButton(soundButton, on ? 'sound-on' : 'sound-off', on ? 'Sound on' : 'Sound off');
   }
 
   togglePause(): void {
-    this.paused = !this.paused;
-    pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
+    this.setPaused(!this.paused);
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    setButton(pauseButton, this.paused ? 'play' : 'pause', this.paused ? 'Resume' : 'Pause');
     this.showStatus();
+    this.debugger.update();
   }
 
   reset(): void {
     this.input.releaseAll();
     this.cpc.reset();
+    this.debugger.update();
     canvas.focus();
   }
 
@@ -124,35 +192,21 @@ class Emulator {
     this.input.typeText(text);
   }
 
-  /** Puts a disc in drive A. Nothing is typed: the user decides when to run it. */
-  insertDisk(disk: DiskImage | undefined, name = ''): void {
-    this.cpc.insertDisk(disk);
-    this.runCommand = disk ? autostartCommand(disk) : undefined;
-    drivePanel.classList.toggle('loaded', disk !== undefined);
-    driveName.textContent = disk ? name : 'No disc — drop a .dsk file on the screen';
-    driveName.title = name;
-    driveCommand.textContent = this.runCommand ?? '';
-    driveCommand.hidden = runDiscButton.hidden = this.runCommand === undefined;
-    ejectButton.hidden = disk === undefined;
-  }
-
-  /** Types the command that starts the disc in drive A. */
-  runDisk(): void {
-    if (this.runCommand) this.input.typeText(`${this.runCommand}\n`);
-    canvas.focus();
-  }
-
   private readonly frame = (now: number): void => {
     const elapsed = Math.min(now - this.lastTime, MAX_FRAME_MS);
     this.lastTime = now;
     if (!this.paused) {
+      this.pollGamepad();
       this.cpc.run(Math.round(elapsed * T_STATES_PER_MS));
       this.emulatedMs += elapsed;
       this.audio.play(this.cpc.psg.takeSamples());
+      this.tape.update();
+      if (this.cpc.breakpointHit !== undefined) this.debugger.onBreak();
     }
+    this.debugger.tick();
     this.elapsedMs += elapsed;
     if (this.elapsedMs >= 1000) this.showSpeed();
-    this.context.putImageData(this.image, 0, 0);
+    this.renderer.draw();
     requestAnimationFrame(this.frame);
   };
 
@@ -193,9 +247,17 @@ function bindControls(emulator: Emulator): void {
       { once: true },
     );
   }
-  crtButton.addEventListener('click', () => {
-    const disabled = monitor.classList.toggle('no-crt');
-    crtButton.setAttribute('aria-pressed', String(!disabled));
+  const joystickButton = element('btn-joystick');
+  joystickButton.addEventListener('click', () => {
+    joystickButton.setAttribute('aria-pressed', String(emulator.toggleJoystick()));
+    canvas.focus();
+  });
+  window.addEventListener('gamepadconnected', (event) => {
+    emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
+  });
+  const tabs = bindTabs(emulator);
+  filterButton.addEventListener('click', () => {
+    emulator.nextFilter();
   });
   window.addEventListener('keydown', (event) => {
     if (event.code !== PAUSE_KEY) return;
@@ -208,13 +270,17 @@ function bindControls(emulator: Emulator): void {
     event.preventDefault();
     emulator.typeText(text);
   });
-  runDiscButton.addEventListener('click', () => {
-    emulator.runDisk();
+  bindDiskDrop(emulator, tabs);
+  bindBasicEditor(element('basic-editor'), {
+    insert: (disk, name) => {
+      emulator.drives[0].insert(disk, name);
+    },
+    type: (text) => {
+      showView('emulator');
+      emulator.typeText(text);
+      canvas.focus();
+    },
   });
-  ejectButton.addEventListener('click', () => {
-    emulator.insertDisk(undefined);
-  });
-  bindDiskDrop(emulator);
   overlay.addEventListener('click', () => {
     overlay.classList.add('hidden');
     canvas.focus();
@@ -222,7 +288,31 @@ function bindControls(emulator: Emulator): void {
 }
 
 /** Accepts .dsk files dropped on the page. */
-function bindDiskDrop(emulator: Emulator): void {
+/** The tab bar under the screen, and the toolbar's Debug button that opens the debugger tab. */
+function bindTabs(emulator: Emulator): Tabs {
+  const tabs = new Tabs(element('panel-tabs'), 'drive-a');
+  const debugButton = element('btn-debug');
+  tabs.onSelect = (name) => {
+    debugButton.setAttribute('aria-pressed', String(name === 'debugger'));
+    if (name === 'debugger') emulator.debugger.update();
+  };
+  tabs.select(tabs.current, false);
+  emulator.debugger.show = () => {
+    tabs.select('debugger');
+  };
+  debugButton.addEventListener('click', () => {
+    if (tabs.current === 'debugger') {
+      tabs.select('drive-a');
+      return;
+    }
+    showView('emulator');
+    tabs.select('debugger');
+    element('debugger').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  return tabs;
+}
+
+function bindDiskDrop(emulator: Emulator, tabs: Tabs): void {
   const setDragging = (on: boolean): void => {
     monitor.classList.toggle('dragging', on);
   };
@@ -238,15 +328,13 @@ function bindDiskDrop(emulator: Emulator): void {
     setDragging(false);
     const file = event.dataTransfer?.files[0];
     if (!file) return;
-    file
-      .arrayBuffer()
-      .then((buffer) => {
-        emulator.insertDisk(parseDsk(new Uint8Array(buffer)), file.name);
-      })
-      .catch((error: unknown) => {
-        emulator.insertDisk(undefined);
-        driveName.textContent = `${file.name}: ${error instanceof Error ? error.message : String(error)}`;
-      });
+    // Dropped on drive B's panel or tab: drive B; anywhere else: drive A.
+    const target =
+      event.target instanceof Element
+        ? (event.target.closest('.drive') ?? tabs.panelOf(event.target) ?? null)
+        : null;
+    const panel = emulator.drives.find((d) => d.root === target) ?? emulator.drives[0];
+    emulator.openFile(file, panel.drive);
   });
 }
 
@@ -266,7 +354,34 @@ async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | un
   }
 }
 
+const VIEWS = ['emulator', 'editor', 'help'] as const;
+type View = (typeof VIEWS)[number];
+
+/** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
+function showView(view: View): void {
+  // #help-keyboard and the like are anchors inside the help screen.
+  if (!location.hash.startsWith(`#${view}`)) history.replaceState(null, '', `#${view}`);
+  for (const name of VIEWS) {
+    element(`view-${name}`).hidden = name !== view;
+    const link = document.querySelector(`[data-view="${name}"]`);
+    if (name === view) link?.setAttribute('aria-current', 'page');
+    else link?.removeAttribute('aria-current');
+  }
+  if (view === 'editor') element('basic-editor').querySelector('textarea')?.focus();
+}
+
+function bindViews(): void {
+  const fromHash = (): View => VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? 'emulator';
+  window.addEventListener('hashchange', () => {
+    showView(fromHash());
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  });
+  showView(fromHash());
+}
+
 async function main(): Promise<void> {
+  renderIcons(document);
+  bindViews();
   let system: Uint8Array;
   let amsdos: Uint8Array;
   try {
@@ -278,8 +393,12 @@ async function main(): Promise<void> {
   }
   const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }));
   bindControls(emulator);
-  const startupDisk = await loadStartupDisk();
-  if (startupDisk) emulator.insertDisk(startupDisk.disk, startupDisk.name);
+  // The discs left in the drives last time win over the local disk/ directory.
+  const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));
+  if (!restoredA) {
+    const startupDisk = await loadStartupDisk();
+    if (startupDisk) emulator.drives[0].insert(startupDisk.disk, startupDisk.name);
+  }
   overlayText.textContent = 'Click to focus the CPC';
   setTimeout(() => {
     overlay.classList.add('hidden');

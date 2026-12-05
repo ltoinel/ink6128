@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CpcKey, KeyboardMatrix } from '../src/cpc/keyboard';
 import { KeyboardInput, type KeyEventLike } from '../src/input';
 
@@ -194,5 +194,45 @@ describe('KeyboardInput', () => {
     dispatch('keydown', 'KeyB', 'b');
     target.dispatchEvent(new Event('blur'));
     expect(isDown(CpcKey.B)).toBe(false);
+  });
+
+  it('leaves the keys typed in a text field of the page to that field', () => {
+    for (const tagName of ['TEXTAREA', 'INPUT']) {
+      const field = Object.assign(new EventTarget(), { tagName });
+      input.attach(field);
+      const preventDefault = vi.fn();
+      field.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyA', key: 'a', preventDefault }));
+      expect(isDown(CpcKey.A)).toBe(false);
+      expect(preventDefault).not.toHaveBeenCalled();
+    }
+  });
+
+  it('drives joystick 0 with the arrows and X/Z in joystick mode', () => {
+    input.keyDown(event('ArrowUp', 'ArrowUp'));
+    expect(isDown(CpcKey.CursorUp)).toBe(true);
+    input.keyUp(event('ArrowUp', 'ArrowUp'));
+    ticks(5);
+    input.joystickMode = true;
+    input.keyDown(event('ArrowLeft', 'ArrowLeft'));
+    input.keyDown(event('KeyX', 'x'));
+    expect(isDown(CpcKey.JoyLeft)).toBe(true);
+    expect(isDown(CpcKey.JoyFire1)).toBe(true);
+    expect(isDown(CpcKey.CursorLeft)).toBe(false);
+    input.keyDown(event('KeyA', 'a')); // other keys still type
+    expect(isDown(CpcKey.A)).toBe(true);
+  });
+
+  it('merges the keys held by other devices, such as a gamepad', () => {
+    input.setExternal('pad', [CpcKey.JoyUp, CpcKey.JoyFire2]);
+    expect(isDown(CpcKey.JoyUp)).toBe(true);
+    input.keyDown(event('KeyA', 'a'));
+    expect(isDown(CpcKey.JoyFire2)).toBe(true);
+    input.setExternal('pad', [CpcKey.JoyUp, CpcKey.JoyFire2]); // unchanged: no refresh needed
+    input.setExternal('pad', []);
+    expect(isDown(CpcKey.JoyUp)).toBe(false);
+    expect(isDown(CpcKey.A)).toBe(true);
+    input.setExternal('pad', [CpcKey.JoyDown]);
+    input.releaseAll();
+    expect(isDown(CpcKey.JoyDown)).toBe(false);
   });
 });

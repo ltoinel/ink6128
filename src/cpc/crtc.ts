@@ -87,6 +87,17 @@ export class Crtc {
     }
   }
 
+  get selectedRegister(): number {
+    return this.selected;
+  }
+
+  /** Loads all registers (from a snapshot) and restarts the frame. */
+  restore(regs: ArrayLike<number>, selected: number): void {
+    for (let r = 0; r < WRITABLE_REGISTERS; r++) this.regs[r] = regs[r] & REGISTER_MASKS[r];
+    this.selected = selected & 0x1f;
+    this.reset();
+  }
+
   readRegister(): number {
     const readable = this.selected >= FIRST_READABLE_REGISTER && this.selected < REGISTER_COUNT;
     return readable ? this.regs[this.selected] : 0;

@@ -10,6 +10,12 @@ const VSYNC_RESYNC_DELAY = 2;
 /** On resync, an interrupt is only raised if the counter got at least this far. */
 const RESYNC_INTERRUPT_THRESHOLD = 32;
 
+export interface GateArrayState {
+  pen: number;
+  config: number;
+  lineCounter: number;
+}
+
 /** What the Gate Array drives on the rest of the machine. */
 export interface GateArrayHost {
   setInterrupt(asserted: boolean): void;
@@ -31,6 +37,8 @@ export class GateArray {
   private requestedMode = 1;
   private lineCounter = 0;
   private vsyncResync = 0;
+  /** ROM disable bits (2: lower, 3: upper) of the last mode/ROM write. */
+  private romBits = 0;
 
   constructor(private readonly host: GateArrayHost) {
     this.reset();
@@ -40,6 +48,7 @@ export class GateArray {
     this.inks.fill(HARDWARE_BLACK);
     this.selectedPen = 0;
     this.mode = this.requestedMode = 1;
+    this.romBits = 0;
     this.lineCounter = 0;
     this.vsyncResync = 0;
     this.host.setInterrupt(false);
@@ -57,6 +66,7 @@ export class GateArray {
         break;
       case 2:
         this.requestedMode = value & 3;
+        this.romBits = value & 0x0c;
         this.host.setRomEnabled((value & 0x04) === 0, (value & 0x08) === 0);
         if (value & 0x10) {
           this.lineCounter = 0;
@@ -94,5 +104,19 @@ export class GateArray {
 
   vsyncStart(): void {
     this.vsyncResync = VSYNC_RESYNC_DELAY;
+  }
+
+  /** Selected pen, mode/ROM register (as written to the port) and line counter. */
+  get state(): GateArrayState {
+    const pen = this.selectedPen === BORDER_PEN ? 0x10 : this.selectedPen;
+    return { pen, config: 0x80 | this.romBits | this.requestedMode, lineCounter: this.lineCounter };
+  }
+
+  restore(state: GateArrayState): void {
+    this.write(state.pen & 0x1f);
+    this.write(0x80 | (state.config & 0x0f));
+    this.mode = this.requestedMode;
+    this.lineCounter = state.lineCounter % LINES_PER_INTERRUPT;
+    this.vsyncResync = 0;
   }
 }
