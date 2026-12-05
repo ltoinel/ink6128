@@ -46,18 +46,26 @@ function translate(root: ParentNode): void {
 /** What search engines and link previews read: one address and one description per language. */
 function describe(): void {
   const language = currentLanguage();
-  const site = 'https://ink6128.com/';
   const meta = (selector: string, value: string): void => {
     document.head.querySelector(selector)?.setAttribute('content', value);
   };
-  document.head
-    .querySelector('link[rel=canonical]')
-    ?.setAttribute('href', language === 'en' ? site : `${site}?lang=${language}`);
+  document.head.querySelector('link[rel=canonical]')?.setAttribute('href', ADDRESSES[language]);
   meta('meta[name=description]', t('page.description'));
   meta('meta[property="og:description"]', t('page.description'));
   meta('meta[property="og:title"]', t('page.title'));
   meta('meta[property="og:locale"]', LOCALES[language]);
 }
+
+const SITE = 'https://ink6128.com/';
+/** One fixed address per language: nothing typed by the visitor ends up in the page. */
+const ADDRESSES: Readonly<Record<Language, string>> = {
+  en: SITE,
+  fr: `${SITE}?lang=fr`,
+  es: `${SITE}?lang=es`,
+  de: `${SITE}?lang=de`,
+  it: `${SITE}?lang=it`,
+  pt: `${SITE}?lang=pt`,
+};
 
 const LOCALES: Readonly<Record<Language, string>> = {
   en: 'en_GB',
@@ -90,6 +98,7 @@ export function bindLanguage(select: HTMLSelectElement): void {
   document.documentElement.lang = language;
   translate(document);
   select.addEventListener('change', () => {
-    setLanguage(select.value as Language);
+    const chosen = Object.keys(LANGUAGES).find((code) => code === select.value);
+    if (chosen) setLanguage(chosen as Language);
   });
 }
