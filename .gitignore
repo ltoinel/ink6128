@@ -5,3 +5,4 @@ public/roms/*.rom
 coverage
 disk/*
 !disk/README.md
+games/*/build

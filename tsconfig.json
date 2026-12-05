@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "scripts", "*.ts", "*.js"]
+  "include": ["src", "tests", "scripts", "games", "*.ts", "*.js"]
 }
