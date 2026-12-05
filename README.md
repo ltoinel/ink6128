@@ -59,7 +59,16 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   (crisp pixels at any size) and Smooth (Scale2x). Fullscreen, pause and reset. Without
   WebGL, CRT falls back to a scanline overlay.
 - 🎯 **Timing**: Gate Array wait states applied to every memory and I/O access, and I/O
-  writes landing on the right character of the screen, for raster effects.
+  writes landing on the right character of the screen, for raster effects. The 300 Hz
+  interrupt is raised on the character where HSYNC ends, with the 52-line counter
+  resynchronised two HSYNCs after VSYNC, acknowledge and `R52` reset as on the real chip.
+- 📟 **CRTC types 0 to 4**: HD6845S/UM6845 (0, the default), UM6845R (1), MC6845 (2),
+  AMS40489 (3, 6128 Plus ASIC) and AMS40226 (4), chosen with `?crtc=1` in the URL. Emulated
+  differences: which registers read back (`R12`/`R13` on 0, 3, 4), the type 1 status
+  register at `&BExx`, VSYNC height (`R3` high nibble ignored, 16 lines, on 1 and 2), HSYNC
+  width 0 (none on 0 and 1, 16 characters on 2, 3, 4), the `R8` display skew of type 0,
+  `R6 = 0` bringing the border at once on type 1, and the display start (`R12`/`R13`)
+  reloaded at every line of the first row on type 1.
 - 📦 **Installable app (PWA)**: install Ink6128 from the browser; the page, the ROMs and the
   games are kept for offline use.
 - 🌍 **Six languages**: English, French, Spanish, German, Italian and Portuguese, picked from
@@ -79,6 +88,10 @@ cd ink6128
 
 `./start.sh --prod` serves the optimised build, `--port 8080` changes the port,
 `--no-open` does not open a browser.
+
+URL parameters: `?crtc=0` to `?crtc=4` picks the CRTC type (0 by default), for software
+that detects it or only runs on one; `?filter=sharp` (or `crt`, `smooth`) picks the display
+filter.
 
 | Command            | What it does                                                 |
 | ------------------ | ------------------------------------------------------------ |
@@ -176,12 +189,14 @@ missions with the keys only).
 `.DSK` read/write/format · drives A and B · disc persistence · cassettes · `.SNA` snapshots ·
 joystick and gamepads · WebGL filters · wait states · disc protection timing · debugger ·
 BASIC editor and `mkdisk` · Z80 assembler · Disks screen with a first original game ·
-installable PWA that works offline.
+installable PWA that works offline · CRTC types 0 to 4 · Gate Array interrupt and
+mode-change timing.
+
+Not emulated yet: CRTC interlace (`R8` bits 1-0) and the finer per-type timings of
+`R4`/`R5`/`R7`/`R9` writes within a line, which only a few demos depend on.
 
 Still missing, roughly by priority:
 
-- [ ] 🎯 **Accuracy**: CRTC types 0–4 and their differences, Gate Array interrupt and
-      mode-change timing to the cycle, needed by the most demanding demos
 - [ ] 🛡️ **Disc protections**: FDC overrun, gap and sync data (needs a richer image format)
 - [ ] 📱 **Touch devices**: on-screen keyboard and joystick
 - [ ] 🖥️ **Other models**: CPC 464 / 664, 6128 Plus (ASIC: sprites, DMA sound, 4096 colours)

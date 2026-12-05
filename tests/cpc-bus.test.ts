@@ -9,6 +9,7 @@ const T_STATES_PER_FRAME = 64 * 312 * 4;
 const GATE_ARRAY = 0x7f00;
 const CRTC_SELECT = 0xbc00;
 const CRTC_WRITE = 0xbd00;
+const CRTC_STATUS = 0xbe00;
 const CRTC_READ = 0xbf00;
 const ROM_SELECT = 0xdf00;
 const PPI_PORT_B = 0xf500;
@@ -54,6 +55,21 @@ describe('Cpc bus decoding', () => {
     cpc.ioWrite(CRTC_WRITE, 0x42);
     expect(cpc.crtc.regs[13]).toBe(0x42);
     expect(cpc.ioRead(CRTC_READ)).toBe(0x42);
+  });
+
+  it('fits a type 0 CRTC by default, without a status register at &BExx', () => {
+    expect(cpc.crtc.type).toBe(0);
+    expect(cpc.ioRead(CRTC_STATUS)).toBe(0xff);
+    expect(cpc.ioRead(CRTC_SELECT)).toBe(0xff); // &BCxx and &BDxx are write-only
+  });
+
+  it('fits the CRTC type given in the options', () => {
+    const type1 = new Cpc({ system: systemRom() }, { crtcType: 1 });
+    expect(type1.crtc.type).toBe(1);
+    type1.ioWrite(CRTC_SELECT, 12);
+    type1.ioWrite(CRTC_WRITE, 0x20);
+    expect(type1.ioRead(CRTC_READ)).toBe(0); // R12 is write-only on type 1
+    expect(type1.ioRead(CRTC_STATUS)).toBe(0); // status: not in the vertical border
   });
 
   it('routes &DFxx to the upper ROM selection', () => {

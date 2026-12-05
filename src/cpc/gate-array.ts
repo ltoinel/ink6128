@@ -89,6 +89,10 @@ export class GateArray {
     this.mode = this.requestedMode;
   }
 
+  /**
+   * The line counter advances on the falling edge of the CRTC's HSYNC, so the
+   * interrupt is raised on the character where the 52nd HSYNC ends.
+   */
   hsyncEnd(): void {
     this.lineCounter++;
     if (this.vsyncResync > 0 && --this.vsyncResync === 0) {

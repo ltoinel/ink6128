@@ -843,6 +843,12 @@
               <b>Fullscreen</b> fills the screen. Browsers only allow sound after a click or a key press: it
               starts by itself then, and <b>Sound</b> mutes it.
             </p>
+            <p>
+              CPCs were fitted with different video controllers (CRTC), and some demos and games only work on
+              one of them. Open the address with <code>?crtc=1</code> added (any type from 0 to 4) to emulate
+              another one: 0 (HD6845S, the default), 1 (UM6845R), 2 (MC6845), 3 (6128 Plus ASIC) or 4
+              (AMS40226). Without the parameter, the emulator uses type 0.
+            </p>
           </section>
 
           <section id="help-debugger" data-i18n="help.debugger">

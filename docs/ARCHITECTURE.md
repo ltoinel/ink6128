@@ -13,7 +13,7 @@ src/
 │   ├── cpc.ts            The machine: wires the chips together, I/O decoding, main loop
 │   ├── memory.ts         128K RAM banking, lower/upper ROM paging
 │   ├── gate-array.ts     Palette, screen mode, ROM paging, 300 Hz interrupt
-│   ├── crtc.ts           6845 CRT controller: counters, sync pulses, video address
+│   ├── crtc.ts           6845 CRT controller (types 0-4): counters, syncs, video address
 │   ├── video.ts          Pixel decoding and the monitor's electron beam
 │   ├── ppi.ts            8255 PPI: glue between the CPU, the PSG and the keyboard
 │   ├── psg.ts            AY-3-8912 sound generator and keyboard port
@@ -76,23 +76,48 @@ Chips never reference `Cpc`: they receive what they need through small interface
   `Cpc.exactTiming = false` falls back to rounding each instruction up to 1 µs.
 - For every microsecond, `Video.renderChar()` draws one CRTC character (two bytes, 16
   mode-2 pixels) and `Crtc.clock()` advances; the PSG advances by the same amount.
-- The CRTC's sync pulses drive the Gate Array (mode changes, the interrupt every 52 lines,
-  resynchronised by VSYNC) and the monitor's beam position.
+- The CRTC's sync pulses drive the Gate Array and the monitor's beam position. A mode
+  written to the Gate Array is applied on the character where the next HSYNC starts. The
+  interrupt counter advances on the character where each HSYNC ends: it raises the
+  interrupt at 52, is reset two HSYNCs after VSYNC starts (raising the interrupt only if it
+  had reached 32), loses bit 5 when the CPU acknowledges, and is cleared by `R52` (bit 4 of
+  the mode/ROM register).
 - `Cpc.run(tStates)` carries any overshoot over to the next call, so the browser can run
   exactly `elapsed ms × 4000` T-states per animation frame.
+
+## CRTC types
+
+`new Cpc(roms, { crtcType })` (or `?crtc=` in the browser) picks one of the five CRTCs found
+in CPCs; type 0 is the default. `Crtc` keeps a single counting engine and branches on the
+type only where the chips are known to differ:
+
+| Difference                   | 0 HD6845S   | 1 UM6845R           | 2 MC6845    | 3 / 4 AMS    |
+| ---------------------------- | ----------- | ------------------- | ----------- | ------------ |
+| `R12`/`R13` read at `&BFxx`  | yes         | no (0)              | no (0)      | yes          |
+| `&BExx` read                 | floating    | status (bit 5)      | floating    | as `&BFxx`   |
+| VSYNC height                 | `R3` 7-4    | 16 lines            | 16 lines    | `R3` 7-4     |
+| HSYNC width 0                | none        | none                | 16 chars    | 16 chars     |
+| `R8` display skew (bits 5-4) | yes         | no                  | no          | not emulated |
+| `R6 = 0`                     | next frame  | border at once      | next frame  | next frame   |
+| `R12`/`R13` taken            | frame start | every line of row 0 | frame start | frame start  |
+
+The vertical display flag follows the 6845: set at the start of the frame, cleared when the
+row counter becomes equal to `R6`. Interlace and the exact moment within a line at which
+each type compares `R4`, `R5`, `R7` and `R9` are not modelled: every type compares them when
+a line ends.
 
 ## I/O decoding
 
 The CPC decodes ports partially; a device is selected when "its" address line is low:
 
-| Device      | Select       | Typical port  | Notes                               |
-| ----------- | ------------ | ------------- | ----------------------------------- |
-| Gate Array  | A15=0, A14=1 | `&7Fxx`       | function in data bits 7-6           |
-| RAM banking | A15=0        | `&7Fxx`       | data `&C0-&FF`, decoded by the PAL  |
-| CRTC        | A14=0        | `&BCxx-&BFxx` | A9-A8: select / write / – / read    |
-| Upper ROM   | A13=0        | `&DFxx`       |                                     |
-| PPI         | A11=0        | `&F4xx-&F7xx` | A9-A8: port A / B / C / control     |
-| FDC         | A10=0, A7=0  | `&FA7E-&FB7F` | A8=0: motor; A8=1: A0 status / data |
+| Device      | Select       | Typical port  | Notes                                 |
+| ----------- | ------------ | ------------- | ------------------------------------- |
+| Gate Array  | A15=0, A14=1 | `&7Fxx`       | function in data bits 7-6             |
+| RAM banking | A15=0        | `&7Fxx`       | data `&C0-&FF`, decoded by the PAL    |
+| CRTC        | A14=0        | `&BCxx-&BFxx` | A9-A8: select / write / status / read |
+| Upper ROM   | A13=0        | `&DFxx`       |                                       |
+| PPI         | A11=0        | `&F4xx-&F7xx` | A9-A8: port A / B / C / control       |
+| FDC         | A10=0, A7=0  | `&FA7E-&FB7F` | A8=0: motor; A8=1: A0 status / data   |
 
 ## Disc controller
 
