@@ -13,7 +13,7 @@ export interface Renderer {
   /** Draws a frame (ABGR pixels, as produced by the video chip). */
   draw(): void;
   filter: Filter;
-  /** False when the browser has no WebGL: the filters are then unavailable. */
+  /** False when the browser has no WebGL: CRT is then a CSS overlay, and Smooth is unavailable. */
   readonly filtered: boolean;
 }
 
@@ -27,7 +27,11 @@ void main() {
 }`;
 
 const HEADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
 uniform sampler2D uTex;
 uniform vec2 uSrc;
@@ -65,7 +69,7 @@ void main() {
   gl_FragColor = vec4(corner ? horizontal : e, 1.0);
 }`;
 
-/** A consumer TV: curved glass, scanlines that widen on bright lines, RGB phosphor mask, vignette. */
+/** A consumer TV: curved glass, dark scanlines that fill out on bright lines, RGB phosphor mask, vignette. */
 const CRT = `${HEADER}
 vec2 curve(vec2 uv) {
   uv = uv * 2.0 - 1.0;
@@ -81,10 +85,6 @@ vec3 row(vec2 p) {
   vec3 b = toLinear(texel(vec2(x + 1.0, p.y)));
   return mix(a, b, smoothstep(0.2, 0.8, fx));
 }
-float beam(float distance, vec3 colour) {
-  float width = mix(0.28, 0.42, max(colour.r, max(colour.g, colour.b)));
-  return exp(-distance * distance / (2.0 * width * width));
-}
 void main() {
   vec2 uv = curve(vUv);
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
@@ -92,13 +92,14 @@ void main() {
     return;
   }
   vec2 p = uv * uSrc;
-  float dy = fract(p.y) - 0.5;
-  vec3 here = row(p);
-  vec3 next = row(p + vec2(0.0, dy < 0.0 ? -1.0 : 1.0));
-  vec3 colour = here * beam(dy, here) + next * beam(1.0 - abs(dy), next);
+  vec3 colour = row(p);
+  // Scanlines: each line lit in its middle and dark between lines, a little fuller when bright.
+  float light = max(colour.r, max(colour.g, colour.b));
+  float s = sin(3.14159265 * fract(p.y));
+  colour *= mix(0.3, 1.0, pow(s * s, mix(1.0, 0.6, light)));
   float column = mod(gl_FragCoord.x, 3.0);
-  vec3 mask = column < 1.0 ? vec3(1.0, 0.75, 0.75) : column < 2.0 ? vec3(0.75, 1.0, 0.75) : vec3(0.75, 0.75, 1.0);
-  colour *= mask * 1.45;
+  vec3 mask = column < 1.0 ? vec3(1.0, 0.8, 0.8) : column < 2.0 ? vec3(0.8, 1.0, 0.8) : vec3(0.8, 0.8, 1.0);
+  colour *= mask * 1.55;
   vec2 v = uv * (1.0 - uv);
   colour *= pow(v.x * v.y * 18.0, 0.18);
   gl_FragColor = vec4(sqrt(colour), 1.0);
@@ -197,7 +198,7 @@ class WebGlRenderer implements Renderer {
   }
 }
 
-/** The fallback: the frame buffer copied as is, scaled by the browser. */
+/** The fallback: the frame buffer copied as is, scaled by the browser (CRT is drawn over it in CSS). */
 class CanvasRenderer implements Renderer {
   readonly filtered = false;
   filter: Filter = 'sharp';
