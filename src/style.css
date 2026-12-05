@@ -681,22 +681,69 @@ kbd {
   display: none;
 }
 
-/* The Games tab: games as 3" discs, the picture on the label. */
-.games {
-  padding: 18px 14px 10px;
+/* The Disks screen: the games as 3" discs, the picture on the label. */
+.disks {
+  margin-top: 24px;
+}
+.disks h1 {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 1.4rem;
+}
+.disks-hint,
+.disks-empty {
+  margin: 0 0 22px;
+  color: var(--muted);
+}
+.disks-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+}
+.disks-more section {
+  padding: 18px 22px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: #0d123866;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.disks-more h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: var(--accent);
+}
+.disks-more p {
+  margin: 0 0 10px;
+}
+.disks-more ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.disks-more a {
+  color: var(--text);
+}
+.disks-note {
+  font-size: 0.85rem;
+}
+.button-link {
+  display: inline-block;
+  margin: 4px 0 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1a1400 !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button-link:hover {
+  filter: brightness(1.1);
 }
 .game-shelf {
   display: flex;
   flex-wrap: wrap;
-  gap: 28px;
-}
-.games-hint {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
+  gap: 36px;
 }
 .game {
   display: grid;

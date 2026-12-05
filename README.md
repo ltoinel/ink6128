@@ -8,11 +8,11 @@
 
 [![CI](https://github.com/ltoinel/ink6128/actions/workflows/ci.yml/badge.svg)](https://github.com/ltoinel/ink6128/actions/workflows/ci.yml)
 [![Deploy](https://github.com/ltoinel/ink6128/actions/workflows/deploy.yml/badge.svg)](https://github.com/ltoinel/ink6128/actions/workflows/deploy.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Coverage](https://img.shields.io/badge/coverage-%E2%89%A590%25-brightgreen)
 
-[**▶ Try it online**](https://ltoinel.github.io/ink6128/) · [Features](#features) · [Getting started](#getting-started) · [Discs](#discs) · [Roadmap](#roadmap) · [Architecture](docs/ARCHITECTURE.md)
+[**▶ Try it online**](https://ltoinel.github.io/ink6128/) · [Features](#features) · [Getting started](#getting-started) · [Discs](#discs) · [Games](#games) · [Roadmap](#roadmap) · [Architecture](docs/ARCHITECTURE.md)
 
 <img src="docs/screenshot.png" alt="Ink6128 running Locomotive BASIC 1.1 in MODE 0" width="760" />
 
@@ -23,13 +23,13 @@
 ## Why "Ink6128"?
 
 `INK` is the Locomotive BASIC command that paints the CPC's 27-colour palette,
-and `6128` is the machine it brings back to life — no plugin, no install, just a tab.
+and `6128` is the machine it brings back to life. No plugin, no install, just a browser tab.
 
 ## Features
 
 - 🧠 **Z80 CPU**: every documented instruction plus the undocumented ones
   (`IXH`/`IXL`, `SLL`, `DDCB` register copies, X/Y flags). Passes all 67 **ZEXDOC** tests.
-- 🖥️ **Video**: 6845 CRTC and Gate Array rendered one character (1 µs) at a time —
+- 🖥️ **Video**: 6845 CRTC and Gate Array rendered one character (1 µs) at a time:
   modes 0, 1, 2 (and the undocumented mode 3), 27 colours, border, mode changes at HSYNC.
 - 🧩 **128K memory**: the eight 6128 RAM banking configurations, lower/upper ROM paging.
 - 💾 **Disc drives A and B**: µPD765 floppy controller with AMSDOS, standard and extended
@@ -42,21 +42,28 @@ and `6128` is the machine it brings back to life — no plugin, no install, just
 - 📸 **Save states**: one-key save and restore (`F2` / `F4`), `.SNA` import and export
   (versions 1–3).
 - 🕹️ **Joystick**: arrows + `X`/`Z` in joystick mode, or any gamepad (Gamepad API).
-- 🎮 **Games**: the games of `games/` (starting with **Neon Heat**, an original top-down
-  crime game in Z80) wait as 3" discs in the **Games** tab — one click loads and starts them.
-- ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it — or
+- 🎮 **Disks screen**: the games that come with Ink6128 (starting with **Neon Heat**, an
+  original top-down crime game in Z80) shown as Amstrad 3" discs with their picture on the
+  label. One click puts the disc in drive A, restarts the CPC and starts the game.
+- 🛠️ **Z80 assembler**: two passes, labels and local labels, every CPC number notation,
+  `INCLUDE` / `INCBIN`, `IF` / `REPT` / `ASSERT`. The games are built with it.
+- ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it, or
   download the `.dsk`. `npm run mkdisk` does the same from the command line.
-- 🐞 **Debugger**: Z80 disassembler, breakpoints, step into / over, registers, flags,
-  stack and memory views.
-- 🔊 **Sound**: AY-3-8912 — three tone channels, noise, all 16 envelope shapes, CPC stereo
-  wiring (A left, B centre, C right) — played through Web Audio.
-- ⌨️ **Keyboard**: layout-independent — AZERTY, QWERTZ or QWERTY all type the character
+- 🐞 **Debugger** (tab under the screen): Z80 disassembler, breakpoints, step into / over,
+  registers, flags, stack and memory views.
+- 🔊 **Sound**: AY-3-8912 with three tone channels, noise, all 16 envelope shapes, CPC stereo
+  wiring (A left, B centre, C right), played through Web Audio.
+- ⌨️ **Keyboard**: layout-independent: AZERTY, QWERTZ or QWERTY all type the character
   printed on the key; fast typing is buffered so no keystroke is lost; `Ctrl+V` types a listing.
-- 📺 **Display**: WebGL filters — CRT (curved glass, scanlines, phosphor mask), Sharp
-  (crisp pixels at any size) and Smooth (Scale2x) — fullscreen, pause and reset.
+- 📺 **Display**: WebGL filters: CRT (curved glass, scanlines, phosphor mask), Sharp
+  (crisp pixels at any size) and Smooth (Scale2x). Fullscreen, pause and reset. Without
+  WebGL, CRT falls back to a scanline overlay.
 - 🎯 **Timing**: Gate Array wait states applied to every memory and I/O access, and I/O
   writes landing on the right character of the screen, for raster effects.
-- ❓ **Help page** in the app: keyboard, joystick, discs, cassettes, states, debugger, BASIC.
+- 📦 **Installable app (PWA)**: install Ink6128 from the browser; the page, the ROMs and the
+  games are kept for offline use.
+- ❓ **Help page** in the app: keyboard, joystick, discs, games, cassettes, states, debugger,
+  BASIC.
 
 ## Getting started
 
@@ -81,6 +88,8 @@ cd ink6128
 | `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)             |
 | `npm run roms`     | Download and verify (SHA-256) the CPC 6128 ROMs              |
 | `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below)  |
+| `npm run games`    | Build every game of `games/` for the Disks screen            |
+| `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                     |
 
 ### Keyboard
 
@@ -106,8 +115,9 @@ Sound starts on the first click or key press (browsers block audio before that).
 - **Drag and drop** a `.dsk` file onto the screen to insert it into drive A.
 - **Local folder**: when running locally, the first image of the `disk/` directory is
   inserted at start-up. Images in `disk/` are ignored by git and never published.
-- Nothing is started automatically, except the discs of the **Games** tab. The drive panel suggests the command that starts the
-  disc (`RUN"DISC`, `|CPM`…) and its **Run** button types it for you. `CAT` lists the files.
+- **Disks screen**: a click on one of the bundled games starts it by itself (see [Games](#games)).
+- Any other disc waits for you: the drive panel suggests the command that starts it
+  (`RUN"DISC`, `|CPM`…) and its **Run** button types it. `CAT` lists the files.
 - Writes (`SAVE`, formatting) are kept in your browser and restored on the next visit;
   **Save** downloads the modified `.dsk`. Drive B works the same way (`|B` in BASIC).
 - **Your own programs**: the **BASIC editor** screen puts a listing on a disc and runs it.
@@ -123,33 +133,56 @@ Sound starts on the first click or key press (browsers block audio before that).
 
 ## Games
 
-Each game has its own folder, `games/<id>/`, with its sources and a `game.ts` that exports
-its title, a tagline, its disc and the picture for the disc label (see `games/types.ts`).
-`npm run games` builds them all into `public/games/` (with an `index.json`), and runs by
-itself before `npm run dev` and `npm run build`, so the deployed page carries them too.
-The **Games** tab shows each one as a 3" disc: a click puts it in drive A, restarts the CPC
-and types the command that starts it.
+The **Disks** screen (next to **Emulator** at the top) shows the games that come with
+Ink6128 as Amstrad 3" discs, the game's picture on the label. A click puts the disc in
+drive A, restarts the CPC, switches to the emulator and types the command that starts it.
 
-- **Neon Heat** (`games/neonheat`): Palmera Bay after dark — steal cars, lose the police,
-  five missions, a synthwave soundtrack. Written in Z80 assembly with the project's own
-  assembler (`src/z80/asm.ts`); `npm run neonheat` builds `disk/neonheat.dsk`, and
-  `npm run neonheat:play` plays it headless (screenshots, autopilot).
+- **Neon Heat** (`games/neonheat`): Palmera Bay after dark. Steal cars, lose the police,
+  five missions and a synthwave soundtrack. Top-down, mode 0, written in Z80 assembly.
+  Inspired by Grand Theft Auto VI and its neon-lit, sun-soaked city, brought back to 1986
+  as an original game: its own city, characters, graphics and music. Not affiliated with
+  Rockstar Games.
+  Arrows to move, `Space` to get in or out of a car; a joystick works too.
+
+### Adding a game
+
+Each game has its own folder, `games/<id>/`, with its sources and a `game.ts` that exports
+a `game` (see `games/types.ts`):
+
+```ts
+export const game: GameEntry = {
+  title: 'My Game',
+  tagline: 'One line under the disc.',
+  labelColour: '#f7f6f2', // the label paper
+  disk: () => buildMyDisk(), // the .dsk bytes, with a BASIC loader
+  label: () => myLabelPng(), // the picture on the label, as a PNG
+};
+```
+
+`npm run games` builds every game into `public/games/` with an `index.json`. It runs by
+itself before `npm run dev` and `npm run build`, so the deployed page carries the games too;
+`public/games/` is not committed. The page starts a game with the command its disc suggests
+(`RUN"NAME` for the first BASIC program), so a disc that starts with `RUN"` needs nothing more.
+
+Neon Heat also has `npm run neonheat` (builds `disk/neonheat.dsk`) and
+`npm run neonheat:play` (plays it headless: screenshots, and an autopilot that completes the
+missions with the keys only).
 
 ## Roadmap
 
 **Done:** Z80 · CRTC · Gate Array · 128K banking · keyboard · AY sound · µPD765 + AMSDOS ·
 `.DSK` read/write/format · drives A and B · disc persistence · cassettes · `.SNA` snapshots ·
 joystick and gamepads · WebGL filters · wait states · disc protection timing · debugger ·
-BASIC editor and `mkdisk`.
+BASIC editor and `mkdisk` · Z80 assembler · Disks screen with a first original game ·
+installable PWA that works offline.
 
 Still missing, roughly by priority:
 
 - [ ] 🎯 **Accuracy**: CRTC types 0–4 and their differences, Gate Array interrupt and
-      mode-change timing to the cycle — needed by the most demanding demos
+      mode-change timing to the cycle, needed by the most demanding demos
 - [ ] 🛡️ **Disc protections**: FDC overrun, gap and sync data (needs a richer image format)
 - [ ] 📱 **Touch devices**: on-screen keyboard and joystick
 - [ ] 🖥️ **Other models**: CPC 464 / 664, 6128 Plus (ASIC: sprites, DMA sound, 4096 colours)
-- [ ] 📦 **Offline**: installable PWA
 
 ## ROMs and legal notice
 
@@ -168,4 +201,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture notes](docs/ARCHITE
 
 ## License
 
-Ink6128 is free software, released under the [GNU General Public License v3.0 or later](LICENSE).
+Ink6128 is free software, released under the [MIT License](LICENSE).

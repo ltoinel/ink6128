@@ -45,7 +45,7 @@
     "vitest": "^5.1.2"
   },
   "description": "Amstrad CPC 6128 emulator written in TypeScript, running in the browser",
-  "license": "GPL-3.0-or-later",
+  "license": "MIT",
   "engines": {
     "node": ">=20"
   },

@@ -294,7 +294,7 @@ function bindControls(emulator: Emulator): void {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator, tabs);
-  bindGameShelf(emulator, tabs);
+  bindDisks(emulator);
   bindBasicEditor(element('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
@@ -312,51 +312,34 @@ function bindControls(emulator: Emulator): void {
 }
 
 /** Accepts .dsk files dropped on the page. */
-/** The tab bar under the screen, and the toolbar's Debug button that opens the debugger tab. */
+/** The tab bar under the screen: drives, tape, states and the debugger. */
 function bindTabs(emulator: Emulator): Tabs {
   const tabs = new Tabs(element('panel-tabs'), 'drive-a');
-  const debugButton = element('btn-debug');
   tabs.onSelect = (name) => {
-    debugButton.setAttribute('aria-pressed', String(name === 'debugger'));
     if (name === 'debugger') emulator.debugger.update();
   };
   tabs.select(tabs.current, false);
   emulator.debugger.show = () => {
     tabs.select('debugger');
   };
-  debugButton.addEventListener('click', () => {
-    if (tabs.current === 'debugger') {
-      tabs.select('drive-a');
-      return;
-    }
-    showView('emulator');
-    tabs.select('debugger');
-    element('debugger').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
   return tabs;
 }
 
-/** The Games tab, shown when games were built next to the page (npm run games). */
-function bindGameShelf(emulator: Emulator, tabs: Tabs): void {
+/** The Disks screen: the games built next to the page (npm run games), started in one click. */
+function bindDisks(emulator: Emulator): void {
   void bindGames(element('games'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
     },
     boot: (command) => {
+      showView('emulator');
       emulator.boot(command);
     },
     flash: (text) => {
       emulator.flash(text);
     },
   }).then((found) => {
-    const tab = document.querySelector<HTMLElement>('[data-tab="games"]');
-    if (!found || !tab) {
-      if (tabs.current === 'games') tabs.select('drive-a', false);
-      return;
-    }
-    tab.hidden = false;
-    // The games come first for a new visitor.
-    if (localStorage.getItem('ink6128-tab') === null) tabs.select('games', false);
+    element('games').querySelector<HTMLElement>('.disks-empty')?.toggleAttribute('hidden', found);
   });
 }
 
@@ -402,7 +385,7 @@ async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | un
   }
 }
 
-const VIEWS = ['emulator', 'editor', 'help'] as const;
+const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
 type View = (typeof VIEWS)[number];
 
 /** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
@@ -427,9 +410,26 @@ function bindViews(): void {
   showView(fromHash());
 }
 
+/** Installs the service worker (production only): the page then works offline and installs as an app. */
+function registerServiceWorker(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((registration) => {
+      // What this first visit loaded before the worker was there.
+      const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+      registration.active?.postMessage({ cache: [location.href.split('#')[0], ...loaded] });
+    })
+    .catch((error: unknown) => {
+      console.warn('No offline mode', error);
+    });
+}
+
 async function main(): Promise<void> {
   renderIcons(document);
   bindViews();
+  registerServiceWorker();
   let system: Uint8Array;
   let amsdos: Uint8Array;
   try {

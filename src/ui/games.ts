@@ -1,5 +1,5 @@
 /**
- * The Games tab: the games built from games/ shown as 3" discs with their
+ * The Disks screen: the games built from games/ shown as 3" discs with their
  * picture on the label. A click puts the disc in drive A, restarts the CPC
  * and types the command that starts it.
  */
@@ -108,7 +108,7 @@ function label(game: GameListing, base: string): HTMLElement {
   return paper;
 }
 
-/** Fills the Games panel; returns false when there is no game to show. */
+/** Fills the Disks screen; returns false when there is no game to show. */
 export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_URL): Promise<boolean> {
   const games = await loadGameList(base);
   const shelf = root.querySelector<HTMLElement>('.game-shelf');
