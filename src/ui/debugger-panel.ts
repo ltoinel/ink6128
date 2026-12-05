@@ -3,6 +3,7 @@ import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
 import { hex16 } from '../z80/disasm';
 import { child } from './dom';
+import { onShortcut } from './shortcuts';
 
 /** What the panel needs from the emulator loop. */
 export interface DebugHost {
@@ -14,7 +15,6 @@ const CODE_LINES = 18;
 const MEMORY_ROWS = 8;
 /** While the machine runs, the panel is refreshed every few frames only. */
 const REFRESH_FRAMES = 10;
-const KEYS = { break: 'F9', step: 'F7', over: 'F8' } as const;
 
 const plain = (value: number, digits: number): string =>
   value.toString(16).toUpperCase().padStart(digits, '0');
@@ -45,13 +45,28 @@ export class DebuggerPanel {
       event.preventDefault();
       this.onSubmit(event.target as HTMLFormElement);
     });
-    window.addEventListener('keydown', (event) => {
-      if (!this.visible) return;
-      const action = Object.entries(KEYS).find(([, key]) => key === event.code)?.[0];
-      if (!action) return;
-      event.preventDefault();
-      this.run(action);
-    });
+    const whenVisible = (): boolean => this.visible;
+    onShortcut(
+      'debugBreak',
+      () => {
+        this.run('break');
+      },
+      whenVisible,
+    );
+    onShortcut(
+      'debugStep',
+      () => {
+        this.run('step');
+      },
+      whenVisible,
+    );
+    onShortcut(
+      'debugOver',
+      () => {
+        this.run('over');
+      },
+      whenVisible,
+    );
   }
 
   get visible(): boolean {

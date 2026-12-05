@@ -39,7 +39,8 @@ src/
 │                         drives, tape, states, debugger,   │ left out of the
 │                         BASIC editor, Disks screen, tabs, │ coverage figures
 │                         page translation, icons, storage, │
-│                         dom (shared element helpers)      │
+│                         dom (shared element helpers),     │
+│                         shortcuts (the page's F keys)     │
 └── main.ts               Views, controls, frame loop       ┘
 games/
 ├── types.ts              What a game offers the page (title, disc, label picture)

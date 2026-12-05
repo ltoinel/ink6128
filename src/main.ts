@@ -14,6 +14,7 @@ import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
 import { Tabs } from './ui/tabs';
 import { byId, errorText } from './ui/dom';
+import { listenShortcuts, onShortcut } from './ui/shortcuts';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -24,7 +25,6 @@ const DISK_INDEX_URL = './disk/index.json';
 /** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
 const MAX_FRAME_MS = 100;
 const T_STATES_PER_MS = CPU_CLOCK / 1000;
-const PAUSE_KEY = 'F12';
 
 const canvas = byId('screen', HTMLCanvasElement);
 const monitor = byId('monitor');
@@ -304,11 +304,10 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
   filterButton.addEventListener('click', () => {
     emulator.nextFilter();
   });
-  window.addEventListener('keydown', (event) => {
-    if (event.code !== PAUSE_KEY) return;
-    event.preventDefault();
+  onShortcut('pause', () => {
     emulator.togglePause();
   });
+  listenShortcuts(window);
   window.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text');
     if (!text) return;
