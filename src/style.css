@@ -1002,3 +1002,50 @@ kbd {
   max-width: 640px;
   text-align: center;
 }
+
+/* Phones and narrow windows: the brand and the language on the first line,
+   then the screens, then the machine buttons, each across the whole width. */
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .topbar > .spacer {
+    display: none;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  .language {
+    order: 1;
+    margin-right: 0;
+  }
+  .views {
+    order: 2;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+  .actions {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .actions button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 0;
+  }
+}
+@media (max-width: 560px) {
+  .language .icon,
+  .views a .icon {
+    display: none;
+  }
+  .views a {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}
