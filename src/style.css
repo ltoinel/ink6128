@@ -1049,3 +1049,14 @@ kbd {
     white-space: nowrap;
   }
 }
+
+/* A disc is a link: no underline, and a small button under it copies that link. */
+a.floppy {
+  display: block;
+  text-decoration: none;
+}
+.game-share {
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+}

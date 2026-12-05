@@ -36,6 +36,8 @@ export const en = {
   'debugger.break': 'Break',
   'debugger.continue': 'Continue',
   'games.play': 'Play {title}',
+  'games.copyLink': 'Copy link',
+  'games.linkCopied': 'Link copied: share it to start the game straight away',
   'games.loading': 'Loading {title}…',
 } as const;
 

@@ -6,7 +6,7 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
 import { createRenderer, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
-import { bindGames } from './ui/games';
+import { bindGames, launchGame, sharedGame, type GameHost, type GameListing } from './ui/games';
 import { t } from './i18n/i18n';
 import { bindLanguage, onLanguageChange } from './ui/translate-page';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
@@ -270,7 +270,7 @@ class Emulator {
   }
 }
 
-function bindControls(emulator: Emulator): void {
+function bindControls(emulator: Emulator): Promise<GameListing[]> {
   pauseButton.addEventListener('click', () => {
     emulator.togglePause();
   });
@@ -319,7 +319,7 @@ function bindControls(emulator: Emulator): void {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator, tabs);
-  bindDisks(emulator);
+  const games = bindDisks(emulator);
   bindBasicEditor(element('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
@@ -334,6 +334,7 @@ function bindControls(emulator: Emulator): void {
     overlay.classList.add('hidden');
     canvas.focus();
   });
+  return games;
 }
 
 /** Accepts .dsk files dropped on the page. */
@@ -350,9 +351,9 @@ function bindTabs(emulator: Emulator): Tabs {
   return tabs;
 }
 
-/** The Disks screen: the games built next to the page (npm run games), started in one click. */
-function bindDisks(emulator: Emulator): void {
-  void bindGames(element('games'), {
+/** What the Disks screen and shared links do with a game: insert it, restart, show the emulator. */
+function gameHost(emulator: Emulator): GameHost {
+  return {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
     },
@@ -363,8 +364,16 @@ function bindDisks(emulator: Emulator): void {
     flash: (text) => {
       emulator.flash(text);
     },
-  }).then((found) => {
-    element('games').querySelector<HTMLElement>('.disks-empty')?.toggleAttribute('hidden', found);
+  };
+}
+
+/** The Disks screen: the games built next to the page (npm run games), started in one click. */
+function bindDisks(emulator: Emulator): Promise<GameListing[]> {
+  return bindGames(element('games'), gameHost(emulator)).then((games) => {
+    element('games')
+      .querySelector<HTMLElement>('.disks-empty')
+      ?.toggleAttribute('hidden', games.length > 0);
+    return games;
   });
 }
 
@@ -470,7 +479,7 @@ async function main(): Promise<void> {
   // ?crtc=0 to ?crtc=4 picks the CRTC chip, for software that behaves differently on each.
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
   const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }, { crtcType }));
-  bindControls(emulator);
+  const games = bindControls(emulator);
   emulator.showTexts();
   onLanguageChange(() => {
     emulator.showTexts();
@@ -486,6 +495,13 @@ async function main(): Promise<void> {
     overlay.classList.add('hidden');
   }, 1500);
   emulator.start();
+  // A shared link (?disk=neonheat) starts that game straight away.
+  const shared = sharedGame(await games, location.search);
+  if (shared) {
+    launchGame(shared, gameHost(emulator)).catch((error: unknown) => {
+      console.error(error);
+    });
+  }
 }
 
 void main();
