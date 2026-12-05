@@ -2,7 +2,7 @@ import { Fdc } from '../disk/fdc';
 import type { DiskImage } from '../disk/dsk';
 import { TapeDeck } from '../tape/tape';
 import { Z80, type Z80Bus } from '../z80/z80';
-import { Crtc, type CrtcListener } from './crtc';
+import { Crtc, type CrtcListener, type CrtcType } from './crtc';
 import { GateArray } from './gate-array';
 import { KeyboardMatrix } from './keyboard';
 import { Memory, type CpcRoms } from './memory';
@@ -12,6 +12,7 @@ import { Video } from './video';
 import { BusTimer } from './wait-states';
 
 export type { CpcRoms } from './memory';
+export { CRTC_TYPES, DEFAULT_CRTC_TYPE, parseCrtcType, type CrtcType } from './crtc';
 export { SCREEN_HEIGHT, SCREEN_WIDTH } from './video';
 
 /** The Z80 runs at 4 MHz; the CRTC is clocked at 1 MHz (one character per microsecond). */
@@ -37,9 +38,19 @@ const portFunction = (port: number): number => (port >> 8) & 3;
 
 const CRTC_SELECT = 0;
 const CRTC_WRITE = 1;
+/** &BExx: the status register of a type 1 CRTC. */
+const CRTC_STATUS = 2;
 const CRTC_READ = 3;
 /** Gate Array function 3 (bits 7-6 set) is the RAM banking register. */
 const RAM_BANKING = 0xc0;
+/** Unselected devices leave the data bus floating high. */
+const FLOATING_BUS = 0xff;
+
+/** Hardware variants of the machine. */
+export interface CpcOptions {
+  /** Which CRTC chip is fitted (0 to 4); DEFAULT_CRTC_TYPE when omitted. */
+  crtcType?: CrtcType | undefined;
+}
 
 /**
  * An Amstrad CPC 6128: wires the CPU to the memory and peripherals and runs
@@ -82,10 +93,10 @@ export class Cpc implements Z80Bus, CrtcListener {
    */
   exactTiming = true;
 
-  constructor(roms: CpcRoms) {
+  constructor(roms: CpcRoms, options: CpcOptions = {}) {
     this.memory = new Memory(roms);
     this.cpu = new Z80(this);
-    this.crtc = new Crtc(this);
+    this.crtc = new Crtc(this, options.crtcType);
     this.gateArray = new GateArray({
       setInterrupt: (asserted) => {
         this.cpu.irq = asserted;
@@ -203,9 +214,8 @@ export class Cpc implements Z80Bus, CrtcListener {
 
   ioRead(port: number): number {
     this.busTimer.record('io', false, 0);
-    // Unselected devices leave the bus floating high.
-    let value = 0xff;
-    if ((port & A14) === 0 && portFunction(port) === CRTC_READ) value &= this.crtc.readRegister();
+    let value = FLOATING_BUS;
+    if ((port & A14) === 0) value &= this.crtcRead(portFunction(port));
     if ((port & A11) === 0) value &= this.ppi.read(portFunction(port));
     if (isFdcPort(port) && (port & A8) !== 0) {
       value &= (port & A0) !== 0 ? this.fdc.readData() : this.fdc.readStatus();
@@ -233,6 +243,13 @@ export class Cpc implements Z80Bus, CrtcListener {
   interruptAck(): void {
     this.busTimer.interrupt = true;
     this.gateArray.acknowledgeInterrupt();
+  }
+
+  /** &BFxx reads a register, &BExx the status (type 1 only); &BCxx and &BDxx are write-only. */
+  private crtcRead(fn: number): number {
+    if (fn === CRTC_READ) return this.crtc.readRegister();
+    if (fn === CRTC_STATUS) return this.crtc.readStatus();
+    return FLOATING_BUS;
   }
 
   private crtcWrite(fn: number, value: number): void {

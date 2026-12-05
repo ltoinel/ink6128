@@ -186,3 +186,14 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     expect(cpc.tape.motorOn).toBe(false);
   });
 });
+
+describe('CPC 6128 firmware on every CRTC type', () => {
+  it.each([1, 2, 3, 4] as const)('boots to the BASIC prompt with a type %i CRTC', (crtcType) => {
+    const rom = new Uint8Array(readFileSync(ROM_PATH));
+    const amsdos = new Uint8Array(readFileSync(AMSDOS_PATH));
+    const cpc = new Cpc({ system: rom, upper: { 7: amsdos } }, { crtcType });
+    cpc.run(BOOT_TIME);
+    expect(cpc.frameCount).toBeGreaterThanOrEqual(99);
+    expect(readScreenText(cpc, rom.subarray(0, 0x4000))).toContain('Ready');
+  });
+});

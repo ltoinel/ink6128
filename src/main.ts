@@ -1,6 +1,6 @@
 import './style.css';
 import { AudioOutput } from './audio';
-import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
+import { Cpc, CPU_CLOCK, parseCrtcType, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
@@ -398,7 +398,9 @@ async function main(): Promise<void> {
     overlayText.textContent = 'ROM not found — run "npm run roms" to download the CPC 6128 firmware.';
     return;
   }
-  const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }));
+  // ?crtc=0 to ?crtc=4 picks the CRTC chip, for software that behaves differently on each.
+  const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
+  const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }, { crtcType }));
   bindControls(emulator);
   // The discs left in the drives last time win over the local disk/ directory.
   const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));

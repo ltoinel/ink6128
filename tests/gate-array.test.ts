@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Crtc } from '../src/cpc/crtc';
 import { BORDER_PEN, GateArray } from '../src/cpc/gate-array';
 
 class Host {
@@ -127,3 +128,114 @@ describe('GateArray', () => {
     expect(host.rom).toEqual({ lower: true, upper: true });
   });
 });
+
+describe('GateArray timing driven by the CRTC', () => {
+  const CHARS_PER_LINE = 64;
+  const FRAME = CHARS_PER_LINE * 312;
+  /** Firmware settings: HSYNC from character 46, 14 characters wide. */
+  const HSYNC_END_COLUMN = 46 + 14;
+
+  let host: Host;
+  let gateArray: GateArray;
+  let crtc: Crtc;
+  /** Character clocks since power-on at which each interrupt was raised, and each VSYNC started. */
+  let interrupts: number[];
+  let vsyncs: number[];
+  let now: number;
+
+  beforeEach(() => {
+    host = new Host();
+    gateArray = new GateArray({
+      setInterrupt: (asserted) => {
+        if (asserted && !host.interrupt) interrupts.push(now);
+        host.setInterrupt(asserted);
+      },
+      setRomEnabled: (lower, upper) => {
+        host.setRomEnabled(lower, upper);
+      },
+    });
+    crtc = new Crtc({
+      hsyncStart: () => {
+        gateArray.hsyncStart();
+      },
+      hsyncEnd: () => {
+        gateArray.hsyncEnd();
+      },
+      vsyncStart: () => {
+        vsyncs.push(now);
+        gateArray.vsyncStart();
+      },
+      vsyncEnd: () => undefined,
+    });
+    interrupts = [];
+    vsyncs = [];
+    now = 0;
+  });
+
+  /** Runs the CRTC, the CPU acknowledging every interrupt at once. */
+  const run = (clocks: number): void => {
+    for (let i = 0; i < clocks; i++) {
+      now++;
+      crtc.clock();
+      if (host.interrupt) gateArray.acknowledgeInterrupt();
+    }
+  };
+
+  it('raises the interrupt on the very character where HSYNC ends', () => {
+    run(52 * CHARS_PER_LINE);
+    expect(interrupts).toHaveLength(1);
+    // The 52nd HSYNC (line 51) ends at character 60 of its line.
+    expect(interrupts[0]).toBe(51 * CHARS_PER_LINE + HSYNC_END_COLUMN);
+  });
+
+  it('settles on six interrupts per frame, the first two HSYNCs after VSYNC', () => {
+    run(3 * FRAME);
+    const vsync = vsyncs[1];
+    const inFrame = interrupts.filter((t) => t >= vsync && t < vsync + FRAME);
+    expect(inFrame).toHaveLength(6);
+    // VSYNC starts at the beginning of a line: its first HSYNC ends on the same
+    // line, the second (where the counter is reset) on the next one.
+    expect(inFrame[0]).toBe(vsync + CHARS_PER_LINE + HSYNC_END_COLUMN);
+    for (let i = 1; i < 6; i++) expect(inFrame[i] - inFrame[i - 1]).toBe(52 * CHARS_PER_LINE);
+  });
+
+  it('raises no interrupt at the VSYNC resync when the counter is below 32', () => {
+    run(vsyncsUntil(1));
+    // Without this, the counter would be at 32 at the resync (240 lines since power-on).
+    gateArray.write(0x80 | 0x10 | 1); // R52 reset, just as VSYNC starts
+    const resetAt = now;
+    run(FRAME);
+    const next = interrupts.filter((t) => t > resetAt);
+    // The resync on the second HSYNC (line 1) finds the counter at 2 and clears it
+    // silently: the next interrupt comes 52 HSYNCs later, on line 53.
+    expect(next[0]).toBe(resetAt + 53 * CHARS_PER_LINE + HSYNC_END_COLUMN);
+  });
+
+  it('switches screen mode on the character where HSYNC starts', () => {
+    run(10); // character 10 of the first line
+    gateArray.write(0x80 | 2);
+    const modes: number[] = [];
+    for (let column = 10; column < CHARS_PER_LINE; column++) {
+      modes.push(gateArray.mode);
+      run(1);
+    }
+    // Characters 10 to 46 are still drawn in mode 1; HSYNC starts at character 46.
+    expect(modes.indexOf(2) + 10).toBe(46);
+    expect(modes.filter((m) => m === 1)).toHaveLength(36);
+  });
+
+  /** Clocks to run until the given number of VSYNCs have started. */
+  function vsyncsUntil(count: number): number {
+    let clocks = 0;
+    const probe = new Crtc({ hsyncStart: noop, hsyncEnd: noop, vsyncStart: () => count--, vsyncEnd: noop });
+    while (count > 0) {
+      probe.clock();
+      clocks++;
+    }
+    return clocks;
+  }
+});
+
+function noop(): void {
+  // Signals this test does not follow.
+}
