@@ -7,7 +7,8 @@ Node.js, which is how the tests boot the real firmware) and a thin **browser she
 src/
 ├── z80/
 │   ├── z80.ts            Z80 CPU
-│   └── disasm.ts         Z80 disassembler
+│   ├── disasm.ts         Z80 disassembler
+│   └── asm.ts            Z80 assembler (two passes), used to build the games
 ├── cpc/
 │   ├── cpc.ts            The machine: wires the chips together, I/O decoding, main loop
 │   ├── memory.ts         128K RAM banking, lower/upper ROM paging
@@ -34,9 +35,14 @@ src/
 ├── audio.ts              Web Audio output (AudioWorklet)   ┐
 ├── ui/                   Renderer (WebGL filters), panels: ├ browser only,
 │                         drives, tape, states, debugger,   │ not unit tested
-│                         BASIC editor, icons, storage      │
+│                         BASIC editor, Disks screen,       │
+│                         icons, storage                    │
 └── main.ts               Views, controls, frame loop       ┘
+games/
+├── types.ts              What a game offers the page (title, disc, label picture)
+└── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
 scripts/
+├── build-games.ts        Builds every game into public/games/ for the Disks screen
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── fetch-assets.mjs      Downloads ROMs / ZEXDOC from pinned commits, checks SHA-256
 ├── boot.ts               Headless run with optional disc, saves a screenshot

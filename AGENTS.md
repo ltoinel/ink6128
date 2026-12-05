@@ -1,0 +1,90 @@
+# AGENTS.md
+
+Guide for coding agents (and humans) working on **Ink6128**, an Amstrad CPC 6128 emulator
+written in TypeScript that runs in the browser. Live at <https://ink6128.com/>.
+User-facing docs are in [README.md](README.md), internals in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), contribution rules in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Stack
+
+- TypeScript (strict), Vite, no UI framework: plain DOM in `src/main.ts` and `src/ui/`.
+- Vitest for tests (Node environment), ESLint (typescript-eslint, type-aware rules such as
+  `no-unnecessary-condition`), Prettier.
+- Node.js 20+. Husky + lint-staged pre-commit hook.
+- Deployed as static files (GitHub Pages, custom domain `ink6128.com`), installable PWA
+  (`public/manifest.webmanifest`, `public/sw.js`, registered in production only).
+
+## Commands
+
+| Command                 | Use                                                           |
+| ----------------------- | ------------------------------------------------------------- |
+| `npm run dev`           | Dev server (fetches the ROMs and builds the games first)      |
+| `npm run check`         | Everything CI runs: format, lint, types, tests with coverage  |
+| `npm test`              | Tests only                                                    |
+| `npm run zexdoc`        | Z80 instruction exerciser, run after any change to `src/z80/` |
+| `npm run games`         | Build `games/*` into `public/games/` (dsk, label png, index)  |
+| `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
+| `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
+
+Run `npm run check` before every commit. Coverage must stay at or above 90 %.
+
+## Layout
+
+```
+src/z80/        Z80 CPU, disassembler, assembler (used to build the games)
+src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, PPI,
+                AY-3-8912, keyboard, video, wait states, snapshots, debugger
+src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
+src/tape/       .CDT/.TZX tapes
+src/ui/         Browser UI: renderer (WebGL filters), drives, tape, states,
+                debugger panel, BASIC editor, Disks screen, page translation
+src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
+src/main.ts     Wires the machine to the page
+games/<id>/     One folder per game: sources and a game.ts exporting `game`
+scripts/        CLI tools (ROM download, mkdisk, game build, page texts)
+tests/          Vitest suites; tests/helpers builds the discs tests need
+public/         Static files: icons, manifest, service worker, robots, sitemap
+```
+
+## Rules
+
+- **Never commit ROMs or commercial disc images.** `public/roms/*.rom` and `disk/*` are
+  git-ignored; `npm run roms` downloads the ROMs. Tests build their own discs.
+- **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
+  Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
+- **Emulate the hardware, cite the behaviour.** Named constants rather than magic numbers;
+  a comment says which datasheet or real-machine behaviour a line reproduces. A hardware
+  change comes with a test of what the real machine does, and a firmware-visible change
+  with an end-to-end test in `tests/firmware.test.ts`.
+- **Never skip the pre-commit hook** (`--no-verify`).
+- **Writing style** for docs and UI text: plain English, no em dash characters.
+
+## Translations
+
+The site speaks English, French, Spanish, German, Italian and Portuguese.
+
+- Page texts stay in English in `index.html`, marked with `data-i18n="key"` (content, may
+  hold HTML), `data-i18n-title` or `data-i18n-aria-label`. An element whose text the code
+  changes must not carry `data-i18n`.
+- Texts set by code go through `t('key', { param })`; their English is in `src/i18n/en.ts`.
+- Every locale file (`src/i18n/<lang>.ts`) holds every page key and every `en.ts` key.
+  `tests/i18n.test.ts` checks that, and that each translation keeps the same tags, links
+  and `{placeholders}`. `npx tsx scripts/page-texts.ts` prints the page's English texts.
+- When you add or change an English text, update the five translations too. Do not
+  translate BASIC, CPC key names, product names or file extensions.
+
+## Games
+
+A game is a folder `games/<id>/` with a `game.ts` exporting a `GameEntry`
+(`games/types.ts`): title, tagline, label colour, `disk()` returning the `.dsk` bytes and
+`label()` returning a PNG. `npm run games` writes them to `public/games/` (git-ignored),
+and the Disks screen boots them with the command their disc suggests (`RUN"NAME`).
+Games are original works: never recreate an existing commercial game.
+
+## Git and pull requests
+
+- Branch from `main`, one topic per pull request, imperative commit subjects with the why
+  in the body. CI (`.github/workflows/ci.yml`) runs `npm run check`; CodeQL also scans.
+- TypeScript stays below 6.1 until typescript-eslint supports TypeScript 7 (see
+  `.github/dependabot.yml`).

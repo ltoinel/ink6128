@@ -31,8 +31,9 @@ export class Tabs {
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
       event.preventDefault();
-      const index = this.tabs.findIndex((t) => t.dataset.tab === this.selected);
-      const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
+      const shown = this.tabs.filter((t) => !t.hidden);
+      const index = shown.findIndex((t) => t.dataset.tab === this.selected);
+      const next = shown[(index + step + shown.length) % shown.length];
       this.select(next.dataset.tab ?? fallback);
       next.focus();
     });
