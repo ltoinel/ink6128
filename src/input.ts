@@ -1,5 +1,6 @@
 import type { KeyboardMatrix } from './cpc/keyboard';
 import { CpcKey, SPECIAL_KEYS, charToCpc, type KeyStroke } from './cpc/keyboard';
+import { JOYSTICK_KEYS } from './joystick';
 
 /** The subset of a DOM KeyboardEvent this module needs (which keeps it testable). */
 export interface KeyEventLike {
@@ -47,13 +48,20 @@ export class KeyboardInput {
   private queueFrame = 0;
   private hostShift = false;
   private frame = 0;
+  /** Keys held by other devices (a gamepad…), by source. */
+  private readonly external = new Map<string, readonly CpcKey[]>();
+  /** When on, the arrows and X/Z drive joystick 0 instead of the cursor keys. */
+  joystickMode = false;
 
   constructor(private readonly matrix: KeyboardMatrix) {}
 
-  /** Listens to keyboard events on a DOM target, and releases keys when focus is lost. */
+  /**
+   * Listens to keyboard events on a DOM target, and releases keys when focus
+   * is lost. Typing in a text field of the page is left to that field.
+   */
   attach(target: EventTarget): void {
     target.addEventListener('keydown', (e) => {
-      this.keyDown(e as KeyboardEvent);
+      if (!isTextField(e.target)) this.keyDown(e as KeyboardEvent);
     });
     target.addEventListener('keyup', (e) => {
       this.keyUp(e as KeyboardEvent);
@@ -67,7 +75,7 @@ export class KeyboardInput {
     if (isHostShortcut(event)) return;
     if (isShift(event.code)) this.hostShift = true;
 
-    const stroke = toKeyStroke(event);
+    const stroke = this.toKeyStroke(event);
     if (!stroke) return;
     event.preventDefault();
     if (event.repeat && (this.held.has(event.code) || this.queuedCodes.has(event.code))) return;
@@ -99,8 +107,17 @@ export class KeyboardInput {
     this.refresh();
   }
 
+  /** Sets the CPC keys a device currently holds, replacing its previous set. */
+  setExternal(source: string, keys: readonly CpcKey[]): void {
+    const previous = this.external.get(source) ?? [];
+    if (previous.length === keys.length && previous.every((key, i) => key === keys[i])) return;
+    this.external.set(source, keys);
+    this.refresh();
+  }
+
   releaseAll(): void {
     this.held.clear();
+    this.external.clear();
     this.queuedCodes.clear();
     this.hostShift = false;
     this.refresh();
@@ -177,8 +194,15 @@ export class KeyboardInput {
       this.matrix.press(key.key);
       if (key.shift !== null) shift = key.shift;
     }
+    for (const keys of this.external.values()) for (const key of keys) this.matrix.press(key);
     if (shift) this.matrix.press(CpcKey.Shift);
     else this.matrix.release(CpcKey.Shift);
+  }
+
+  private toKeyStroke(event: KeyEventLike): { key: CpcKey; shift: boolean | null } | undefined {
+    const joystick = this.joystickMode ? JOYSTICK_KEYS[event.code] : undefined;
+    if (joystick !== undefined) return { key: joystick, shift: null };
+    return toKeyStroke(event);
   }
 }
 
@@ -187,6 +211,13 @@ function isShift(code: string): boolean {
 }
 
 /** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
+/** A form field or editable element: its keys belong to the page, not to the CPC. */
+function isTextField(target: EventTarget | null): boolean {
+  const element = target as { tagName?: string; isContentEditable?: boolean } | null;
+  if (!element?.tagName) return false;
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName) || element.isContentEditable === true;
+}
+
 function isHostShortcut(event: KeyEventLike): boolean {
   if (event.metaKey) return true;
   return Boolean(event.ctrlKey) && (event.code === 'KeyV' || event.code === 'KeyC');

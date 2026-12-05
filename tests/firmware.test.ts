@@ -1,8 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
-import { parseDsk } from '../src/disk/dsk';
+import { listFiles, parseDsk } from '../src/disk/dsk';
+import { createBlankDisk } from '../src/disk/dsk-writer';
+import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
 import { KeyboardInput } from '../src/input';
+import { parseTzx } from '../src/tape/tzx';
+import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
+import { buildCdt, TAPE_FILE_TYPE } from './helpers/cpc-tape';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
 
@@ -103,7 +108,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('catalogues an empty disc through AMSDOS', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('CAT\n', 2);
+    type('CAT\n', 4);
     const text = screen().join('\n');
     expect(text).toContain('Drive A: user  0');
     expect(text).toContain('178K free');
@@ -111,15 +116,73 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('saves a program to disc and loads it back', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 3);
-    type('CAT\n', 2);
+    type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 4);
+    type('CAT\n', 4);
     expect(screen().join('\n')).toContain('HELLO   .BAS');
-    type('RUN"HELLO\n', 3);
+    type('RUN"HELLO\n', 4);
     expect(screen()).toContain('FROM DISC');
   });
 
   it('reports a missing disc', () => {
     type('CAT\n', 3);
     expect(screen().join('\n')).toContain('Drive A: disc missing');
+  });
+
+  it('uses drive B with |B, on a disc created by the emulator', () => {
+    cpc.insertDisk(createBlankDisk(), 1);
+    type('|B\n10 PRINT "ON B"\nSAVE"B\n', 4);
+    type('CAT\n', 4);
+    expect(screen().join('\n')).toContain('Drive B: user  0');
+    expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
+  });
+
+  it('runs BASIC and binary files written to a disc by the emulator', () => {
+    const disk = createBlankDisk();
+    writeFile(disk, 'MENU.BAS', basicSource('PRINT "BUILT BY INK"\nPRINT PEEK(&4000)'));
+    writeFile(disk, 'DATA.BIN', Uint8Array.of(0x99), { type: FILE_TYPE.binary, load: 0x4000 });
+    cpc.insertDisk(disk);
+    type('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', 4);
+    const text = screen();
+    expect(text).toContain('BUILT BY INK');
+    expect(text).toContain(' 153');
+  });
+
+  it('saves a snapshot and resumes it in another machine', () => {
+    type('a=42: MODE 2: INK 1,6: PRINT "SNAPSHOT"\n', 1);
+    const snapshot = saveSnapshot(cpc);
+
+    cpc = new Cpc({ system: rom, upper: { 7: amsdos } });
+    input = new KeyboardInput(cpc.keyboard);
+    cpc.onFrame = () => {
+      input.tick();
+    };
+    loadSnapshot(cpc, snapshot);
+    cpc.run(CPU_CLOCK / 2);
+    expect(cpc.gateArray.mode).toBe(2);
+    expect(cpc.gateArray.inks[1]).toBe(0x0c); // INK 1,6: bright red
+    type('MODE 1: PRINT a*2\n', 1);
+    expect(screen()).toContain(' 84');
+  });
+
+  it('loads a file from a cassette, with the motor driven by the firmware', () => {
+    cpc.tape.insert(
+      parseTzx(
+        buildCdt({
+          name: 'DATA',
+          type: TAPE_FILE_TYPE.binary,
+          data: Uint8Array.of(0x5a, 0xa5),
+          load: 0x4000,
+        }),
+      ),
+    );
+    type('MEMORY &3FFF\n|TAPE\nLOAD"",&4000\n', 1);
+    expect(screen().join('\n')).toContain('Press PLAY then any key');
+    expect(cpc.tape.motorOn).toBe(false);
+    cpc.tape.playing = true;
+    type(' ', 12); // 3 s of blank tape, then two records of ~2.7 s
+    expect(screen().join('\n')).toContain('Loading DATA block 1');
+    type('PRINT PEEK(&4000);PEEK(&4001)\n');
+    expect(screen()).toContain(' 90  165');
+    expect(cpc.tape.motorOn).toBe(false);
   });
 });

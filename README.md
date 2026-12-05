@@ -32,14 +32,29 @@ and `6128` is the machine it brings back to life — no plugin, no install, just
 - 🖥️ **Video**: 6845 CRTC and Gate Array rendered one character (1 µs) at a time —
   modes 0, 1, 2 (and the undocumented mode 3), 27 colours, border, mode changes at HSYNC.
 - 🧩 **128K memory**: the eight 6128 RAM banking configurations, lower/upper ROM paging.
-- 💾 **Disc drive**: µPD765 floppy controller with AMSDOS, standard and extended `.DSK`
-  images, read and write, deleted-data marks and recorded FDC errors (enough for many
-  copy-protected originals). Drop a `.dsk` on the screen to insert it.
+- 💾 **Disc drives A and B**: µPD765 floppy controller with AMSDOS, standard and extended
+  `.DSK` images, read, write and format. Copy protections: deleted-data marks, recorded FDC
+  errors, weak sectors, full sector ID matching and real rotation timing (sector latency,
+  32 µs per byte, index pulses). Modified discs are kept in the browser (IndexedDB) and can
+  be downloaded.
+- 📼 **Cassette**: `.CDT` / `.TZX` tape images, with the motor driven by the firmware
+  (`|TAPE`, `RUN""`).
+- 📸 **Save states**: one-key save and restore (`F2` / `F4`), `.SNA` import and export
+  (versions 1–3).
+- 🕹️ **Joystick**: arrows + `X`/`Z` in joystick mode, or any gamepad (Gamepad API).
+- ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it — or
+  download the `.dsk`. `npm run mkdisk` does the same from the command line.
+- 🐞 **Debugger**: Z80 disassembler, breakpoints, step into / over, registers, flags,
+  stack and memory views.
 - 🔊 **Sound**: AY-3-8912 — three tone channels, noise, all 16 envelope shapes, CPC stereo
   wiring (A left, B centre, C right) — played through Web Audio.
 - ⌨️ **Keyboard**: layout-independent — AZERTY, QWERTZ or QWERTY all type the character
   printed on the key; fast typing is buffered so no keystroke is lost; `Ctrl+V` types a listing.
-- 📺 **Display**: optional CRT scanlines, fullscreen, pause and reset.
+- 📺 **Display**: WebGL filters — CRT (curved glass, scanlines, phosphor mask), Sharp
+  (crisp pixels at any size) and Smooth (Scale2x) — fullscreen, pause and reset.
+- 🎯 **Timing**: Gate Array wait states applied to every memory and I/O access, and I/O
+  writes landing on the right character of the screen, for raster effects.
+- ❓ **Help page** in the app: keyboard, joystick, discs, cassettes, states, debugger, BASIC.
 
 ## Getting started
 
@@ -63,20 +78,24 @@ cd ink6128
 | `npm run check`    | Everything CI runs: format, lint, types, tests with coverage |
 | `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)             |
 | `npm run roms`     | Download and verify (SHA-256) the CPC 6128 ROMs              |
+| `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below)  |
 
 ### Keyboard
 
-| PC key                 | CPC key        |
-| ---------------------- | -------------- |
-| `Enter`                | RETURN         |
-| `Numpad Enter`         | ENTER          |
-| `Backspace` / `Delete` | DEL / CLR      |
-| `Esc`                  | ESC            |
-| `Alt`                  | COPY           |
-| `Ctrl`                 | CONTROL        |
-| Arrows                 | Cursor keys    |
-| Numpad `0`–`9`, `.`    | f0–f9, f.      |
-| `F12`                  | Pause / resume |
+| PC key                 | CPC key                                        |
+| ---------------------- | ---------------------------------------------- |
+| `Enter`                | RETURN                                         |
+| `Numpad Enter`         | ENTER                                          |
+| `Backspace` / `Delete` | DEL / CLR                                      |
+| `Esc`                  | ESC                                            |
+| `Alt`                  | COPY                                           |
+| `Ctrl`                 | CONTROL                                        |
+| Arrows                 | Cursor keys                                    |
+| Numpad `0`–`9`, `.`    | f0–f9, f.                                      |
+| `F12`                  | Pause / resume                                 |
+| `F2` / `F4`            | Save / restore the machine state               |
+| `F9` / `F7` / `F8`     | Debugger: break or continue / step / step over |
+| Arrows, `X`, `Z`       | Joystick (in joystick mode)                    |
 
 Sound starts on the first click or key press (browsers block audio before that).
 
@@ -87,23 +106,31 @@ Sound starts on the first click or key press (browsers block audio before that).
   inserted at start-up. Images in `disk/` are ignored by git and never published.
 - Nothing is started automatically. The drive panel suggests the command that starts the
   disc (`RUN"DISC`, `|CPM`…) and its **Run** button types it for you. `CAT` lists the files.
-- Writes (`SAVE`) go to the in-memory copy of the disc and are lost on reload.
+- Writes (`SAVE`, formatting) are kept in your browser and restored on the next visit;
+  **Save** downloads the modified `.dsk`. Drive B works the same way (`|B` in BASIC).
+- **Your own programs**: the **BASIC editor** screen puts a listing on a disc and runs it.
+  From the command line:
+
+  ```bash
+  npm run mkdisk -- -o game.dsk game.bas loader.bin@4000,4010
+  ```
+
+  `.bas` / `.txt` files are stored as ASCII BASIC (lines without numbers are numbered
+  10, 20…); other files as binaries loaded at the given address (and executed at the
+  second one). `--add` adds files to an existing disc, `--system` makes a system-format disc.
 
 ## Roadmap
 
-**Done:** Z80 · CRTC · Gate Array · 128K banking · keyboard · AY sound · µPD765 + AMSDOS · `.DSK` read/write · drag and drop.
+**Done:** Z80 · CRTC · Gate Array · 128K banking · keyboard · AY sound · µPD765 + AMSDOS ·
+`.DSK` read/write/format · drives A and B · disc persistence · cassettes · `.SNA` snapshots ·
+joystick and gamepads · WebGL filters · wait states · disc protection timing · debugger ·
+BASIC editor and `mkdisk`.
 
 Still missing, roughly by priority:
 
-- [ ] 💾 **Save discs**: download the modified `.dsk`, persist it in the browser (IndexedDB)
-- [ ] 📸 **Snapshots**: load and save `.SNA` files, instant save states
-- [ ] 🕹️ **Joystick**: keyboard mapping and the Gamepad API
-- [ ] 📼 **Cassette**: `.CDT` / `.TZX` tape images (the 464's medium, still common for games)
-- [ ] 🎨 **Video filters**: WebGL shaders — CRT (curvature, mask, bloom) and pixel-art upscalers (xBR, Scale2x)
-- [ ] 🎯 **Accuracy**: per-memory-access wait states, CRTC types 0–4, cycle-exact Gate Array — needed by demos
-- [ ] 🛡️ **Disc protections**: weak/random sectors, sector timing, index pulse
-- [ ] 💽 **Drive B** and disc formatting
-- [ ] 🐞 **Debugger**: disassembler, breakpoints, memory and register views
+- [ ] 🎯 **Accuracy**: CRTC types 0–4 and their differences, Gate Array interrupt and
+      mode-change timing to the cycle — needed by the most demanding demos
+- [ ] 🛡️ **Disc protections**: FDC overrun, gap and sync data (needs a richer image format)
 - [ ] 📱 **Touch devices**: on-screen keyboard and joystick
 - [ ] 🖥️ **Other models**: CPC 464 / 664, 6128 Plus (ASIC: sprites, DMA sound, 4096 colours)
 - [ ] 📦 **Offline**: installable PWA

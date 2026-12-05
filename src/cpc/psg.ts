@@ -119,6 +119,16 @@ export class Psg {
     if (register === REG_ENVELOPE_SHAPE) this.restartEnvelope();
   }
 
+  get selectedRegister(): number {
+    return this.selected;
+  }
+
+  /** Loads all registers (from a snapshot). */
+  restore(regs: ArrayLike<number>, selected: number): void {
+    for (let r = 0; r < this.regs.length; r++) this.writeRegister(r, regs[r]);
+    this.selected = selected & 0x0f;
+  }
+
   /** Value the PSG drives on the data bus during a read. */
   read(): number {
     if (this.selected === REG_KEYBOARD) return this.keyboard.read(this.keyboardLine);

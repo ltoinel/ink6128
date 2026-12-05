@@ -1,4 +1,5 @@
 import { sectorSize, type DiskImage, type Sector, type Track } from './dsk';
+import { formattedTrack } from './dsk-writer';
 
 /** Main status register bits. */
 const MSR_REQUEST_FOR_MASTER = 0x80;
@@ -18,7 +19,11 @@ const ST1_MISSING_ADDRESS_MARK = 0x01;
 const ST1_NOT_WRITABLE = 0x02;
 /** Status register 2: the sector carries a deleted data address mark. */
 const ST2_CONTROL_MARK = 0x40;
+/** Status register 2: the sector was found with another cylinder number in its ID (0xFF: bad cylinder). */
+const ST2_WRONG_CYLINDER = 0x10;
+const ST2_BAD_CYLINDER = 0x02;
 /** Status register 3 (drive status). */
+const ST3_WRITE_PROTECTED = 0x40;
 const ST3_READY = 0x20;
 const ST3_TRACK_0 = 0x10;
 const ST3_TWO_SIDED = 0x08;
@@ -61,6 +66,20 @@ const COMMAND_LENGTH: Partial<Record<number, number>> = {
 
 const DRIVE_COUNT = 2;
 const MAX_CYLINDER = 79;
+/** Drives spin at 300 rpm: one revolution every 200 ms. */
+export const REVOLUTION_US = 200_000;
+/** Data comes off the disk at 250 kbit/s (double density MFM): one byte every 32 µs. */
+export const BYTE_US = 32;
+/**
+ * Sectors are evenly spread over the track (the image does not record the
+ * gaps). From the start of a sector, the ID field passes in this time and
+ * the first data byte comes after gap 2.
+ */
+const ID_FIELD_US = 10 * BYTE_US;
+const DATA_OFFSET_US = 50 * BYTE_US;
+const BAD_CYLINDER = 0xff;
+/** Each sector of a Format Track command is described by four bytes: C, H, R, N. */
+const FORMAT_ID_BYTES = 4;
 
 const PHASE = { command: 0, executionRead: 1, executionWrite: 2, result: 3 } as const;
 type Phase = (typeof PHASE)[keyof typeof PHASE];
@@ -68,14 +87,37 @@ type Phase = (typeof PHASE)[keyof typeof PHASE];
 class Drive {
   disk: DiskImage | undefined;
   cylinder = 0;
-  /** Index of the next sector to pass under the head (drives Read ID). */
-  rotation = 0;
+  /** Position of the disk under the head, in microseconds since the index hole. */
+  angle = 0;
 
   track(side: number): Track | undefined {
     const disk = this.disk;
     if (!disk) return undefined;
     return disk.tracks[Math.min(side, disk.sides - 1)][this.cylinder];
   }
+
+  /** Replaces a track, growing the image when the CPC formats past its end. */
+  setTrack(side: number, track: Track): void {
+    const disk = this.disk;
+    if (!disk) return;
+    const tracks = disk.tracks[Math.min(side, disk.sides - 1)];
+    for (let t = tracks.length; t < this.cylinder; t++) tracks[t] = { sectors: [] };
+    tracks[this.cylinder] = track;
+    if (this.cylinder >= disk.trackCount) {
+      disk.trackCount = this.cylinder + 1;
+      for (const other of disk.tracks)
+        for (let t = other.length; t < disk.trackCount; t++) other[t] = { sectors: [] };
+    }
+  }
+}
+
+/** State of a running Format Track command. */
+interface Format {
+  readonly drive: Drive;
+  readonly unitHead: number;
+  readonly sectorCount: number;
+  readonly filler: number;
+  readonly ids: number[];
 }
 
 /** State of a running read or write command. */
@@ -103,8 +145,11 @@ interface Transfer {
  * NEC µPD765A floppy disk controller, as wired in the CPC 6128 (no DMA,
  * no interrupt, terminal count not connected).
  *
- * Mechanical delays are not emulated: seeks complete instantly and data
- * is available as fast as the CPU polls for it.
+ * The disks turn: a sector can only be read or written when it passes
+ * under the head, its bytes then come every 32 µs, Read ID returns the next
+ * ID to pass, and a sector that is not there is given up at the second index
+ * pulse. Copy protections measure these delays. Seeks are instantaneous and
+ * the CPU is never too slow (no overrun).
  */
 export class Fdc {
   private readonly drives = Array.from({ length: DRIVE_COUNT }, () => new Drive());
@@ -112,15 +157,52 @@ export class Fdc {
   private command: number[] = [];
   private result: number[] = [];
   private transfer: Transfer | undefined;
+  private format: Format | undefined;
   /** Drives with a seek or recalibrate completion not yet reported. */
   private readonly seekEnded: number[] = [];
+  /** Number of weak sector reads, to return a different version each time. */
+  private weakReads = 0;
+  /** Microseconds of rotation before the controller can go on (no request for master meanwhile). */
+  private waitUs = 0;
+  /** What to do when the wait is over, when it ends the command. */
+  private afterWait: (() => void) | undefined;
   motorOn = false;
+  /** Called after the CPC changed the contents of the disk in a drive. */
+  onWrite?: (drive: number) => void;
 
   /** Inserts a disk into drive 0 (A) or 1 (B); undefined ejects it. */
   insert(disk: DiskImage | undefined, drive = 0): void {
     const target = this.drives[drive];
     target.disk = disk;
-    target.rotation = 0;
+    target.angle = 0;
+  }
+
+  disk(drive = 0): DiskImage | undefined {
+    return this.drives[drive].disk;
+  }
+
+  /** Turns the disks while the motor is on. */
+  advance(us: number): void {
+    if (!this.motorOn) return;
+    for (const drive of this.drives) drive.angle = (drive.angle + us) % REVOLUTION_US;
+    if (this.waitUs <= 0) return;
+    this.waitUs -= us;
+    if (this.waitUs <= 0 && this.afterWait) {
+      const then = this.afterWait;
+      this.afterWait = undefined;
+      then();
+    }
+  }
+
+  /** Waits until the disk has turned by this many microseconds. */
+  private wait(us: number, then?: () => void): void {
+    this.waitUs = us;
+    this.afterWait = then;
+  }
+
+  /** Rotation time until the given position comes under the head. */
+  private untilAngle(drive: Drive, angle: number): number {
+    return (((angle - drive.angle) % REVOLUTION_US) + REVOLUTION_US) % REVOLUTION_US;
   }
 
   hasDisk(drive = 0): boolean {
@@ -132,7 +214,9 @@ export class Fdc {
     this.command = [];
     this.result = [];
     this.transfer = undefined;
+    this.format = undefined;
     this.seekEnded.length = 0;
+    this.wait(0);
     this.motorOn = false;
     for (const drive of this.drives) drive.cylinder = 0;
   }
@@ -142,12 +226,17 @@ export class Fdc {
       case PHASE.command:
         return MSR_REQUEST_FOR_MASTER | (this.command.length > 0 ? MSR_BUSY : 0);
       case PHASE.executionRead:
-        return MSR_REQUEST_FOR_MASTER | MSR_DATA_TO_CPU | MSR_EXECUTION | MSR_BUSY;
+        return this.request() | MSR_DATA_TO_CPU | MSR_EXECUTION | MSR_BUSY;
       case PHASE.executionWrite:
-        return MSR_REQUEST_FOR_MASTER | MSR_EXECUTION | MSR_BUSY;
+        return this.request() | MSR_EXECUTION | MSR_BUSY;
       default:
         return MSR_REQUEST_FOR_MASTER | MSR_DATA_TO_CPU | MSR_BUSY;
     }
+  }
+
+  /** Request for master: a data byte can be exchanged now. */
+  private request(): number {
+    return this.waitUs > 0 || (!this.transfer && !this.format) ? 0 : MSR_REQUEST_FOR_MASTER;
   }
 
   readData(): number {
@@ -160,7 +249,8 @@ export class Fdc {
 
   writeData(value: number): void {
     if (this.phase === PHASE.executionWrite) {
-      this.writeNextByte(value);
+      if (this.format) this.formatNextByte(this.format, value);
+      else this.writeNextByte(value);
       return;
     }
     if (this.phase !== PHASE.command) return;
@@ -205,8 +295,7 @@ export class Fdc {
         this.startTransfer(command, drive);
         return;
       case COMMAND.FormatTrack:
-        // Formatting is not supported: report the disk as write protected.
-        this.finish(this.statusResult(command[1], ST0_ABNORMAL, ST1_NOT_WRITABLE, 0, [0, 0, 0, 0]));
+        this.startFormat(command, drive);
         return;
       default:
         this.finish([ST0_INVALID]);
@@ -214,9 +303,11 @@ export class Fdc {
   }
 
   private finish(result: number[]): void {
+    this.wait(0);
     this.result = result;
     this.phase = PHASE.result;
     this.transfer = undefined;
+    this.format = undefined;
   }
 
   private isReady(drive: Drive): boolean {
@@ -227,6 +318,7 @@ export class Fdc {
     return (
       (unitHead & 0x07) |
       (this.isReady(drive) ? ST3_READY : 0) |
+      (drive.disk?.writeProtected ? ST3_WRITE_PROTECTED : 0) |
       (drive.cylinder === 0 ? ST3_TRACK_0 : 0) |
       ((drive.disk?.sides ?? 1) > 1 ? ST3_TWO_SIDED : 0)
     );
@@ -254,9 +346,14 @@ export class Fdc {
       this.finish(this.statusResult(unitHead, st0, ST1_MISSING_ADDRESS_MARK, 0, [0, 0, 0, 0]));
       return;
     }
-    const sector = sectors[drive.rotation % sectors.length];
-    drive.rotation = (drive.rotation + 1) % sectors.length;
-    this.finish(this.statusResult(unitHead, 0, 0, 0, [sector.c, sector.h, sector.r, sector.n]));
+    // The result comes once the next ID field has passed under the head.
+    const slot = REVOLUTION_US / sectors.length;
+    const index = Math.ceil(drive.angle / slot) % sectors.length;
+    const sector = sectors[index];
+    this.phase = PHASE.executionRead;
+    this.wait(this.untilAngle(drive, index * slot) + ID_FIELD_US, () => {
+      this.finish(this.statusResult(unitHead, 0, 0, 0, [sector.c, sector.h, sector.r, sector.n]));
+    });
   }
 
   private startTransfer(command: number[], drive: Drive): void {
@@ -268,6 +365,10 @@ export class Fdc {
       return;
     }
     const write = code === COMMAND.WriteData || code === COMMAND.WriteDeletedData;
+    if (write && drive.disk?.writeProtected) {
+      this.finish(this.statusResult(unitHead, ST0_ABNORMAL, ST1_NOT_WRITABLE, 0, id));
+      return;
+    }
     this.transfer = {
       drive,
       side: (unitHead >> 2) & 1,
@@ -287,18 +388,31 @@ export class Fdc {
     this.loadSector(this.transfer, true);
   }
 
-  /** Finds the sector named by the transfer's ID and prepares its data. */
+  /**
+   * Finds the sector named by the transfer's ID (C, H, R and N must all
+   * match) and prepares its data, available when it comes under the head.
+   */
   private loadSector(transfer: Transfer, first: boolean): void {
-    const track = transfer.drive.track(transfer.side);
-    const sectors = track?.sectors ?? [];
-    const sector = transfer.wholeTrack
-      ? sectors[first ? 0 : (transfer.sector ? sectors.indexOf(transfer.sector) : -1) + 1]
-      : sectors.find((s) => s.r === transfer.id[2] && s.c === transfer.id[0]);
+    const drive = transfer.drive;
+    const sectors = drive.track(transfer.side)?.sectors ?? [];
+    const [c, h, r, n] = transfer.id;
+    const index = transfer.wholeTrack
+      ? first
+        ? 0
+        : (transfer.sector ? sectors.indexOf(transfer.sector) : -1) + 1
+      : sectors.findIndex((s) => s.c === c && s.h === h && s.r === r && s.n === n);
+    const sector = index >= 0 ? sectors[index] : undefined;
 
     if (!sector) {
-      // The sector never came under the head: no data.
+      // Searched for a whole turn: the controller gives up at the second index pulse.
       const st1 = sectors.length === 0 ? ST1_MISSING_ADDRESS_MARK : ST1_NO_DATA;
-      this.end(transfer, ST0_ABNORMAL, transfer.st1 | st1, transfer.st2);
+      const other = transfer.wholeTrack ? undefined : sectors.find((s) => s.r === r && s.c !== c);
+      const st2 = other ? ST2_WRONG_CYLINDER | (other.c === BAD_CYLINDER ? ST2_BAD_CYLINDER : 0) : 0;
+      transfer.sector = undefined;
+      transfer.buffer = new Uint8Array(0);
+      this.wait(this.untilAngle(drive, 0) + REVOLUTION_US, () => {
+        this.end(transfer, ST0_ABNORMAL, transfer.st1 | st1, transfer.st2 | st2);
+      });
       return;
     }
 
@@ -316,13 +430,23 @@ export class Fdc {
     transfer.st2 |= (sector.st2 & ~ST2_CONTROL_MARK) | (markMismatch ? ST2_CONTROL_MARK : 0);
     const size = transfer.wholeTrack ? sectorSize(transfer.id[3]) : sector.data.length;
     transfer.buffer =
-      this.phase === PHASE.executionRead ? sector.data.subarray(0, size) : new Uint8Array(size);
+      this.phase === PHASE.executionRead ? this.sectorData(sector).subarray(0, size) : new Uint8Array(size);
     transfer.position = 0;
+    const slot = REVOLUTION_US / sectors.length;
+    this.wait(this.untilAngle(drive, index * slot) + DATA_OFFSET_US);
+  }
+
+  /** The data read from a sector: weak sectors return one of their versions in turn. */
+  private sectorData(sector: Sector): Uint8Array {
+    const copies = sector.copies;
+    if (!copies) return sector.data;
+    return copies[this.weakReads++ % copies.length];
   }
 
   private readNextByte(): number {
     const transfer = this.transfer;
-    if (!transfer) return 0xff;
+    if (!transfer || this.waitUs > 0) return 0xff;
+    this.waitUs += BYTE_US;
     const value = transfer.buffer[transfer.position++] ?? 0xff;
     if (transfer.position >= transfer.buffer.length) this.sectorDone(transfer);
     return value;
@@ -330,14 +454,47 @@ export class Fdc {
 
   private writeNextByte(value: number): void {
     const transfer = this.transfer;
-    if (!transfer) return;
+    if (!transfer || this.waitUs > 0) return;
+    this.waitUs += BYTE_US;
     transfer.buffer[transfer.position++] = value;
     if (transfer.position < transfer.buffer.length) return;
     if (transfer.sector) {
       transfer.sector.data = transfer.buffer;
+      transfer.sector.copies = undefined;
       transfer.sector.st2 = transfer.deleted ? ST2_CONTROL_MARK : 0;
+      this.onWrite?.(this.drives.indexOf(transfer.drive));
     }
     this.sectorDone(transfer);
+  }
+
+  /** Format Track: N, sectors per track, gap length (ignored) and filler byte. */
+  private startFormat(command: number[], drive: Drive): void {
+    const unitHead = command[1];
+    if (!this.isReady(drive)) {
+      this.finish(this.statusResult(unitHead, ST0_ABNORMAL | ST0_NOT_READY, 0, 0, [0, 0, 0, command[2]]));
+      return;
+    }
+    if (drive.disk?.writeProtected) {
+      this.finish(this.statusResult(unitHead, ST0_ABNORMAL, ST1_NOT_WRITABLE, 0, [0, 0, 0, command[2]]));
+      return;
+    }
+    this.format = { drive, unitHead, sectorCount: command[3], filler: command[5], ids: [] };
+    this.phase = PHASE.executionWrite;
+    if (command[3] === 0) this.endFormat(this.format);
+  }
+
+  private formatNextByte(format: Format, value: number): void {
+    format.ids.push(value);
+    if (format.ids.length >= format.sectorCount * FORMAT_ID_BYTES) this.endFormat(format);
+  }
+
+  private endFormat(format: Format): void {
+    const ids: number[][] = [];
+    for (let i = 0; i < format.ids.length; i += FORMAT_ID_BYTES)
+      ids.push(format.ids.slice(i, i + FORMAT_ID_BYTES));
+    format.drive.setTrack((format.unitHead >> 2) & 1, formattedTrack(ids, format.filler));
+    this.onWrite?.(this.drives.indexOf(format.drive));
+    this.finish(this.statusResult(format.unitHead, 0, 0, 0, ids.at(-1) ?? [0, 0, 0, 0]));
   }
 
   private sectorDone(transfer: Transfer): void {

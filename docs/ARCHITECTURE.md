@@ -5,7 +5,9 @@ Node.js, which is how the tests boot the real firmware) and a thin **browser she
 
 ```
 src/
-├── z80/z80.ts            Z80 CPU
+├── z80/
+│   ├── z80.ts            Z80 CPU
+│   └── disasm.ts         Z80 disassembler
 ├── cpc/
 │   ├── cpc.ts            The machine: wires the chips together, I/O decoding, main loop
 │   ├── memory.ts         128K RAM banking, lower/upper ROM paging
@@ -15,17 +17,30 @@ src/
 │   ├── ppi.ts            8255 PPI: glue between the CPU, the PSG and the keyboard
 │   ├── psg.ts            AY-3-8912 sound generator and keyboard port
 │   ├── keyboard.ts       Keyboard matrix and character → key mapping
-│   └── palette.ts        The 32 Gate Array colour codes
+│   ├── palette.ts        The 32 Gate Array colour codes
+│   ├── wait-states.ts    Gate Array wait states: CPC length of each instruction
+│   ├── snapshot.ts       .SNA snapshots (read v1–3, write v3)
+│   └── debugger.ts       Registers, disassembly, memory, step over for the debugger
 ├── disk/
-│   ├── dsk.ts            .DSK parser, AMSDOS directory, start command
+│   ├── dsk.ts            .DSK parser (weak sectors), AMSDOS directory, start command
+│   ├── dsk-writer.ts     Extended .DSK writer, blank formatted discs
+│   ├── amsdos.ts         AMSDOS file system: write, read, delete files, BASIC sources
 │   └── fdc.ts            µPD765 floppy disc controller
+├── tape/
+│   ├── tzx.ts            .CDT / .TZX parser → pulse durations
+│   └── tape.ts           Tape deck: plays the pulses while the motor runs
 ├── input.ts              Browser keyboard events → CPC matrix (DOM-free, unit tested)
-├── audio.ts              Web Audio output (AudioWorklet)   ┐ browser only,
-└── main.ts               UI: canvas, controls, disc drop    ┘ not unit tested
+├── joystick.ts           Joystick keys and gamepad → CPC joystick
+├── audio.ts              Web Audio output (AudioWorklet)   ┐
+├── ui/                   Renderer (WebGL filters), panels: ├ browser only,
+│                         drives, tape, states, debugger,   │ not unit tested
+│                         BASIC editor, icons, storage      │
+└── main.ts               Views, controls, frame loop       ┘
 scripts/
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── fetch-assets.mjs      Downloads ROMs / ZEXDOC from pinned commits, checks SHA-256
 ├── boot.ts               Headless run with optional disc, saves a screenshot
+├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
 ```
 
@@ -46,9 +61,13 @@ Chips never reference `Cpc`: they receive what they need through small interface
 ## Timing model
 
 - The CPU executes one instruction at a time (`Z80.step()` returns its T-states).
-- The CPC's Gate Array stretches memory accesses so that the CPU runs in lockstep with the
-  1 MHz video clock. Ink6128 approximates this by **rounding each instruction up to a
-  multiple of 4 T-states** (1 µs). Most software does not notice; cycle-exact demos will.
+- The Gate Array only gives the CPU the bus one T-state in four: every memory or I/O
+  access is stretched until the Z80 samples /WAIT on that T-state. `Cpc` records the
+  accesses of each instruction (the refresh register tells how many were opcode fetches)
+  and `BusTimer` (`wait-states.ts`) works out its real length: `PUSH` 4 µs,
+  `OUT (C),r` 4, `EX (SP),HL` 6… An I/O write first brings the screen up to the moment it
+  happens within the instruction, so palette and CRTC changes land on the right character.
+  `Cpc.exactTiming = false` falls back to rounding each instruction up to 1 µs.
 - For every microsecond, `Video.renderChar()` draws one CRTC character (two bytes, 16
   mode-2 pixels) and `Crtc.clock()` advances; the PSG advances by the same amount.
 - The CRTC's sync pulses drive the Gate Array (mode changes, the interrupt every 52 lines,
@@ -71,11 +90,23 @@ The CPC decodes ports partially; a device is selected when "its" address line is
 
 ## Disc controller
 
-The µPD765 is emulated without mechanics: seeks are instant and bytes are available as
-fast as the CPU polls for them. As on the CPC, Terminal Count is not connected, so every
+The disks turn (300 rpm) while the motor is on, with the sectors of a track evenly spread
+around it. A sector is read or written when it passes under the head, then one byte every
+32 µs; Read ID returns the next ID field; a missing sector is given up at the second index
+pulse. Sectors are matched on C, H, R and N. Seeks are instant and overrun is not
+emulated. Weak sectors (several copies stored in an extended image) return a different
+copy at each read. As on the CPC, Terminal Count is not connected, so every
 multi-sector read ends with "end of cylinder", which AMSDOS treats as success.
 Extended `.DSK` images keep per-sector FDC status (CRC errors, deleted data marks,
 non-standard sizes), which is what many copy protections check.
+
+## Debugger
+
+`Cpc.breakpoints` is checked before each instruction only when it is not empty, so it
+costs nothing otherwise; `run()` stops there and sets `breakpointHit`, and passes over that
+breakpoint when it resumes. `Cpc.stepInstruction()` runs one instruction with every chip
+clocked. Step over sets a temporary breakpoint after a `CALL`, `RST`, `DJNZ` or block
+instruction.
 
 ## Sound
 
@@ -87,12 +118,12 @@ high-pass filter removes the DC offset of the chip's unipolar output.
 
 ## Testing strategy
 
-| Level          | Files                           | What it guarantees                                  |
-| -------------- | ------------------------------- | --------------------------------------------------- |
-| Unit           | `tests/<component>.test.ts`     | each chip against its datasheet behaviour           |
-| Machine        | `tests/cpc-bus.test.ts`         | I/O decoding, interrupt rate, timing, reset         |
-| Firmware (E2E) | `tests/firmware.test.ts`        | real ROMs: boot, BASIC, 128K, AMSDOS `CAT/SAVE/RUN` |
-| CPU exerciser  | `npm run zexdoc` (weekly in CI) | every Z80 instruction and flag against real silicon |
+| Level          | Files                           | What it guarantees                                             |
+| -------------- | ------------------------------- | -------------------------------------------------------------- |
+| Unit           | `tests/<component>.test.ts`     | each chip against its datasheet behaviour                      |
+| Machine        | `tests/cpc-bus.test.ts`         | I/O decoding, interrupt rate, timing, reset                    |
+| Firmware (E2E) | `tests/firmware.test.ts`        | real ROMs: boot, BASIC, 128K, AMSDOS, drive B, tape, snapshots |
+| CPU exerciser  | `npm run zexdoc` (weekly in CI) | every Z80 instruction and flag against real silicon            |
 
 Disc tests build their images in memory (`tests/helpers/dsk-builder.ts`): no commercial
 software is needed or stored.
