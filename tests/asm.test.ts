@@ -23,7 +23,7 @@ describe('Z80 assembler', () => {
       const code = bytes(` ${source}`);
       const decoded = disassemble((a) => code[a - 0x4000] ?? 0, 0x4000);
       expect(decoded.length, source).toBe(code.length);
-      expect(decoded.text, source).toBe(source.replace('(IX+&05)', '(IX+&05)'));
+      expect(decoded.text, source).toBe(source);
     }
   });
 
