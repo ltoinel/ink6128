@@ -35,6 +35,16 @@ export default tseslint.config(
       '@typescript-eslint/no-empty-function': 'off',
     },
   },
+  {
+    // The game's build scripts: asset generators draw pixel by pixel.
+    files: ['game/**'],
+    rules: {
+      'no-console': 'off',
+      complexity: 'off',
+      'max-lines-per-function': 'off',
+      '@typescript-eslint/no-misused-spread': 'off',
+    },
+  },
   { files: ['**/*.js', '**/*.mjs'], ...tseslint.configs.disableTypeChecked },
   {
     files: ['scripts/**/*.mjs'],
