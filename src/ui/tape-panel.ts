@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { parseTzx } from '../tape/tzx';
 import { setButton } from './icons';
@@ -89,13 +90,19 @@ export class TapePanel {
   private showPlay(): void {
     const playing = this.cpc.tape.playing;
     this.playButton.setAttribute('aria-pressed', String(playing));
-    setButton(this.playButton, playing ? 'stop' : 'play', playing ? 'Stop' : 'Play');
+    setButton(this.playButton, playing ? 'stop' : 'play', t(playing ? 'tape.stop' : 'tape.play'));
+  }
+
+  /** Shows the deck again, in the current language. */
+  refresh(): void {
+    this.showPlay();
+    this.show();
   }
 
   private show(): void {
     const loaded = this.cpc.tape.loaded;
     this.root.classList.toggle('loaded', loaded);
-    this.nameText.textContent = this.name || 'No tape';
+    this.nameText.textContent = this.name || t('tape.empty');
     this.nameText.title = this.name;
     for (const action of ['play', 'rewind', 'run', 'eject']) {
       child(this.root, `[data-action=${action}]`).hidden = !loaded;

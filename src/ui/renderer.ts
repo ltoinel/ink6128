@@ -7,8 +7,6 @@
 export const FILTERS = ['crt', 'sharp', 'smooth'] as const;
 export type Filter = (typeof FILTERS)[number];
 
-export const FILTER_LABELS: Record<Filter, string> = { crt: 'CRT', sharp: 'Sharp', smooth: 'Smooth' };
-
 export interface Renderer {
   /** Draws a frame (ABGR pixels, as produced by the video chip). */
   draw(): void;

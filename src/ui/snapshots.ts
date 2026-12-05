@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { loadSnapshot, saveSnapshot } from '../cpc/snapshot';
 import { download, storage } from './storage';
@@ -26,13 +27,13 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
   const save = async (): Promise<void> => {
     await storage.put(QUICK_SLOT, { name: 'quick.sna', bytes: saveSnapshot(cpc) });
     loadButton.removeAttribute('disabled');
-    notify('State saved');
+    notify(t('flash.stateSaved'));
   };
   const restore = async (): Promise<void> => {
     const stored = await storage.get(QUICK_SLOT);
     if (!stored) return;
     loadSnapshot(cpc, stored.bytes);
-    notify('State restored');
+    notify(t('flash.stateRestored'));
   };
   const report = (error: unknown): void => {
     notify(error instanceof Error ? error.message : String(error));
@@ -65,7 +66,7 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
     open: async (file) => {
       try {
         loadSnapshot(cpc, new Uint8Array(await file.arrayBuffer()));
-        notify(`${file.name} loaded`);
+        notify(t('flash.loaded', { name: file.name }));
       } catch (error) {
         report(error);
       }

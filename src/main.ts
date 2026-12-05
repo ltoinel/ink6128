@@ -4,9 +4,11 @@ import { Cpc, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons, setButton } from './ui/icons';
-import { createRenderer, FILTER_LABELS, FILTERS, type Filter, type Renderer } from './ui/renderer';
+import { createRenderer, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindGames } from './ui/games';
+import { t } from './i18n/i18n';
+import { bindLanguage, onLanguageChange } from './ui/translate-page';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
@@ -59,6 +61,8 @@ class Emulator {
   private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
   paused = false;
+  /** The browser refused to start audio. */
+  private soundFailed = false;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   readonly drives: DrivePanel[];
   readonly snapshots: SnapshotControls;
@@ -133,7 +137,8 @@ class Emulator {
       })
       .catch((error: unknown) => {
         console.warn('Audio unavailable', error);
-        setButton(soundButton, 'sound-off', 'No sound');
+        this.soundFailed = true;
+        this.showSound();
       });
   }
 
@@ -153,14 +158,14 @@ class Emulator {
 
   private showFilter(): void {
     crtOverlay.hidden = this.renderer.filtered || this.renderer.filter !== 'crt';
-    setButton(filterButton, 'crt', FILTER_LABELS[this.renderer.filter]);
+    setButton(filterButton, 'crt', t(`filter.${this.renderer.filter}`));
   }
 
   /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */
   toggleJoystick(): boolean {
     this.input.joystickMode = !this.input.joystickMode;
     this.input.releaseAll();
-    this.flash(this.input.joystickMode ? 'Joystick: arrows + X / Z' : 'Arrows are the cursor keys');
+    this.flash(t(this.input.joystickMode ? 'flash.joystickOn' : 'flash.joystickOff'));
     return this.input.joystickMode;
   }
 
@@ -182,7 +187,8 @@ class Emulator {
   private showSound(): void {
     const on = this.audio.running && !this.audio.muted;
     soundButton.setAttribute('aria-pressed', String(on));
-    setButton(soundButton, on ? 'sound-on' : 'sound-off', on ? 'Sound on' : 'Sound off');
+    const label = this.soundFailed ? 'toolbar.noSound' : on ? 'toolbar.soundOn' : 'toolbar.soundOff';
+    setButton(soundButton, on ? 'sound-on' : 'sound-off', t(label));
   }
 
   togglePause(): void {
@@ -192,8 +198,27 @@ class Emulator {
   setPaused(paused: boolean): void {
     if (paused === this.paused) return;
     this.paused = paused;
-    setButton(pauseButton, this.paused ? 'play' : 'pause', this.paused ? 'Resume' : 'Pause');
+    this.showPause();
     this.showStatus();
+    this.debugger.update();
+  }
+
+  private showPause(): void {
+    setButton(
+      pauseButton,
+      this.paused ? 'play' : 'pause',
+      t(this.paused ? 'toolbar.resume' : 'toolbar.pause'),
+    );
+  }
+
+  /** Writes again every text set by the code, after a change of language. */
+  showTexts(): void {
+    this.showPause();
+    this.showSound();
+    this.showFilter();
+    this.showStatus();
+    for (const drive of this.drives) drive.refresh();
+    this.tape.refresh();
     this.debugger.update();
   }
 
@@ -241,7 +266,7 @@ class Emulator {
 
   private showStatus(): void {
     led.className = `led ${this.paused ? 'paused' : 'on'}`;
-    statusText.textContent = this.paused ? 'Paused' : 'Running — CPC 6128 · 128K · BASIC 1.1';
+    statusText.textContent = t(this.paused ? 'status.paused' : 'status.running');
   }
 }
 
@@ -276,7 +301,7 @@ function bindControls(emulator: Emulator): void {
     canvas.focus();
   });
   window.addEventListener('gamepadconnected', (event) => {
-    emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
+    emulator.flash(t('flash.gamepad', { name: event.gamepad.id.slice(0, 40) }));
   });
   const tabs = bindTabs(emulator);
   filterButton.addEventListener('click', () => {
@@ -428,6 +453,9 @@ function registerServiceWorker(): void {
 
 async function main(): Promise<void> {
   renderIcons(document);
+  bindLanguage(element('language') as HTMLSelectElement);
+  statusText.textContent = t('status.booting');
+  overlayText.textContent = t('screen.loading');
   bindViews();
   registerServiceWorker();
   let system: Uint8Array;
@@ -436,18 +464,22 @@ async function main(): Promise<void> {
     [system, amsdos] = await Promise.all([loadRom(SYSTEM_ROM_URL), loadRom(AMSDOS_ROM_URL)]);
   } catch (error) {
     console.error(error);
-    overlayText.textContent = 'ROM not found — run "npm run roms" to download the CPC 6128 firmware.';
+    overlayText.textContent = t('screen.noRom');
     return;
   }
   const emulator = new Emulator(new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }));
   bindControls(emulator);
+  emulator.showTexts();
+  onLanguageChange(() => {
+    emulator.showTexts();
+  });
   // The discs left in the drives last time win over the local disk/ directory.
   const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));
   if (!restoredA) {
     const startupDisk = await loadStartupDisk();
     if (startupDisk) emulator.drives[0].insert(startupDisk.disk, startupDisk.name);
   }
-  overlayText.textContent = 'Click to focus the CPC';
+  overlayText.textContent = t('screen.focus');
   setTimeout(() => {
     overlay.classList.add('hidden');
   }, 1500);

@@ -1,6 +1,7 @@
 import type { Cpc } from '../cpc/cpc';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
+import { t } from '../i18n/i18n';
 import { debounce, download, storage } from './storage';
 
 const DRIVE_LETTERS = ['A', 'B'] as const;
@@ -130,10 +131,15 @@ export class DrivePanel {
     });
   }
 
+  /** Shows the drive again, in the current language. */
+  refresh(): void {
+    this.show();
+  }
+
   private show(): void {
     const loaded = this.disk !== undefined;
     this.root.classList.toggle('loaded', loaded);
-    this.nameText.textContent = loaded ? this.name : 'No disc';
+    this.nameText.textContent = loaded ? this.name : t('drive.empty');
     this.nameText.title = this.name;
     this.commandText.textContent = this.runCommand ?? '';
     this.commandText.hidden = this.buttons.run.hidden = this.runCommand === undefined;

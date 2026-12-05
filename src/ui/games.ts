@@ -3,6 +3,7 @@
  * picture on the label. A click puts the disc in drive A, restarts the CPC
  * and types the command that starts it.
  */
+import { t } from '../i18n/i18n';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
 /** One entry of games/index.json, written by npm run games. */
@@ -49,7 +50,7 @@ export async function launchGame(game: GameListing, host: GameHost, base = GAMES
   if (!command) throw new Error(`${game.disk} has no program to run`);
   host.insert(disk, game.disk);
   host.boot(command);
-  host.flash(`Loading ${game.title}…`);
+  host.flash(t('games.loading', { title: game.title }));
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -71,7 +72,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
 function floppy(game: GameListing, base: string): HTMLButtonElement {
   const disc = make('button', 'floppy');
   disc.type = 'button';
-  disc.title = `Play ${game.title}`;
+  disc.title = t('games.play', { title: game.title });
   const hub = make('span', 'floppy-hub');
   hub.append(make('span', 'floppy-spindle'));
   disc.append(

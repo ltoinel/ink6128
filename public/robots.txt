@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ink6128.com/sitemap.xml
