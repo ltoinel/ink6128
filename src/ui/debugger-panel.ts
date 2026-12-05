@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
 import { hex16 } from '../z80/disasm';
@@ -141,8 +142,10 @@ export class DebuggerPanel {
     const paused = this.host.paused;
     this.root.classList.toggle('running', !paused);
     const breakButton = this.root.querySelector<HTMLButtonElement>('[data-action="break"]');
-    if (breakButton) breakButton.textContent = paused ? 'Continue' : 'Break';
-    field(this.root, 'state').textContent = paused ? `Stopped at ${hex16(this.cpc.cpu.pc)}` : 'Running';
+    if (breakButton) breakButton.textContent = t(paused ? 'debugger.continue' : 'debugger.break');
+    field(this.root, 'state').textContent = paused
+      ? t('debugger.stopped', { address: hex16(this.cpc.cpu.pc) })
+      : t('debugger.running');
     this.renderRegisters(this.debug.registers());
     this.renderCode();
     this.renderStack();

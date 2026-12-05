@@ -5,39 +5,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Ink6128: an Amstrad CPC 6128 emulator in TypeScript, running in your browser."
+      content="Play and program the Amstrad CPC 6128 in your browser: Locomotive BASIC, .dsk discs, .cdt tapes, save states, joystick, CRT filter and free games. Open source, works offline."
     />
+    <meta name="author" content="Ludovic Toinel" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://ink6128.com/" />
+    <link rel="alternate" hreflang="en" href="https://ink6128.com/?lang=en" />
+    <link rel="alternate" hreflang="fr" href="https://ink6128.com/?lang=fr" />
+    <link rel="alternate" hreflang="es" href="https://ink6128.com/?lang=es" />
+    <link rel="alternate" hreflang="de" href="https://ink6128.com/?lang=de" />
+    <link rel="alternate" hreflang="it" href="https://ink6128.com/?lang=it" />
+    <link rel="alternate" hreflang="pt" href="https://ink6128.com/?lang=pt" />
+    <link rel="alternate" hreflang="x-default" href="https://ink6128.com/" />
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#05071c" />
-    <title>Ink6128 — Amstrad CPC 6128 emulator</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ink6128" />
+    <meta property="og:title" content="Ink6128: Amstrad CPC 6128 emulator in your browser" />
+    <meta
+      property="og:description"
+      content="Locomotive BASIC, discs, tapes, games and a CRT filter: the Amstrad CPC 6128 in a browser tab. Free and open source."
+    />
+    <meta property="og:url" content="https://ink6128.com/" />
+    <meta property="og:image" content="https://ink6128.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ink6128 running Neon Heat on an emulated Amstrad CPC 6128" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:locale:alternate" content="it_IT" />
+    <meta property="og:locale:alternate" content="pt_PT" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ink6128: Amstrad CPC 6128 emulator in your browser" />
+    <meta
+      name="twitter:description"
+      content="Locomotive BASIC, discs, tapes, games and a CRT filter: the Amstrad CPC 6128 in a browser tab."
+    />
+    <meta name="twitter:image" content="https://ink6128.com/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Ink6128",
+        "alternateName": "Ink6128 Amstrad CPC 6128 emulator",
+        "url": "https://ink6128.com/",
+        "description": "An Amstrad CPC 6128 emulator running in the browser: Locomotive BASIC 1.1, .dsk discs, .cdt tapes, save states, joystick and gamepads, CRT filter, debugger and free games.",
+        "applicationCategory": "GameApplication",
+        "applicationSubCategory": "Emulator",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "fr", "es", "de", "it", "pt"],
+        "image": "https://ink6128.com/og-image.png",
+        "screenshot": "https://ink6128.com/og-image.png",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": {
+          "@type": "Organization",
+          "name": "Ink6128",
+          "email": "contact@ink6128.com",
+          "url": "https://ink6128.com/"
+        },
+        "codeRepository": "https://github.com/ltoinel/ink6128"
+      }
+    </script>
+    <title>Ink6128: Amstrad CPC 6128 emulator in your browser</title>
   </head>
   <body>
+    <noscript>
+      <p class="noscript">
+        Ink6128 is an Amstrad CPC 6128 emulator that runs in your browser: please turn on JavaScript to use
+        it.
+      </p>
+    </noscript>
     <header class="topbar">
       <a class="brand" href="#emulator">
         <img src="./logo.svg" alt="" width="36" height="36" />
         <span>Ink<b>6128</b></span>
       </a>
-      <nav class="views" aria-label="Screens">
-        <a href="#emulator" data-view="emulator"><span class="icon" data-icon="monitor"></span>Emulator</a>
-        <a href="#disks" data-view="disks"><span class="icon" data-icon="disks"></span>Disks</a>
-        <a href="#editor" data-view="editor"><span class="icon" data-icon="code"></span>BASIC editor</a>
-        <a href="#help" data-view="help"><span class="icon" data-icon="help"></span>Help</a>
+      <nav class="views" aria-label="Screens" data-i18n-aria-label="nav.screens">
+        <a href="#emulator" data-view="emulator"
+          ><span class="icon" data-icon="monitor"></span><span data-i18n="nav.emulator">Emulator</span></a
+        >
+        <a href="#disks" data-view="disks"
+          ><span class="icon" data-icon="disks"></span><span data-i18n="nav.disks">Disks</span></a
+        >
+        <a href="#editor" data-view="editor"
+          ><span class="icon" data-icon="code"></span><span data-i18n="nav.editor">BASIC editor</span></a
+        >
+        <a href="#help" data-view="help"
+          ><span class="icon" data-icon="help"></span><span data-i18n="nav.help">Help</span></a
+        >
       </nav>
       <span class="spacer"></span>
-      <nav class="actions" aria-label="Machine">
-        <button id="btn-pause" type="button" title="Pause / resume (F12)">
+      <label class="language">
+        <span class="icon" data-icon="globe"></span>
+        <select id="language" aria-label="Language" data-i18n-aria-label="page.language"></select>
+      </label>
+      <nav class="actions" aria-label="Machine" data-i18n-aria-label="nav.machine">
+        <button
+          id="btn-pause"
+          type="button"
+          title="Pause / resume (F12)"
+          data-i18n-title="toolbar.pause.title"
+        >
           <span class="icon" data-icon="pause"></span><span class="label">Pause</span>
         </button>
-        <button id="btn-reset" type="button" title="Reset the machine">
-          <span class="icon" data-icon="reset"></span><span class="label">Reset</span>
+        <button id="btn-reset" type="button" title="Reset the machine" data-i18n-title="toolbar.reset.title">
+          <span class="icon" data-icon="reset"></span
+          ><span class="label" data-i18n="toolbar.reset">Reset</span>
         </button>
         <button
           id="btn-sound"
           type="button"
           aria-pressed="false"
           title="Sound (starts on first click or key press)"
+          data-i18n-title="toolbar.sound.title"
         >
           <span class="icon" data-icon="sound-off"></span><span class="label">Sound off</span>
         </button>
@@ -46,22 +133,40 @@
           type="button"
           aria-pressed="false"
           title="Joystick mode: arrows move, X is fire 1, Z is fire 2. Gamepads always work."
+          data-i18n-title="toolbar.joystick.title"
         >
-          <span class="icon" data-icon="joystick"></span><span class="label">Joystick</span>
+          <span class="icon" data-icon="joystick"></span
+          ><span class="label" data-i18n="toolbar.joystick">Joystick</span>
         </button>
-        <button id="btn-filter" type="button" title="Display filter: CRT, sharp pixels or smoothed edges">
+        <button
+          id="btn-filter"
+          type="button"
+          title="Display filter: CRT, sharp pixels or smoothed edges"
+          data-i18n-title="toolbar.filter.title"
+        >
           <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
         </button>
-        <button id="btn-fullscreen" type="button" title="Fullscreen">
-          <span class="icon" data-icon="fullscreen"></span><span class="label">Fullscreen</span>
+        <button id="btn-fullscreen" type="button" title="Fullscreen" data-i18n-title="toolbar.fullscreen">
+          <span class="icon" data-icon="fullscreen"></span
+          ><span class="label" data-i18n="toolbar.fullscreen">Fullscreen</span>
         </button>
       </nav>
     </header>
 
     <main>
       <div class="view" id="view-emulator">
+        <h1 class="visually-hidden" data-i18n="page.heading">
+          Ink6128, an Amstrad CPC 6128 emulator in your browser
+        </h1>
         <section class="monitor" id="monitor">
-          <canvas id="screen" width="768" height="272" tabindex="0" aria-label="CPC screen"></canvas>
+          <canvas
+            id="screen"
+            width="768"
+            height="272"
+            tabindex="0"
+            aria-label="CPC screen"
+            data-i18n-aria-label="screen.label"
+          ></canvas>
           <div class="crt" id="crt" aria-hidden="true" hidden></div>
           <div class="overlay" id="overlay">
             <p id="overlay-text">Loading ROMs…</p>
@@ -75,71 +180,193 @@
           <span id="status-speed">—</span>
         </footer>
 
-        <div class="tabs" id="panel-tabs" role="tablist" aria-label="Drives, tape, states and debugger">
-          <button role="tab" type="button" data-tab="drive-a" title="Drive A">
-            <span class="tab-icon" data-icon="disc"></span>Drive A<span class="tab-led"></span>
+        <div
+          class="tabs"
+          id="panel-tabs"
+          role="tablist"
+          aria-label="Drives, tape, states and debugger"
+          data-i18n-aria-label="tabs.label"
+        >
+          <button role="tab" type="button" data-tab="drive-a" title="Drive A" data-i18n-title="drive.a">
+            <span class="tab-icon" data-icon="disc"></span><span data-i18n="drive.a">Drive A</span
+            ><span class="tab-led"></span>
           </button>
-          <button role="tab" type="button" data-tab="drive-b" title="Drive B">
-            <span class="tab-icon" data-icon="disc"></span>Drive B<span class="tab-led"></span>
+          <button role="tab" type="button" data-tab="drive-b" title="Drive B" data-i18n-title="drive.b">
+            <span class="tab-icon" data-icon="disc"></span><span data-i18n="drive.b">Drive B</span
+            ><span class="tab-led"></span>
           </button>
-          <button role="tab" type="button" data-tab="tape" title="Cassette deck">
-            <span class="tab-icon" data-icon="tape"></span>Tape<span class="tab-led"></span>
+          <button role="tab" type="button" data-tab="tape" title="Cassette deck" data-i18n-title="tape.deck">
+            <span class="tab-icon" data-icon="tape"></span><span data-i18n="tape.tab">Tape</span
+            ><span class="tab-led"></span>
           </button>
-          <button role="tab" type="button" data-tab="states" title="Save states">
-            <span class="tab-icon" data-icon="state"></span>State
+          <button
+            role="tab"
+            type="button"
+            data-tab="states"
+            title="Save states"
+            data-i18n-title="states.title"
+          >
+            <span class="tab-icon" data-icon="state"></span><span data-i18n="states.tab">State</span>
           </button>
-          <button role="tab" type="button" data-tab="debugger" title="Debugger">
-            <span class="tab-icon" data-icon="bug"></span>Debugger
+          <button
+            role="tab"
+            type="button"
+            data-tab="debugger"
+            title="Debugger"
+            data-i18n-title="debugger.tab"
+          >
+            <span class="tab-icon" data-icon="bug"></span><span data-i18n="debugger.tab">Debugger</span>
           </button>
         </div>
         <section class="drives" aria-live="polite">
           <div class="drive" data-drive="0" data-panel="drive-a" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
-            <span class="drive-label">Drive A</span>
+            <span class="drive-label" data-i18n="drive.a">Drive A</span>
             <span class="drive-name">No disc</span>
-            <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+            <span
+              class="drive-modified"
+              hidden
+              title="The CPC wrote to this disc; it is kept in your browser"
+              data-i18n-title="drive.modified.title"
+              data-i18n="drive.modified"
               >modified</span
             >
             <span class="spacer"></span>
             <code class="drive-command" hidden></code>
-            <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+            <button
+              data-action="run"
+              type="button"
+              hidden
+              title="Type the command that starts this disc"
+              data-i18n-title="drive.run.title"
+              data-i18n="common.run"
+            >
               Run
             </button>
-            <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
-            <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
-            <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+            <button
+              data-action="insert"
+              type="button"
+              title="Insert a .dsk file"
+              data-i18n-title="drive.insert.title"
+              data-i18n="common.insert"
+            >
+              Insert…
+            </button>
+            <button
+              data-action="new"
+              type="button"
+              title="Insert a blank formatted disc"
+              data-i18n-title="drive.new.title"
+              data-i18n="drive.new"
+            >
+              New
+            </button>
+            <button
+              data-action="download"
+              type="button"
+              hidden
+              title="Download this disc as a .dsk file"
+              data-i18n-title="drive.download.title"
+              data-i18n="drive.download"
+            >
               Save
             </button>
-            <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+            <button
+              data-action="eject"
+              type="button"
+              hidden
+              title="Eject the disc"
+              data-i18n-title="drive.eject.title"
+              data-i18n="common.eject"
+            >
+              Eject
+            </button>
             <input type="file" accept=".dsk" hidden />
           </div>
           <div class="drive" data-drive="1" data-panel="drive-b" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
-            <span class="drive-label">Drive B</span>
+            <span class="drive-label" data-i18n="drive.b">Drive B</span>
             <span class="drive-name">No disc</span>
-            <span class="drive-modified" hidden title="The CPC wrote to this disc; it is kept in your browser"
+            <span
+              class="drive-modified"
+              hidden
+              title="The CPC wrote to this disc; it is kept in your browser"
+              data-i18n-title="drive.modified.title"
+              data-i18n="drive.modified"
               >modified</span
             >
             <span class="spacer"></span>
             <code class="drive-command" hidden></code>
-            <button data-action="run" type="button" hidden title="Type the command that starts this disc">
+            <button
+              data-action="run"
+              type="button"
+              hidden
+              title="Type the command that starts this disc"
+              data-i18n-title="drive.run.title"
+              data-i18n="common.run"
+            >
               Run
             </button>
-            <button data-action="insert" type="button" title="Insert a .dsk file">Insert…</button>
-            <button data-action="new" type="button" title="Insert a blank formatted disc">New</button>
-            <button data-action="download" type="button" hidden title="Download this disc as a .dsk file">
+            <button
+              data-action="insert"
+              type="button"
+              title="Insert a .dsk file"
+              data-i18n-title="drive.insert.title"
+              data-i18n="common.insert"
+            >
+              Insert…
+            </button>
+            <button
+              data-action="new"
+              type="button"
+              title="Insert a blank formatted disc"
+              data-i18n-title="drive.new.title"
+              data-i18n="drive.new"
+            >
+              New
+            </button>
+            <button
+              data-action="download"
+              type="button"
+              hidden
+              title="Download this disc as a .dsk file"
+              data-i18n-title="drive.download.title"
+              data-i18n="drive.download"
+            >
               Save
             </button>
-            <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
+            <button
+              data-action="eject"
+              type="button"
+              hidden
+              title="Eject the disc"
+              data-i18n-title="drive.eject.title"
+              data-i18n="common.eject"
+            >
+              Eject
+            </button>
             <input type="file" accept=".dsk" hidden />
           </div>
           <div class="drive" id="tape" data-panel="tape" role="tabpanel">
             <span class="drive-icon" data-icon="tape"></span>
-            <span class="drive-label">Tape</span>
+            <span class="drive-label" data-i18n="tape.tab">Tape</span>
             <span class="drive-name">No tape</span>
-            <progress max="1" value="0" hidden aria-label="Tape position"></progress>
+            <progress
+              max="1"
+              value="0"
+              hidden
+              aria-label="Tape position"
+              data-i18n-aria-label="tape.position"
+            ></progress>
             <span class="spacer"></span>
-            <button data-action="run" type="button" hidden title='Rewind, press PLAY and type |TAPE, RUN"'>
+            <button
+              data-action="run"
+              type="button"
+              hidden
+              title='Rewind, press PLAY and type |TAPE, RUN"'
+              data-i18n-title="tape.run.title"
+              data-i18n="common.run"
+            >
               Run
             </button>
             <button
@@ -148,46 +375,108 @@
               hidden
               aria-pressed="false"
               title="The PLAY key of the deck"
+              data-i18n-title="tape.play.title"
             >
               <span class="icon" data-icon="play"></span><span class="label">Play</span>
             </button>
-            <button data-action="rewind" type="button" hidden title="Rewind">
+            <button data-action="rewind" type="button" hidden title="Rewind" data-i18n-title="tape.rewind">
               <span class="icon" data-icon="rewind"></span>
             </button>
-            <button data-action="insert" type="button" title="Insert a .cdt tape">Insert…</button>
-            <button data-action="eject" type="button" hidden title="Eject the tape">Eject</button>
+            <button
+              data-action="insert"
+              type="button"
+              title="Insert a .cdt tape"
+              data-i18n-title="tape.insert.title"
+              data-i18n="common.insert"
+            >
+              Insert…
+            </button>
+            <button
+              data-action="eject"
+              type="button"
+              hidden
+              title="Eject the tape"
+              data-i18n-title="tape.eject.title"
+              data-i18n="common.eject"
+            >
+              Eject
+            </button>
             <input type="file" accept=".cdt,.tzx" hidden />
           </div>
           <div class="drive loaded" id="states" data-panel="states" role="tabpanel">
             <span class="drive-icon" data-icon="state"></span>
-            <span class="drive-label">State</span>
-            <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
+            <span class="drive-label" data-i18n="states.tab">State</span>
+            <span class="drive-name" data-i18n="states.hint"
+              >Freeze the machine and come back later (F2 save · F4 restore)</span
+            >
             <span class="spacer"></span>
             <button
               data-action="save-state"
               type="button"
               title="Save the machine state in your browser (F2)"
+              data-i18n-title="states.save.title"
+              data-i18n="states.save"
             >
               Save state
             </button>
-            <button data-action="load-state" type="button" title="Restore the saved state (F4)">
+            <button
+              data-action="load-state"
+              type="button"
+              title="Restore the saved state (F4)"
+              data-i18n-title="states.load.title"
+              data-i18n="states.load"
+            >
               Load state
             </button>
-            <button data-action="export-state" type="button" title="Download a .sna snapshot">
+            <button
+              data-action="export-state"
+              type="button"
+              title="Download a .sna snapshot"
+              data-i18n-title="states.export.title"
+              data-i18n="states.export"
+            >
               Export .sna
             </button>
           </div>
         </section>
 
-        <section class="debugger" id="debugger" data-panel="debugger" role="tabpanel" aria-label="Debugger">
+        <section
+          class="debugger"
+          id="debugger"
+          data-panel="debugger"
+          role="tabpanel"
+          aria-label="Debugger"
+          data-i18n-aria-label="debugger.tab"
+        >
           <div class="debugger-bar">
             <span class="drive-icon" data-icon="bug"></span>
-            <span class="drive-label">Debugger</span>
+            <span class="drive-label" data-i18n="debugger.tab">Debugger</span>
             <span class="debugger-state" data-field="state">Running</span>
             <span class="spacer"></span>
-            <button data-action="break" type="button" title="Stop or continue (F9)">Break</button>
-            <button data-action="step" type="button" title="Execute one instruction (F7)">Step</button>
-            <button data-action="over" type="button" title="Step over a CALL, RST or loop (F8)">
+            <button
+              data-action="break"
+              type="button"
+              title="Stop or continue (F9)"
+              data-i18n-title="debugger.break.title"
+            >
+              Break
+            </button>
+            <button
+              data-action="step"
+              type="button"
+              title="Execute one instruction (F7)"
+              data-i18n-title="debugger.step.title"
+              data-i18n="debugger.step"
+            >
+              Step
+            </button>
+            <button
+              data-action="over"
+              type="button"
+              title="Step over a CALL, RST or loop (F8)"
+              data-i18n-title="debugger.over.title"
+              data-i18n="debugger.over"
+            >
               Step over
             </button>
           </div>
@@ -195,37 +484,44 @@
             <div class="debugger-code">
               <form data-form="goto">
                 <label
-                  >Code <input name="address" placeholder="PC" autocomplete="off" spellcheck="false"
+                  ><span data-i18n="debugger.code">Code</span>
+                  <input name="address" placeholder="PC" autocomplete="off" spellcheck="false"
                 /></label>
-                <button type="submit">Go</button>
+                <button type="submit" data-i18n="debugger.go">Go</button>
               </form>
-              <ol data-field="code" title="Click a line to set or clear a breakpoint"></ol>
+              <ol
+                data-field="code"
+                title="Click a line to set or clear a breakpoint"
+                data-i18n-title="debugger.code.title"
+              ></ol>
             </div>
             <div class="debugger-side">
               <div class="debugger-registers" data-field="registers"></div>
               <div class="debugger-flags" data-field="flags"></div>
               <div class="debugger-interrupts" data-field="interrupts"></div>
-              <h3>Stack</h3>
+              <h3 data-i18n="debugger.stack">Stack</h3>
               <ol class="debugger-list" data-field="stack"></ol>
-              <h3>Breakpoints</h3>
+              <h3 data-i18n="debugger.breakpoints">Breakpoints</h3>
               <form data-form="breakpoint">
                 <input
                   name="address"
                   placeholder="&amp;BB5A"
                   aria-label="Breakpoint address"
+                  data-i18n-aria-label="debugger.breakpointAddress"
                   autocomplete="off"
                   spellcheck="false"
                 />
-                <button type="submit">Add</button>
+                <button type="submit" data-i18n="debugger.add">Add</button>
               </form>
               <ul class="debugger-list" data-field="breakpoints"></ul>
             </div>
           </div>
           <form class="debugger-memory" data-form="memory">
             <label
-              >Memory <input name="address" value="&amp;0000" autocomplete="off" spellcheck="false"
+              ><span data-i18n="debugger.memory">Memory</span>
+              <input name="address" value="&amp;0000" autocomplete="off" spellcheck="false"
             /></label>
-            <button type="submit">Show</button>
+            <button type="submit" data-i18n="debugger.show">Show</button>
           </form>
           <pre class="debugger-dump" data-field="memory"></pre>
         </section>
@@ -233,17 +529,17 @@
 
       <div class="view" id="view-disks" hidden>
         <section class="disks" id="games">
-          <h1>Disks</h1>
-          <p class="disks-hint">
+          <h1 data-i18n="nav.disks">Disks</h1>
+          <p class="disks-hint" data-i18n="disks.hint">
             The games that come with Ink6128. Click a disc: it goes in drive A, the CPC restarts and the game
             starts by itself.
           </p>
           <div class="game-shelf"></div>
-          <p class="disks-empty" hidden>
+          <p class="disks-empty" hidden data-i18n="disks.empty">
             No disc here yet: <code>npm run games</code> builds the games of <code>games/</code>.
           </p>
           <div class="disks-more">
-            <section>
+            <section data-i18n="disks.more">
               <h2>Find more discs</h2>
               <p>Download a <code>.dsk</code> file, then drop it on the emulator's screen.</p>
               <ul>
@@ -272,7 +568,7 @@
                 Old commercial games are still under copyright: use the discs their authors allow to share.
               </p>
             </section>
-            <section>
+            <section data-i18n="disks.propose">
               <h2>Propose your game</h2>
               <p>
                 You wrote a game for the CPC 6128 and want it on this shelf? Tell us about it: a short
@@ -299,8 +595,8 @@
 
       <div class="view" id="view-editor" hidden>
         <section class="editor" id="basic-editor">
-          <h1>BASIC editor</h1>
-          <p class="editor-hint">
+          <h1 data-i18n="nav.editor">BASIC editor</h1>
+          <p class="editor-hint" data-i18n="editor.hint">
             Write a program, then put it on a disc and run it on the CPC. Lines without numbers are numbered
             10, 20, 30…; the listing is kept in your browser.
           </p>
@@ -311,21 +607,39 @@
             autocapitalize="off"
             rows="24"
             aria-label="BASIC listing"
+            data-i18n-aria-label="editor.listing"
           ></textarea>
           <div class="editor-bar">
-            <label>File name <input name="filename" value="PROGRAM" maxlength="12" /></label>
+            <label
+              ><span data-i18n="editor.filename">File name</span>
+              <input name="filename" value="PROGRAM" maxlength="12"
+            /></label>
             <span class="editor-message" role="alert"></span>
             <span class="spacer"></span>
-            <button data-action="type" type="button" title="Type the listing on the CPC keyboard">
+            <button
+              data-action="type"
+              type="button"
+              title="Type the listing on the CPC keyboard"
+              data-i18n-title="editor.type.title"
+              data-i18n="editor.type"
+            >
               Type it
             </button>
-            <button data-action="download" type="button" title="Download a .dsk containing this program">
+            <button
+              data-action="download"
+              type="button"
+              title="Download a .dsk containing this program"
+              data-i18n-title="editor.download.title"
+              data-i18n="editor.download"
+            >
               Download .dsk
             </button>
             <button
               data-action="insert-run"
               type="button"
               title="Insert the disc in drive A and run the program"
+              data-i18n-title="editor.run.title"
+              data-i18n="editor.run"
             >
               Insert &amp; run
             </button>
@@ -335,8 +649,13 @@
 
       <div class="view" id="view-help" hidden>
         <article class="help-page">
-          <h1>Help</h1>
-          <nav class="help-toc" aria-label="Help topics">
+          <h1 data-i18n="nav.help">Help</h1>
+          <nav
+            class="help-toc"
+            aria-label="Help topics"
+            data-i18n-aria-label="help.topics"
+            data-i18n="help.toc"
+          >
             <a href="#help-start">Getting started</a> · <a href="#help-keyboard">Keyboard</a> ·
             <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Discs</a> ·
             <a href="#help-tape">Cassettes</a> · <a href="#help-editor">BASIC editor</a> ·
@@ -345,7 +664,7 @@
             <a href="#help-trouble">Troubleshooting</a>
           </nav>
 
-          <section id="help-start">
+          <section id="help-start" data-i18n="help.start">
             <h2>Getting started</h2>
             <p>
               Ink6128 is an Amstrad CPC 6128: it boots straight into Locomotive BASIC 1.1. Click the screen so
@@ -362,7 +681,7 @@
             </p>
           </section>
 
-          <section id="help-keyboard">
+          <section id="help-keyboard" data-i18n="help.keyboard">
             <h2>Keyboard</h2>
             <p>
               Type naturally: characters are translated to the CPC layout, so AZERTY, QWERTZ and QWERTY
@@ -396,12 +715,12 @@
                 </tr>
                 <tr>
                   <td><kbd>Esc</kbd></td>
-                  <td>ESC — twice stops a BASIC program</td>
+                  <td>ESC: press it twice to stop a BASIC program</td>
                 </tr>
                 <tr>
                   <td><kbd>Alt</kbd></td>
                   <td>
-                    COPY — <kbd>Shift</kbd>+arrows move the copy cursor, COPY copies the character under it
+                    COPY: <kbd>Shift</kbd>+arrows move the copy cursor, COPY copies the character under it
                   </td>
                 </tr>
                 <tr>
@@ -437,7 +756,7 @@
             </table>
           </section>
 
-          <section id="help-joystick">
+          <section id="help-joystick" data-i18n="help.joystick">
             <h2>Joystick</h2>
             <p>
               Press <b>Joystick</b> in the toolbar to turn the arrows into joystick 0: <kbd>X</kbd> is fire 1,
@@ -450,7 +769,7 @@
             </p>
           </section>
 
-          <section id="help-discs">
+          <section id="help-discs" data-i18n="help.discs">
             <h2>Discs</h2>
             <ul>
               <li>
@@ -477,13 +796,13 @@
             </ul>
           </section>
 
-          <section id="help-tape">
+          <section id="help-tape" data-i18n="help.tape">
             <h2>Cassettes</h2>
             <p>
               Many games were sold on tape. Drop a <code>.cdt</code> (or <code>.tzx</code>) file on the
               screen, or use <b>Insert…</b> in the Tape panel, then press <b>Run</b>: it rewinds, presses PLAY
               and types <code>|TAPE</code> and <code>RUN"</code> for you. Loading takes as long as on the real
-              machine — the reels turn while the CPC runs the motor.
+              machine: the reels turn while the CPC runs the motor.
             </p>
             <p>
               By hand: <b>Play</b> presses the deck's PLAY key, then type <code>|TAPE</code>,
@@ -491,7 +810,7 @@
             </p>
           </section>
 
-          <section id="help-editor">
+          <section id="help-editor" data-i18n="help.editor">
             <h2>BASIC editor</h2>
             <p>
               The <a href="#editor">BASIC editor</a> turns a program written in your browser into a disc.
@@ -505,7 +824,7 @@
             </p>
           </section>
 
-          <section id="help-states">
+          <section id="help-states" data-i18n="help.states">
             <h2>Save states</h2>
             <p>
               <b>Save state</b> (<kbd>F2</kbd>) freezes the whole machine in your browser;
@@ -515,7 +834,7 @@
             </p>
           </section>
 
-          <section id="help-display">
+          <section id="help-display" data-i18n="help.display">
             <h2>Display &amp; sound</h2>
             <p>
               The display button switches between three filters: <b>CRT</b> (curved glass, scanlines and
@@ -526,7 +845,7 @@
             </p>
           </section>
 
-          <section id="help-debugger">
+          <section id="help-debugger" data-i18n="help.debugger">
             <h2>Debugger</h2>
             <p>
               The <b>Debugger</b> tab under the screen opens a panel for looking inside running programs: the
@@ -566,7 +885,7 @@
             </p>
           </section>
 
-          <section id="help-basic">
+          <section id="help-basic" data-i18n="help.basic">
             <h2>BASIC cheat sheet</h2>
             <table>
               <tbody>
@@ -620,7 +939,7 @@
             </table>
           </section>
 
-          <section id="help-trouble">
+          <section id="help-trouble" data-i18n="help.trouble">
             <h2>Troubleshooting</h2>
             <ul>
               <li><b>Nothing happens when I type</b>: click the CPC screen first.</li>
@@ -636,13 +955,14 @@
       </div>
     </main>
     <footer class="credits">
-      <p>
+      <p data-i18n="footer.credits">
         Ink6128 is open-source software, made by
-        <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>.
+        <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>. Contact:
+        <a href="mailto:contact@ink6128.com">contact@ink6128.com</a> ·
         <a href="https://github.com/ltoinel/ink6128">Source code on GitHub</a> ·
         <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">MIT licence</a>
       </p>
-      <p class="legal">
+      <p class="legal" data-i18n="footer.legal">
         CPC firmware © Amstrad / Locomotive Software, distributed with permission for emulators. Not
         affiliated with Amstrad.
       </p>

@@ -12,7 +12,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Coverage](https://img.shields.io/badge/coverage-%E2%89%A590%25-brightgreen)
 
-[**▶ Try it online**](https://ltoinel.github.io/ink6128/) · [Features](#features) · [Getting started](#getting-started) · [Discs](#discs) · [Games](#games) · [Roadmap](#roadmap) · [Architecture](docs/ARCHITECTURE.md)
+[**▶ Try it online**](https://ink6128.com/) · [Features](#features) · [Getting started](#getting-started) · [Discs](#discs) · [Games](#games) · [Roadmap](#roadmap) · [Architecture](docs/ARCHITECTURE.md)
 
 <img src="docs/screenshot.png" alt="Ink6128 running Locomotive BASIC 1.1 in MODE 0" width="760" />
 
@@ -62,6 +62,8 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   writes landing on the right character of the screen, for raster effects.
 - 📦 **Installable app (PWA)**: install Ink6128 from the browser; the page, the ROMs and the
   games are kept for offline use.
+- 🌍 **Six languages**: English, French, Spanish, German, Italian and Portuguese, picked from
+  the browser or the menu in the top bar (`?lang=fr` in the address works too).
 - ❓ **Help page** in the app: keyboard, joystick, discs, games, cassettes, states, debugger,
   BASIC.
 
