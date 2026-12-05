@@ -9,6 +9,7 @@ import { createDrives, type DrivePanel } from './ui/drives';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
+import { Tabs } from './ui/tabs';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -254,10 +255,7 @@ function bindControls(emulator: Emulator): void {
   window.addEventListener('gamepadconnected', (event) => {
     emulator.flash(`Gamepad connected: ${event.gamepad.id.slice(0, 40)}`);
   });
-  const debugButton = element('btn-debug');
-  debugButton.addEventListener('click', () => {
-    debugButton.setAttribute('aria-pressed', String(emulator.debugger.toggle()));
-  });
+  const tabs = bindTabs(emulator);
   filterButton.addEventListener('click', () => {
     emulator.nextFilter();
   });
@@ -272,7 +270,7 @@ function bindControls(emulator: Emulator): void {
     event.preventDefault();
     emulator.typeText(text);
   });
-  bindDiskDrop(emulator);
+  bindDiskDrop(emulator, tabs);
   bindBasicEditor(element('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
@@ -290,7 +288,31 @@ function bindControls(emulator: Emulator): void {
 }
 
 /** Accepts .dsk files dropped on the page. */
-function bindDiskDrop(emulator: Emulator): void {
+/** The tab bar under the screen, and the toolbar's Debug button that opens the debugger tab. */
+function bindTabs(emulator: Emulator): Tabs {
+  const tabs = new Tabs(element('panel-tabs'), 'drive-a');
+  const debugButton = element('btn-debug');
+  tabs.onSelect = (name) => {
+    debugButton.setAttribute('aria-pressed', String(name === 'debugger'));
+    if (name === 'debugger') emulator.debugger.update();
+  };
+  tabs.select(tabs.current, false);
+  emulator.debugger.show = () => {
+    tabs.select('debugger');
+  };
+  debugButton.addEventListener('click', () => {
+    if (tabs.current === 'debugger') {
+      tabs.select('drive-a');
+      return;
+    }
+    showView('emulator');
+    tabs.select('debugger');
+    element('debugger').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  return tabs;
+}
+
+function bindDiskDrop(emulator: Emulator, tabs: Tabs): void {
   const setDragging = (on: boolean): void => {
     monitor.classList.toggle('dragging', on);
   };
@@ -306,8 +328,11 @@ function bindDiskDrop(emulator: Emulator): void {
     setDragging(false);
     const file = event.dataTransfer?.files[0];
     if (!file) return;
-    // Dropped on drive B's panel: drive B; anywhere else: drive A.
-    const target = event.target instanceof Element ? event.target.closest('.drive') : null;
+    // Dropped on drive B's panel or tab: drive B; anywhere else: drive A.
+    const target =
+      event.target instanceof Element
+        ? (event.target.closest('.drive') ?? tabs.panelOf(event.target) ?? null)
+        : null;
     const panel = emulator.drives.find((d) => d.root === target) ?? emulator.drives[0];
     emulator.openFile(file, panel.drive);
   });

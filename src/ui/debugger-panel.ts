@@ -60,18 +60,15 @@ export class DebuggerPanel {
     return !this.root.hidden;
   }
 
-  toggle(): boolean {
-    this.root.hidden = !this.root.hidden;
-    if (this.visible) this.update();
-    return this.visible;
-  }
+  /** Brings the panel into view (it lives in a tab). */
+  show?: () => void;
 
   /** The machine stopped on a breakpoint. */
   onBreak(): void {
     this.debug.stopped();
     this.host.setPaused(true);
     this.codeAddress = undefined;
-    if (!this.visible) this.toggle();
+    if (!this.visible) this.show?.();
     this.update();
   }
 

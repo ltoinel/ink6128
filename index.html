@@ -78,8 +78,25 @@
           <span id="status-speed">—</span>
         </footer>
 
+        <div class="tabs" id="panel-tabs" role="tablist" aria-label="Drives, tape, states and debugger">
+          <button role="tab" type="button" data-tab="drive-a" title="Drive A">
+            <span class="tab-icon" data-icon="disc"></span>Drive A<span class="tab-led"></span>
+          </button>
+          <button role="tab" type="button" data-tab="drive-b" title="Drive B">
+            <span class="tab-icon" data-icon="disc"></span>Drive B<span class="tab-led"></span>
+          </button>
+          <button role="tab" type="button" data-tab="tape" title="Cassette deck">
+            <span class="tab-icon" data-icon="tape"></span>Tape<span class="tab-led"></span>
+          </button>
+          <button role="tab" type="button" data-tab="states" title="Save states">
+            <span class="tab-icon" data-icon="state"></span>State
+          </button>
+          <button role="tab" type="button" data-tab="debugger" title="Debugger">
+            <span class="tab-icon" data-icon="bug"></span>Debugger
+          </button>
+        </div>
         <section class="drives" aria-live="polite">
-          <div class="drive" data-drive="0">
+          <div class="drive" data-drive="0" data-panel="drive-a" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label">Drive A</span>
             <span class="drive-name">No disc</span>
@@ -99,7 +116,7 @@
             <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
             <input type="file" accept=".dsk" hidden />
           </div>
-          <div class="drive" data-drive="1">
+          <div class="drive" data-drive="1" data-panel="drive-b" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label">Drive B</span>
             <span class="drive-name">No disc</span>
@@ -119,7 +136,7 @@
             <button data-action="eject" type="button" hidden title="Eject the disc">Eject</button>
             <input type="file" accept=".dsk" hidden />
           </div>
-          <div class="drive" id="tape">
+          <div class="drive" id="tape" data-panel="tape" role="tabpanel">
             <span class="drive-icon" data-icon="tape"></span>
             <span class="drive-label">Tape</span>
             <span class="drive-name">No tape</span>
@@ -144,7 +161,7 @@
             <button data-action="eject" type="button" hidden title="Eject the tape">Eject</button>
             <input type="file" accept=".cdt,.tzx" hidden />
           </div>
-          <div class="drive loaded" id="states">
+          <div class="drive loaded" id="states" data-panel="states" role="tabpanel">
             <span class="drive-icon" data-icon="state"></span>
             <span class="drive-label">State</span>
             <span class="drive-name">Freeze the machine and come back later (F2 save · F4 restore)</span>
@@ -165,7 +182,7 @@
           </div>
         </section>
 
-        <section class="debugger" id="debugger" hidden aria-label="Debugger">
+        <section class="debugger" id="debugger" data-panel="debugger" role="tabpanel" aria-label="Debugger">
           <div class="debugger-bar">
             <span class="drive-icon" data-icon="bug"></span>
             <span class="drive-label">Debugger</span>
@@ -445,10 +462,10 @@
           <section id="help-debugger">
             <h2>Debugger</h2>
             <p>
-              <b>Debug</b> opens a panel under the screen for looking inside running programs: the Z80
-              registers and flags, the stack, the code being executed (disassembled) and a memory dump.
-              Addresses are typed in hexadecimal (<code>&amp;BB5A</code>, <code>BB5A</code>,
-              <code>$BB5A</code>) or as a register name (<code>HL</code>, <code>SP</code>).
+              <b>Debug</b> (or the <b>Debugger</b> tab under the screen) opens a panel for looking inside
+              running programs: the Z80 registers and flags, the stack, the code being executed (disassembled)
+              and a memory dump. Addresses are typed in hexadecimal (<code>&amp;BB5A</code>,
+              <code>BB5A</code>, <code>$BB5A</code>) or as a register name (<code>HL</code>, <code>SP</code>).
             </p>
             <table>
               <tr>

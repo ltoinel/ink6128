@@ -600,3 +600,71 @@ kbd {
     0.85rem/1.5 ui-monospace,
     monospace;
 }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs [role='tab'] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 8px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tabs [role='tab']:hover {
+  color: var(--text);
+  background: #ffffff08;
+}
+.tabs [role='tab'][aria-selected='true'] {
+  margin-bottom: -1px;
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+.tab-icon {
+  display: inline-flex;
+}
+.tab-icon svg {
+  width: 18px;
+  height: 21px;
+}
+.tab-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #444a70;
+}
+.tabs .loaded .tab-led {
+  background: #3dff8a;
+  box-shadow: 0 0 6px #3dff8a;
+}
+/* In a tab, a panel needs neither its own icon nor its label. */
+.drives {
+  margin-top: 0;
+}
+.drives .drive,
+.debugger {
+  margin-top: 0;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+}
+.drives .drive-icon,
+.drives .drive-label,
+.debugger-bar .drive-icon,
+.debugger-bar .drive-label {
+  display: none;
+}
+.drive[hidden],
+.debugger[hidden] {
+  display: none;
+}
