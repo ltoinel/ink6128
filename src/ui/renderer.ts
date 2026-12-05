@@ -8,8 +8,8 @@ export const FILTERS = ['crt', 'sharp', 'smooth'] as const;
 export type Filter = (typeof FILTERS)[number];
 
 export interface Renderer {
-  /** Draws a frame (ABGR pixels, as produced by the video chip). */
-  draw(): void;
+  /** Draws the screen (ABGR pixels, as produced by the video chip); `changed` when they are new. */
+  draw(changed?: boolean): void;
   filter: Filter;
   /** False when the browser has no WebGL: CRT is then a CSS overlay, and Smooth is unavailable. */
   readonly filtered: boolean;
@@ -152,10 +152,22 @@ class WebGlRenderer implements Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, sampling);
   }
 
-  draw(): void {
+  draw(changed = true): void {
     const gl = this.gl;
     this.fitCanvas();
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.width, this.height, gl.RGBA, gl.UNSIGNED_BYTE, this.pixels);
+    if (changed) {
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        this.width,
+        this.height,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        this.pixels,
+      );
+    }
     const program = this.programs.get(this.current);
     if (program) gl.uniform2f(gl.getUniformLocation(program, 'uOut'), this.canvas.width, this.canvas.height);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -210,8 +222,8 @@ class CanvasRenderer implements Renderer {
     this.image = new ImageData(new Uint8ClampedArray(frame.buffer as ArrayBuffer), width, height);
   }
 
-  draw(): void {
-    this.context.putImageData(this.image, 0, 0);
+  draw(changed = true): void {
+    if (changed) this.context.putImageData(this.image, 0, 0);
   }
 }
 

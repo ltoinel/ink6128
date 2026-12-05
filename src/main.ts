@@ -240,6 +240,8 @@ class Emulator {
     this.input.typeText(text);
   }
 
+  private drawnFrame = -1;
+
   private readonly frame = (now: number): void => {
     const elapsed = Math.min(now - this.lastTime, MAX_FRAME_MS);
     this.lastTime = now;
@@ -254,13 +256,15 @@ class Emulator {
     this.debugger.tick();
     this.elapsedMs += elapsed;
     if (this.elapsedMs >= 1000) this.showSpeed();
-    this.renderer.draw();
+    // A new CPC frame is uploaded once; on 120 Hz screens every other draw only repaints.
+    this.renderer.draw(this.cpc.frameCount !== this.drawnFrame);
+    this.drawnFrame = this.cpc.frameCount;
     requestAnimationFrame(this.frame);
   };
 
   private showSpeed(): void {
     const percent = Math.round((this.emulatedMs / this.elapsedMs) * 100);
-    statusSpeed.textContent = this.paused ? '—' : `${percent}% · 4 MHz`;
+    statusSpeed.textContent = this.paused ? '' : `${percent}% · ${CPU_CLOCK / 1_000_000} MHz`;
     this.emulatedMs = this.elapsedMs = 0;
   }
 
@@ -337,7 +341,6 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
   return games;
 }
 
-/** Accepts .dsk files dropped on the page. */
 /** The tab bar under the screen: drives, tape, states and the debugger. */
 function bindTabs(emulator: Emulator): Tabs {
   const tabs = new Tabs(element('panel-tabs'), 'drive-a');
@@ -377,6 +380,7 @@ function bindDisks(emulator: Emulator): Promise<GameListing[]> {
   });
 }
 
+/** Files dropped on the page: .dsk in a drive (B when dropped on its panel), .sna, .cdt, .tzx. */
 function bindDiskDrop(emulator: Emulator, tabs: Tabs): void {
   const setDragging = (on: boolean): void => {
     monitor.classList.toggle('dragging', on);
@@ -504,4 +508,8 @@ async function main(): Promise<void> {
   }
 }
 
-void main();
+main().catch((error: unknown) => {
+  console.error(error);
+  overlay.classList.remove('hidden');
+  overlayText.textContent = error instanceof Error ? error.message : String(error);
+});

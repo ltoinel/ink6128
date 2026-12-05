@@ -1,7 +1,7 @@
 /**
  * What a game offers the emulator page. Each game lives in its own folder,
  * games/<id>/, whose game.ts exports `game`: scripts/build-games.ts builds
- * them all into public/games/, where the Games tab finds them.
+ * them all into public/games/, where the Disks screen finds them.
  */
 export interface GameEntry {
   title: string;
