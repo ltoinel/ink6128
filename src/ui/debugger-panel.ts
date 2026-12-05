@@ -2,6 +2,7 @@ import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
 import { hex16 } from '../z80/disasm';
+import { child } from './dom';
 
 /** What the panel needs from the emulator loop. */
 export interface DebugHost {
@@ -18,11 +19,7 @@ const KEYS = { break: 'F9', step: 'F7', over: 'F8' } as const;
 const plain = (value: number, digits: number): string =>
   value.toString(16).toUpperCase().padStart(digits, '0');
 
-function field(root: HTMLElement, name: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(`[data-field="${name}"]`);
-  if (!found) throw new Error(`Missing debugger field ${name}`);
-  return found;
-}
+const field = (root: HTMLElement, name: string): HTMLElement => child(root, `[data-field="${name}"]`);
 
 /**
  * The debugger panel under the screen: registers, flags, stack, disassembly

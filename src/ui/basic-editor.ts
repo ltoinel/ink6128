@@ -1,6 +1,7 @@
 import { basicSource, writeFile } from '../disk/amsdos';
 import type { DiskImage } from '../disk/dsk';
 import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
+import { child, errorText, onActions } from './dom';
 import { download } from './storage';
 
 /** The listing is kept in the browser between visits. */
@@ -17,20 +18,14 @@ export interface BasicEditorActions {
   type(text: string): void;
 }
 
-function field<T extends HTMLElement>(root: HTMLElement, selector: string, type: new () => T): T {
-  const found = root.querySelector(selector);
-  if (!(found instanceof type)) throw new Error(`Missing ${selector}`);
-  return found;
-}
-
 /**
  * Turns a BASIC listing written in the page into a disc: the program is
  * stored as an ASCII file, so RUN"NAME loads it as on a real CPC.
  */
 export function bindBasicEditor(root: HTMLElement, actions: BasicEditorActions): void {
-  const source = field(root, 'textarea', HTMLTextAreaElement);
-  const nameInput = field(root, 'input[name=filename]', HTMLInputElement);
-  const message = field(root, '.editor-message', HTMLElement);
+  const source = child(root, 'textarea', HTMLTextAreaElement);
+  const nameInput = child(root, 'input[name=filename]', HTMLInputElement);
+  const message = child(root, '.editor-message');
   source.value = localStorage.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
   source.addEventListener('input', () => {
     localStorage.setItem(DRAFT_KEY, source.value);
@@ -51,25 +46,25 @@ export function bindBasicEditor(root: HTMLElement, actions: BasicEditorActions):
       message.textContent = '';
       return { disk, file };
     } catch (error) {
-      message.textContent = error instanceof Error ? error.message : String(error);
+      message.textContent = errorText(error);
       return undefined;
     }
   };
-  const on = (action: string, handler: () => void): void => {
-    field(root, `[data-action=${action}]`, HTMLButtonElement).addEventListener('click', handler);
-  };
-
-  on('insert-run', () => {
-    const built = build();
-    if (!built) return;
-    actions.insert(built.disk, `${built.file.split('.')[0].toLowerCase()}.dsk`);
-    actions.type(`RUN"${built.file}\n`);
-  });
-  on('download', () => {
-    const built = build();
-    if (built) download(serializeDsk(built.disk), `${built.file.split('.')[0].toLowerCase()}.dsk`);
-  });
-  on('type', () => {
-    actions.type(`NEW\n${new TextDecoder('latin1').decode(basicSource(source.value)).replaceAll('\r', '')}`);
+  onActions(root, {
+    'insert-run': () => {
+      const built = build();
+      if (!built) return;
+      actions.insert(built.disk, `${built.file.split('.')[0].toLowerCase()}.dsk`);
+      actions.type(`RUN"${built.file}\n`);
+    },
+    download: () => {
+      const built = build();
+      if (built) download(serializeDsk(built.disk), `${built.file.split('.')[0].toLowerCase()}.dsk`);
+    },
+    type: () => {
+      actions.type(
+        `NEW\n${new TextDecoder('latin1').decode(basicSource(source.value)).replaceAll('\r', '')}`,
+      );
+    },
   });
 }

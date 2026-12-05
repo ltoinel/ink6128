@@ -4,6 +4,7 @@
  * and types the command that starts it.
  */
 import { t } from '../i18n/i18n';
+import { errorText } from './dom';
 import { onLanguageChange } from './translate-page';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
@@ -149,7 +150,7 @@ export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_
         disc.getBoundingClientRect(); // a reflow restarts the animation
         disc.classList.add('inserting');
         launchGame(game, host, base).catch((error: unknown) => {
-          host.flash(`${game.title}: ${error instanceof Error ? error.message : String(error)}`);
+          host.flash(`${game.title}: ${errorText(error)}`);
         });
       });
       const caption = make('figcaption', 'game-caption');

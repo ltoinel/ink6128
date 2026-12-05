@@ -13,6 +13,7 @@ import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
 import { Tabs } from './ui/tabs';
+import { byId, errorText } from './ui/dom';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -25,27 +26,21 @@ const MAX_FRAME_MS = 100;
 const T_STATES_PER_MS = CPU_CLOCK / 1000;
 const PAUSE_KEY = 'F12';
 
-function element(id: string): HTMLElement {
-  const found = document.getElementById(id);
-  if (!found) throw new Error(`Missing element #${id}`);
-  return found;
-}
-
-const canvas = element('screen') as HTMLCanvasElement;
-const monitor = element('monitor');
-const overlay = element('overlay');
-const overlayText = element('overlay-text');
-const led = element('status-led');
-const statusText = element('status-text');
-const statusSpeed = element('status-speed');
-const pauseButton = element('btn-pause');
-const filterButton = element('btn-filter');
-const crtOverlay = element('crt');
+const canvas = byId('screen', HTMLCanvasElement);
+const monitor = byId('monitor');
+const overlay = byId('overlay');
+const overlayText = byId('overlay-text');
+const led = byId('status-led');
+const statusText = byId('status-text');
+const statusSpeed = byId('status-speed');
+const pauseButton = byId('btn-pause');
+const filterButton = byId('btn-filter');
+const crtOverlay = byId('crt');
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
 /** Frames from a reset to BASIC's prompt, after which typed keys are taken (1.5 s). */
 const BOOT_FRAMES = 75;
-const soundButton = element('btn-sound');
+const soundButton = byId('btn-sound');
 
 async function loadRom(url: string): Promise<Uint8Array> {
   const response = await fetch(url);
@@ -92,14 +87,14 @@ class Emulator {
       this.typeText(text);
       canvas.focus();
     });
-    this.tape = new TapePanel(element('tape'), cpc, (text) => {
+    this.tape = new TapePanel(byId('tape'), cpc, (text) => {
       this.typeText(text);
       canvas.focus();
     });
-    this.snapshots = bindSnapshots(cpc, element('states'), (text) => {
+    this.snapshots = bindSnapshots(cpc, byId('states'), (text) => {
       this.flash(text);
     });
-    this.debugger = new DebuggerPanel(element('debugger'), cpc, this);
+    this.debugger = new DebuggerPanel(byId('debugger'), cpc, this);
   }
 
   /** Shows a short message in the status bar. */
@@ -276,10 +271,10 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
   pauseButton.addEventListener('click', () => {
     emulator.togglePause();
   });
-  element('btn-reset').addEventListener('click', () => {
+  byId('btn-reset').addEventListener('click', () => {
     emulator.reset();
   });
-  element('btn-fullscreen').addEventListener('click', () => {
+  byId('btn-fullscreen').addEventListener('click', () => {
     monitor.requestFullscreen().catch((error: unknown) => {
       console.warn('Fullscreen refused', error);
     });
@@ -297,7 +292,7 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
       { once: true },
     );
   }
-  const joystickButton = element('btn-joystick');
+  const joystickButton = byId('btn-joystick');
   joystickButton.addEventListener('click', () => {
     joystickButton.setAttribute('aria-pressed', String(emulator.toggleJoystick()));
     canvas.focus();
@@ -322,7 +317,7 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
   });
   bindDiskDrop(emulator, tabs);
   const games = bindDisks(emulator);
-  bindBasicEditor(element('basic-editor'), {
+  bindBasicEditor(byId('basic-editor'), {
     insert: (disk, name) => {
       emulator.drives[0].insert(disk, name);
     },
@@ -341,7 +336,7 @@ function bindControls(emulator: Emulator): Promise<GameListing[]> {
 
 /** The tab bar under the screen: drives, tape, states and the debugger. */
 function bindTabs(emulator: Emulator): Tabs {
-  const tabs = new Tabs(element('panel-tabs'), 'drive-a');
+  const tabs = new Tabs(byId('panel-tabs'), 'drive-a');
   tabs.onSelect = (name) => {
     if (name === 'debugger') emulator.debugger.update();
   };
@@ -370,8 +365,8 @@ function gameHost(emulator: Emulator): GameHost {
 
 /** The Disks screen: the games built next to the page (npm run games), started in one click. */
 function bindDisks(emulator: Emulator): Promise<GameListing[]> {
-  return bindGames(element('games'), gameHost(emulator)).then((games) => {
-    element('games')
+  return bindGames(byId('games'), gameHost(emulator)).then((games) => {
+    byId('games')
       .querySelector<HTMLElement>('.disks-empty')
       ?.toggleAttribute('hidden', games.length > 0);
     return games;
@@ -429,12 +424,12 @@ function showView(view: View): void {
   // #help-keyboard and the like are anchors inside the help screen.
   if (!location.hash.startsWith(`#${view}`)) history.replaceState(null, '', `#${view}`);
   for (const name of VIEWS) {
-    element(`view-${name}`).hidden = name !== view;
+    byId(`view-${name}`).hidden = name !== view;
     const link = document.querySelector(`[data-view="${name}"]`);
     if (name === view) link?.setAttribute('aria-current', 'page');
     else link?.removeAttribute('aria-current');
   }
-  if (view === 'editor') element('basic-editor').querySelector('textarea')?.focus();
+  if (view === 'editor') byId('basic-editor').querySelector('textarea')?.focus();
 }
 
 function bindViews(): void {
@@ -464,7 +459,7 @@ function registerServiceWorker(): void {
 
 async function main(): Promise<void> {
   renderIcons(document);
-  bindLanguage(element('language') as HTMLSelectElement);
+  bindLanguage(byId('language', HTMLSelectElement));
   statusText.textContent = t('status.booting');
   overlayText.textContent = t('screen.loading');
   bindViews();
@@ -509,5 +504,5 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   console.error(error);
   overlay.classList.remove('hidden');
-  overlayText.textContent = error instanceof Error ? error.message : String(error);
+  overlayText.textContent = errorText(error);
 });

@@ -1,16 +1,11 @@
 import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { parseTzx } from '../tape/tzx';
+import { bindFileInput, child, errorText, onActions } from './dom';
 import { setButton } from './icons';
 
 /** Typed by Run: switch the firmware to tape, load the first program, then "any key". */
 const RUN_FROM_TAPE = '|TAPE\nRUN"\n ';
-
-function child(root: HTMLElement, selector: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`Missing ${selector}`);
-  return found;
-}
 
 /** The cassette deck in the page: insert a .cdt, PLAY/STOP, rewind, progress. */
 export class TapePanel {
@@ -18,7 +13,6 @@ export class TapePanel {
   private readonly nameText: HTMLElement;
   private readonly progressBar: HTMLProgressElement;
   private readonly playButton: HTMLElement;
-  private readonly fileInput: HTMLInputElement;
 
   constructor(
     private readonly root: HTMLElement,
@@ -26,9 +20,8 @@ export class TapePanel {
     private readonly type: (text: string) => void,
   ) {
     this.nameText = child(root, '.drive-name');
-    this.progressBar = child(root, 'progress') as HTMLProgressElement;
+    this.progressBar = child(root, 'progress', HTMLProgressElement);
     this.playButton = child(root, '[data-action=play]');
-    this.fileInput = child(root, 'input[type=file]') as HTMLInputElement;
     this.bind();
     this.show();
   }
@@ -39,7 +32,7 @@ export class TapePanel {
       this.name = file.name;
     } catch (error) {
       this.cpc.tape.insert(undefined);
-      this.name = `${file.name}: ${error instanceof Error ? error.message : String(error)}`;
+      this.name = `${file.name}: ${errorText(error)}`;
     }
     this.show();
   }
@@ -55,35 +48,30 @@ export class TapePanel {
 
   private bind(): void {
     const tape = this.cpc.tape;
-    const on = (action: string, handler: () => void): void => {
-      child(this.root, `[data-action=${action}]`).addEventListener('click', handler);
-    };
-    on('play', () => {
-      tape.playing = !tape.playing && tape.loaded;
-      this.showPlay();
+    const chooseFile = bindFileInput(this.root, (file) => {
+      void this.insertFile(file);
     });
-    on('rewind', () => {
-      tape.rewind();
-      this.update();
-    });
-    on('run', () => {
-      tape.rewind();
-      tape.playing = true;
-      this.showPlay();
-      this.type(RUN_FROM_TAPE);
-    });
-    on('insert', () => {
-      this.fileInput.click();
-    });
-    on('eject', () => {
-      tape.insert(undefined);
-      this.name = '';
-      this.show();
-    });
-    this.fileInput.addEventListener('change', () => {
-      const file = this.fileInput.files?.[0];
-      if (file) void this.insertFile(file);
-      this.fileInput.value = '';
+    onActions(this.root, {
+      play: () => {
+        tape.playing = !tape.playing && tape.loaded;
+        this.showPlay();
+      },
+      rewind: () => {
+        tape.rewind();
+        this.update();
+      },
+      run: () => {
+        tape.rewind();
+        tape.playing = true;
+        this.showPlay();
+        this.type(RUN_FROM_TAPE);
+      },
+      insert: chooseFile,
+      eject: () => {
+        tape.insert(undefined);
+        this.name = '';
+        this.show();
+      },
     });
   }
 
