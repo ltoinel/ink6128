@@ -95,6 +95,18 @@ main {
   image-rendering: pixelated;
   outline: none;
 }
+/* The CRT filter without WebGL: scanlines and a vignette over the plain canvas. */
+.crt {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 1px, #0006 1px 2px),
+    radial-gradient(ellipse at center, transparent 60%, #000a 100%);
+  background-size:
+    100% calc(100% / 272),
+    100% 100%;
+}
 .overlay {
   position: absolute;
   inset: 0;

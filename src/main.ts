@@ -39,6 +39,7 @@ const statusText = element('status-text');
 const statusSpeed = element('status-speed');
 const pauseButton = element('btn-pause');
 const filterButton = element('btn-filter');
+const crtOverlay = element('crt');
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
 const soundButton = element('btn-sound');
@@ -69,7 +70,7 @@ class Emulator {
     this.renderer = createRenderer(canvas, cpc.video.frameBuffer, SCREEN_WIDTH, SCREEN_HEIGHT);
     // ?filter=sharp in the URL overrides the remembered choice.
     const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
-    this.renderer.filter = FILTERS.find((f) => f === saved) ?? 'crt';
+    this.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
     this.showFilter();
     this.input = new KeyboardInput(cpc.keyboard);
     this.input.attach(window);
@@ -129,14 +130,20 @@ class Emulator {
 
   /** Cycles through the display filters: CRT, sharp pixels, smoothed edges. */
   nextFilter(): void {
-    const next: Filter = FILTERS[(FILTERS.indexOf(this.renderer.filter) + 1) % FILTERS.length];
+    const filters = this.filters();
+    const next: Filter = filters[(filters.indexOf(this.renderer.filter) + 1) % filters.length];
     this.renderer.filter = next;
     localStorage.setItem(FILTER_KEY, next);
     this.showFilter();
   }
 
+  /** Without WebGL, CRT is a CSS overlay and Smooth is not offered. */
+  private filters(): readonly Filter[] {
+    return this.renderer.filtered ? FILTERS : FILTERS.filter((f) => f !== 'smooth');
+  }
+
   private showFilter(): void {
-    filterButton.hidden = !this.renderer.filtered;
+    crtOverlay.hidden = this.renderer.filtered || this.renderer.filter !== 'crt';
     setButton(filterButton, 'crt', FILTER_LABELS[this.renderer.filter]);
   }
 
