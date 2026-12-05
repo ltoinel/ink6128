@@ -109,7 +109,7 @@ export const pt: Translation = {
   'help.trouble':
     '<h2>Resolução de problemas</h2> <ul> <li><b>Nada acontece quando escrevo</b>: clique primeiro no ecrã do CPC.</li> <li><b>Não há som</b>: clique uma vez na página e verifique o botão Som.</li> <li><b>Um jogo pede para carregar no disparo</b>: experimente o modo joystick, <kbd>Space</kbd>, ou um comando de jogo.</li> <li> <b>Uma disquete não arranca</b>: escreva <code>CAT</code>; as disquetes CP/M arrancam com <code>|CPM</code>. </li> <li><b>A máquina está bloqueada</b>: <b>Reiniciar</b>, ou <b>Carregar estado</b> se tiver guardado um.</li> </ul>',
   'footer.credits':
-    'O Ink6128 é software livre. Contacto: <a href="mailto:contact@ink6128.com">contact@ink6128.com</a> · <a href="https://github.com/ltoinel/ink6128">Código-fonte no GitHub</a> · <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">Licença MIT</a>',
+    'O Ink6128 é software livre, criado por <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>. Contacto: <a href="mailto:contact@ink6128.com">contact@ink6128.com</a> · <a href="https://github.com/ltoinel/ink6128">Código-fonte no GitHub</a> · <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">Licença MIT</a>',
   'footer.legal':
     'Firmware do CPC © Amstrad / Locomotive Software, distribuído com autorização para emuladores. Sem ligação à Amstrad.',
   'page.title': 'Ink6128: emulador Amstrad CPC 6128 no seu navegador',

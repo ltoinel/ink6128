@@ -113,7 +113,7 @@ export const de: Translation = {
   'help.trouble':
     '<h2>Problemlösung</h2> <ul> <li><b>Beim Tippen passiert nichts</b>: Klicke zuerst auf den CPC-Bildschirm.</li> <li><b>Kein Ton</b>: Klicke einmal auf die Seite und prüfe dann den Ton-Knopf.</li> <li><b>Ein Spiel will, dass ich Feuer drücke</b>: Versuch es mit dem Joystick-Modus, der <kbd>Leertaste</kbd> oder einem Gamepad.</li> <li> <b>Eine Diskette startet nicht</b>: Tippe <code>CAT</code>; CP/M-Disketten startest du mit <code>|CPM</code>. </li> <li><b>Der Rechner hängt</b>: <b>Reset</b>, oder <b>Laden</b>, wenn du einen Spielstand gespeichert hast.</li> </ul>',
   'footer.credits':
-    'Ink6128 ist Open-Source-Software. Kontakt: <a href="mailto:contact@ink6128.com">contact@ink6128.com</a> · <a href="https://github.com/ltoinel/ink6128">Quellcode auf GitHub</a> · <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">MIT-Lizenz</a>',
+    'Ink6128 ist Open-Source-Software, entwickelt von <a href="https://ludovic.toinel.com" rel="author">Ludovic Toinel</a>. Kontakt: <a href="mailto:contact@ink6128.com">contact@ink6128.com</a> · <a href="https://github.com/ltoinel/ink6128">Quellcode auf GitHub</a> · <a href="https://github.com/ltoinel/ink6128/blob/main/LICENSE">MIT-Lizenz</a>',
   'footer.legal':
     'CPC-Firmware © Amstrad / Locomotive Software, mit Genehmigung für Emulatoren weitergegeben. Keine Verbindung zu Amstrad.',
   'page.title': 'Ink6128: Amstrad CPC 6128 Emulator im Browser',
