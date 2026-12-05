@@ -26,8 +26,8 @@ npm run zexdoc
 
 ## Guidelines
 
-- **Keep the core DOM-free.** Everything under `src/cpc`, `src/disk` and `src/z80` must run
-  in Node.js. Browser code lives in `src/main.ts` and `src/audio.ts` only.
+- **Keep the core DOM-free.** Everything under `src/z80`, `src/cpc`, `src/disk` and `src/tape`
+  must run in Node.js. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
 - **Name the hardware.** Prefer named constants (`ST1_END_OF_CYLINDER`, `Reg.VerticalTotal`)
   to magic numbers, and say in a comment which datasheet behaviour a line reproduces.
 - **Test against behaviour, not implementation.** A new chip feature comes with a unit test

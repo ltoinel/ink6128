@@ -1,6 +1,6 @@
 /**
  * Headless run: boots the CPC (optionally with a disk and a command to type),
- * then saves the screen as a PNG-compatible PPM image.
+ * then saves the screen as a PPM image.
  *
  * Usage: npx tsx scripts/boot.ts [--disk file.dsk] [--type 'RUN"DISC'] [--seconds 3] [--out screen.ppm]
  */

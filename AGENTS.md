@@ -20,7 +20,7 @@ User-facing docs are in [README.md](README.md), internals in
 | Command                 | Use                                                           |
 | ----------------------- | ------------------------------------------------------------- |
 | `npm run dev`           | Dev server (fetches the ROMs and builds the games first)      |
-| `npm run check`         | Everything CI runs: format, lint, types, tests with coverage  |
+| `npm run check`         | Format, lint, types, tests with coverage (CI also builds)     |
 | `npm test`              | Tests only                                                    |
 | `npm run zexdoc`        | Z80 instruction exerciser, run after any change to `src/z80/` |
 | `npm run games`         | Build `games/*` into `public/games/` (dsk, label png, index)  |
@@ -44,7 +44,8 @@ src/main.ts     Wires the machine to the page
 games/<id>/     One folder per game: sources and a game.ts exporting `game`
 scripts/        CLI tools (ROM download, mkdisk, game build, page texts)
 tests/          Vitest suites; tests/helpers builds the discs tests need
-public/         Static files: icons, manifest, service worker, robots, sitemap
+public/         Static files: logo, icons, share image, manifest, service worker,
+                robots, sitemap; roms/ and games/ are fetched or built, not committed
 ```
 
 ## Rules

@@ -176,7 +176,7 @@ export class DebuggerPanel {
         const bytes = line.bytes.map((b) => plain(b, 2)).join(' ');
         return (
           `<li class="${classes}" data-address="${line.address}">` +
-          `<span class="gutter" title="Toggle breakpoint"></span>` +
+          `<span class="gutter" title="${t('debugger.toggle')}"></span>` +
           `<span class="address">${plain(line.address, 4)}</span>` +
           `<span class="bytes">${bytes}</span><span class="text">${line.text}</span></li>`
         );
@@ -189,7 +189,7 @@ export class DebuggerPanel {
       .stack()
       .map(
         (entry) =>
-          `<li data-address="${entry.value}" data-kind="jump" title="Disassemble from ${hex16(entry.value)}">` +
+          `<li data-address="${entry.value}" data-kind="jump" title="${t('debugger.jump', { address: hex16(entry.value) })}">` +
           `<span class="address">${plain(entry.address, 4)}</span> ${plain(entry.value, 4)}</li>`,
       )
       .join('');
@@ -204,7 +204,7 @@ export class DebuggerPanel {
               `<li data-address="${address}" data-kind="breakpoint" title="Remove">${hex16(address)} ✕</li>`,
           )
           .join('')
-      : '<li class="empty">None: click a line of code</li>';
+      : `<li class="empty">${t('debugger.noBreakpoints')}</li>`;
   }
 
   private renderMemory(): void {

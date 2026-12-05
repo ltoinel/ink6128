@@ -84,8 +84,15 @@ export class DrivePanel {
   async restore(): Promise<boolean> {
     const stored = await storage.get(storageKey(this.drive)).catch(() => undefined);
     if (!stored) return false;
-    this.insert(parseDsk(stored.bytes), stored.name, stored.modified ?? false);
-    return true;
+    try {
+      this.insert(parseDsk(stored.bytes), stored.name, stored.modified ?? false);
+      return true;
+    } catch (error) {
+      // A damaged copy must not keep the CPC from starting: forget it.
+      console.warn('Dropping a saved disc that cannot be read', error);
+      await storage.remove(storageKey(this.drive)).catch(() => undefined);
+      return false;
+    }
   }
 
   private async persist(): Promise<void> {

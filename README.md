@@ -73,8 +73,8 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   games are kept for offline use.
 - 🌍 **Six languages**: English, French, Spanish, German, Italian and Portuguese, picked from
   the browser or the menu in the top bar (`?lang=fr` in the address works too).
-- ❓ **Help page** in the app: keyboard, joystick, discs, games, cassettes, states, debugger,
-  BASIC.
+- ❓ **Help page** in the app: getting started, keyboard, joystick, discs, cassettes, BASIC
+  editor, states, display and sound, debugger, BASIC cheat sheet, troubleshooting, contact.
 
 ## Getting started
 
@@ -91,20 +91,21 @@ cd ink6128
 
 URL parameters: `?crtc=0` to `?crtc=4` picks the CRTC type (0 by default), for software
 that detects it or only runs on one; `?filter=sharp` (or `crt`, `smooth`) picks the display
-filter.
+filter; `?lang=fr` (or `en`, `es`, `de`, `it`, `pt`) the language; `?disk=neonheat` starts a
+game of the Disks screen.
 
-| Command            | What it does                                                 |
-| ------------------ | ------------------------------------------------------------ |
-| `npm run dev`      | Development server with hot reload                           |
-| `npm run build`    | Type check and production build into `dist/`                 |
-| `npm test`         | Unit and integration tests (Vitest)                          |
-| `npm run coverage` | Tests with a coverage report (fails under 90 %)              |
-| `npm run check`    | Everything CI runs: format, lint, types, tests with coverage |
-| `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)             |
-| `npm run roms`     | Download and verify (SHA-256) the CPC 6128 ROMs              |
-| `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below)  |
-| `npm run games`    | Build every game of `games/` for the Disks screen            |
-| `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                     |
+| Command            | What it does                                                |
+| ------------------ | ----------------------------------------------------------- |
+| `npm run dev`      | Development server with hot reload                          |
+| `npm run build`    | Type check and production build into `dist/`                |
+| `npm test`         | Unit and integration tests (Vitest)                         |
+| `npm run coverage` | Tests with coverage (fails under 90 %, 85 % for branches)   |
+| `npm run check`    | Format, lint, types, tests with coverage (CI also builds)   |
+| `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)            |
+| `npm run roms`     | Download and verify (SHA-256) the CPC 6128 ROMs             |
+| `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below) |
+| `npm run games`    | Build every game of `games/` for the Disks screen           |
+| `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                    |
 
 ### Keyboard
 
@@ -127,9 +128,11 @@ Sound starts on the first click or key press (browsers block audio before that).
 
 ## Discs
 
-- **Drag and drop** a `.dsk` file onto the screen to insert it into drive A.
+- **Drag and drop** a `.dsk` file anywhere on the page to insert it into drive A (onto
+  drive B's panel or tab for drive B). `.sna` snapshots and `.cdt` / `.tzx` tapes can be
+  dropped too.
 - **Local folder**: when running locally, the first image of the `disk/` directory is
-  inserted at start-up. Images in `disk/` are ignored by git and never published.
+  inserted at start-up, unless a disc was kept from the previous visit. Images in `disk/` are ignored by git and never published.
 - **Disks screen**: a click on one of the bundled games starts it by itself (see [Games](#games)).
 - Any other disc waits for you: the drive panel suggests the command that starts it
   (`RUN"DISC`, `|CPM`…) and its **Run** button types it. `CAT` lists the files.

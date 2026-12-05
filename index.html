@@ -177,7 +177,7 @@
           <span id="status-led" class="led"></span>
           <span id="status-text">Booting</span>
           <span class="spacer"></span>
-          <span id="status-speed">—</span>
+          <span id="status-speed"></span>
         </footer>
 
         <div
@@ -673,8 +673,10 @@
             </p>
             <p>
               The <b>Disks</b> screen holds the games that come with Ink6128: click a disc and it goes in
-              drive A, the CPC restarts and the game starts by itself.
+              drive A, the CPC restarts and the game starts by itself. Each disc is also a link:
+              <b>Copy link</b> under it gives an address that starts the game for whoever opens it.
             </p>
+            <p>The site follows your browser's language; the menu in the top bar changes it.</p>
             <p>
               To play another game, drop its <code>.dsk</code> file on the screen and press <b>Run</b> in the
               drive A panel (or type <code>CAT</code> to see the files, then <code>RUN"name</code>).
@@ -839,9 +841,10 @@
             <p>
               The display button switches between three filters: <b>CRT</b> (curved glass, scanlines and
               phosphor mask of an old TV), <b>Sharp</b> (crisp square pixels) and <b>Smooth</b> (staircase
-              edges smoothed, Scale2x-style); the filters need WebGL, without it the picture is shown as is.
-              <b>Fullscreen</b> fills the screen. Browsers only allow sound after a click or a key press: it
-              starts by itself then, and <b>Sound</b> mutes it.
+              edges smoothed, Scale2x-style). The choice is remembered, and <code>?filter=sharp</code> in the
+              address picks one. Without WebGL, CRT is drawn as a simple scanline overlay and Smooth is not
+              offered. <b>Fullscreen</b> fills the screen. Browsers only allow sound after a click or a key
+              press: it starts by itself then, and <b>Sound</b> mutes it.
             </p>
             <p>
               CPCs were fitted with different video controllers (CRTC), and some demos and games only work on

@@ -33,10 +33,12 @@ src/
 ├── input.ts              Browser keyboard events → CPC matrix (DOM-free, unit tested)
 ├── joystick.ts           Joystick keys and gamepad → CPC joystick
 ├── audio.ts              Web Audio output (AudioWorklet)   ┐
+├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
+│                         fr / es / de / it / pt translations
 ├── ui/                   Renderer (WebGL filters), panels: ├ browser only,
-│                         drives, tape, states, debugger,   │ not unit tested
-│                         BASIC editor, Disks screen,       │
-│                         icons, storage                    │
+│                         drives, tape, states, debugger,   │ left out of the
+│                         BASIC editor, Disks screen, tabs, │ coverage figures
+│                         page translation, icons, storage  │
 └── main.ts               Views, controls, frame loop       ┘
 games/
 ├── types.ts              What a game offers the page (title, disc, label picture)
@@ -47,6 +49,7 @@ scripts/
 ├── fetch-assets.mjs      Downloads ROMs / ZEXDOC from pinned commits, checks SHA-256
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
+├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
 ```
 
@@ -136,7 +139,7 @@ non-standard sizes), which is what many copy protections check.
 `Cpc.breakpoints` is checked before each instruction only when it is not empty, so it
 costs nothing otherwise; `run()` stops there and sets `breakpointHit`, and passes over that
 breakpoint when it resumes. `Cpc.stepInstruction()` runs one instruction with every chip
-clocked. Step over sets a temporary breakpoint after a `CALL`, `RST`, `DJNZ` or block
+clocked. Step over sets a temporary breakpoint after a `CALL`, `RST`, `DJNZ`, `HALT` or block
 instruction.
 
 ## Sound
