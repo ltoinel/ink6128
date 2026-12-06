@@ -5,14 +5,20 @@ Thanks for your interest! Bug reports, accuracy fixes and new hardware support a
 ## Setup
 
 ```bash
-npm install        # also installs the git pre-commit hook (Husky)
+npm install        # also installs the git hooks (Husky)
 npm run dev        # builds the games, then starts the dev server
 ```
 
 ## Before you push
 
-The pre-commit hook runs Prettier and ESLint on staged files, the type checker and the
-test suite. CI runs the same checks plus coverage; run them all locally with:
+Two git hooks run for you:
+
+- **pre-commit** (a few seconds): refuses disc, tape and ROM images, runs Prettier and ESLint
+  on the staged files, then the type checker.
+- **pre-push**: everything CI runs (format, lint, types, tests with the coverage threshold,
+  build), plus the ZEXDOC Z80 exerciser when `src/z80/` changed.
+
+Run the same checks by hand with:
 
 ```bash
 npm run check
