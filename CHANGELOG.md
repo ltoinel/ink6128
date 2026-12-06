@@ -25,7 +25,6 @@ First stable release, live at <https://ink6128.com/>.
 - Help page: contact address and a comparison with the other CPC emulators.
 - Installable PWA with a service worker: the emulator, ROMs and games work offline.
 - MIT licence, security policy, `AGENTS.md` for coding agents.
-
 - Drive B and Format Track; modified discs are kept in IndexedDB and can be downloaded.
 - BASIC editor screen: write a listing, put it on a disc, run it or download it;
   `npm run mkdisk` builds discs from BASIC listings and binaries (AMSDOS file system writer).
