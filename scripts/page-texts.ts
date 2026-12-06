@@ -19,32 +19,58 @@ function attribute(tag: string, name: string): string | undefined {
   return match?.[1].slice(1, -1);
 }
 
-/** The content of the element whose opening tag ends at `from`, up to its closing tag. */
-function content(html: string, name: string, from: number): string {
+/** Where the content of the element whose opening tag ends at `from` stops: its closing tag. */
+function contentEnd(html: string, name: string, from: number): number {
   const tags = new RegExp(`<(/?)${name}\\b[^>]*>`, 'g');
   tags.lastIndex = from;
   let depth = 1;
   for (let match = tags.exec(html); match; match = tags.exec(html)) {
     depth += match[1] ? -1 : 1;
-    if (depth === 0) return html.slice(from, match.index);
+    if (depth === 0) return match.index;
   }
   throw new Error(`No closing </${name}>`);
 }
 
-export function pageTexts(html: string): Map<string, string> {
-  const texts = new Map<string, string>();
+/** One translatable text of the page: its key and where its English sits in the HTML. */
+export interface MarkedText {
+  key: string;
+  /** The English, with its spaces squeezed. */
+  text: string;
+  start: number;
+  end: number;
+  /** '' for the element's content, else the attribute holding the text. */
+  target: '' | 'title' | 'aria-label';
+}
+
+export function markedTexts(html: string): MarkedText[] {
+  const found: MarkedText[] = [];
   for (const tag of html.matchAll(/<(\w+)\b[^>]*>/g)) {
     for (const [marker, target] of MARKERS) {
       const key = attribute(tag[0], marker);
       if (key === undefined) continue;
-      const english = target
-        ? (attribute(tag[0], target) ?? '')
-        : content(html, tag[1], tag.index + tag[0].length);
-      const text = squeeze(english);
-      const known = texts.get(key);
-      if (known !== undefined && known !== text) throw new Error(`${key} has two English texts`);
-      texts.set(key, text);
+      let start: number;
+      let end: number;
+      if (target) {
+        const value = new RegExp(`\\s${target}=("[^"]*"|'[^']*')`).exec(tag[0]);
+        if (!value) throw new Error(`${key}: no ${target} attribute`);
+        start = tag.index + value.index + value[0].indexOf(value[1]) + 1;
+        end = start + value[1].length - 2;
+      } else {
+        start = tag.index + tag[0].length;
+        end = contentEnd(html, tag[1], start);
+      }
+      found.push({ key, text: squeeze(html.slice(start, end)), start, end, target });
     }
+  }
+  return found;
+}
+
+export function pageTexts(html: string): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const { key, text } of markedTexts(html)) {
+    const known = texts.get(key);
+    if (known !== undefined && known !== text) throw new Error(`${key} has two English texts`);
+    texts.set(key, text);
   }
   return texts;
 }

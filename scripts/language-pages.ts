@@ -1,0 +1,110 @@
+/**
+ * One static page per language: /fr/, /es/, /de/, /it/, /pt/. Each is the
+ * built index.html with its marked texts (data-i18n…) already translated and
+ * its head (lang, title, description, canonical, Open Graph) in that language,
+ * so search engines and link previews read the right language without running
+ * the script. The page then works as usual: the script finds the language in
+ * the path.
+ */
+import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { en } from '../src/i18n/en';
+import { LANGUAGES, TRANSLATIONS, type Language, type Translation } from '../src/i18n/i18n';
+import { markedTexts } from './page-texts';
+
+export const SITE = 'https://ink6128.com/';
+
+/** The address of a language's page: the site root for English, /fr/ and so on for the others. */
+export function languageAddress(language: Language): string {
+  return language === 'en' ? SITE : `${SITE}${language}/`;
+}
+
+const LOCALES: Readonly<Record<Language, string>> = {
+  en: 'en_GB',
+  fr: 'fr_FR',
+  es: 'es_ES',
+  de: 'de_DE',
+  it: 'it_IT',
+  pt: 'pt_PT',
+};
+
+const escapeAttribute = (text: string): string =>
+  text.replace(/&(?![#\w]+;)/g, '&amp;').replace(/"/g, '&quot;');
+
+/** Sets the content="" of the <meta> whose `attribute` is `name`. */
+function setMeta(html: string, attribute: string, name: string, value: string): string {
+  const meta = new RegExp(`(<meta\\s+${attribute}="${name}"\\s+content=")[^"]*(")`);
+  if (!meta.test(html)) throw new Error(`No <meta ${attribute}="${name}">`);
+  return html.replace(meta, `$1${escapeAttribute(value)}$2`);
+}
+
+function setLink(html: string, rel: string, href: string): string {
+  const link = new RegExp(`(<link\\s+rel="${rel}"\\s+href=")[^"]*(")`);
+  if (!link.test(html)) throw new Error(`No <link rel="${rel}">`);
+  return html.replace(link, `$1${href}$2`);
+}
+
+/** The page in another language. `html` is index.html, its marked texts in English. */
+export function translatePage(html: string, language: Exclude<Language, 'en'>): string {
+  const translation: Readonly<Partial<Translation>> = TRANSLATIONS[language];
+  let page = html;
+  // From the end, so the positions found in the English stay right.
+  for (const { key, start, end, target } of markedTexts(html).sort((a, b) => b.start - a.start)) {
+    const text = translation[key];
+    if (text === undefined) throw new Error(`${language}: no translation for ${key}`);
+    page = page.slice(0, start) + (target ? escapeAttribute(text) : text) + page.slice(end);
+  }
+  const title = translation['page.title'] ?? en['page.title'];
+  const description = translation['page.description'] ?? en['page.description'];
+  page = page.replace(/<html lang="en">/, `<html lang="${language}">`);
+  page = page.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+  page = setMeta(page, 'name', 'description', description);
+  page = setMeta(page, 'property', 'og:title', title);
+  page = setMeta(page, 'property', 'og:description', description);
+  page = setMeta(page, 'property', 'og:url', languageAddress(language));
+  page = setMeta(page, 'property', 'og:locale', LOCALES[language]);
+  page = setMeta(page, 'name', 'twitter:title', title);
+  page = setMeta(page, 'name', 'twitter:description', description);
+  page = setLink(page, 'canonical', languageAddress(language));
+  // The page sits one folder down: ./assets/x.js becomes ../assets/x.js.
+  return page.replace(/(\s(?:src|href)=")\.\//g, '$1../');
+}
+
+const OTHER_LANGUAGES = Object.keys(LANGUAGES).filter((code) => code !== 'en') as Exclude<Language, 'en'>[];
+
+/** Writes fr/index.html… next to the built index.html, and serves them in development. */
+export function languagePages(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'ink6128-language-pages',
+    configResolved(config: ResolvedConfig) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    // Once Vite has written index.html with its final asset names.
+    closeBundle() {
+      const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+      for (const language of OTHER_LANGUAGES) {
+        mkdirSync(join(outDir, language), { recursive: true });
+        writeFileSync(join(outDir, language, 'index.html'), translatePage(html, language));
+      }
+    },
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use((request, response, next) => {
+        const match = /^\/(\w\w)\/(?:index\.html)?(?:[?#]|$)/.exec(request.url ?? '');
+        const language = OTHER_LANGUAGES.find((code) => code === match?.[1]);
+        if (!language) {
+          next();
+          return;
+        }
+        server
+          .transformIndexHtml('/index.html', readFileSync('index.html', 'utf8'))
+          .then((html) => {
+            response.setHeader('Content-Type', 'text/html; charset=utf-8');
+            response.end(translatePage(html, language));
+          })
+          .catch(next);
+      });
+    },
+  };
+}

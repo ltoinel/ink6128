@@ -7,7 +7,7 @@ import { renderIcons, setButton } from './ui/icons';
 import { createRenderer, FILTERS, type Filter, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindGames, launchGame, sharedGame, type GameHost, type GameListing } from './ui/games';
-import { t } from './i18n/i18n';
+import { siteRoot, t } from './i18n/i18n';
 import { bindLanguage, onLanguageChange } from './ui/translate-page';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
@@ -16,12 +16,14 @@ import { Tabs } from './ui/tabs';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
-const SYSTEM_ROM_URL = './roms/cpc6128.rom';
-const AMSDOS_ROM_URL = './roms/amsdos.rom';
+/** The ROMs, games and service worker sit at the site's root, also seen from /fr/ and the like. */
+const ROOT = siteRoot(location.pathname);
+const SYSTEM_ROM_URL = `${ROOT}roms/cpc6128.rom`;
+const AMSDOS_ROM_URL = `${ROOT}roms/amsdos.rom`;
 /** AMSDOS sits in expansion ROM slot 7, as in a real 6128. */
 const AMSDOS_SLOT = 7;
 /** Disk images published by the local server (see scripts/disk-server.ts). */
-const DISK_INDEX_URL = './disk/index.json';
+const DISK_INDEX_URL = `${ROOT}disk/index.json`;
 /** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
 const MAX_FRAME_MS = 100;
 const T_STATES_PER_MS = CPU_CLOCK / 1000;
@@ -415,7 +417,7 @@ async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | un
     const names = (await index.json()) as string[];
     const name = names.at(0);
     if (name === undefined) return undefined;
-    const image = await loadRom(`./disk/${encodeURIComponent(name)}`);
+    const image = await loadRom(`${ROOT}disk/${encodeURIComponent(name)}`);
     return { name, disk: parseDsk(image) };
   } catch (error) {
     console.warn('No start-up disc', error);
@@ -452,7 +454,7 @@ function bindViews(): void {
 function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker
-    .register('./sw.js')
+    .register(`${ROOT}sw.js`)
     .then(() => navigator.serviceWorker.ready)
     .then((registration) => {
       // What this first visit loaded before the worker was there.

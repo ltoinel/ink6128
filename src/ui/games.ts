@@ -3,7 +3,7 @@
  * picture on the label. A click puts the disc in drive A, restarts the CPC
  * and types the command that starts it.
  */
-import { t } from '../i18n/i18n';
+import { siteRoot, t } from '../i18n/i18n';
 import { onLanguageChange } from './translate-page';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
@@ -20,7 +20,8 @@ export interface GameListing {
 }
 
 /** Where npm run games writes the games, next to the page. */
-const GAMES_URL = 'games/';
+const gamesUrl = (): string =>
+  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}games/`;
 /** The query parameter of a shared link: ?disk=neonheat starts that game. */
 export const DISK_PARAM = 'disk';
 
@@ -51,7 +52,7 @@ export interface GameHost {
 }
 
 /** The games next to the page; none when they were not built. */
-export async function loadGameList(base = GAMES_URL): Promise<GameListing[]> {
+export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
   try {
     const response = await fetch(`${base}index.json`);
     if (!response.ok) return [];
@@ -63,7 +64,7 @@ export async function loadGameList(base = GAMES_URL): Promise<GameListing[]> {
 }
 
 /** Loads a game's disc and starts it. */
-export async function launchGame(game: GameListing, host: GameHost, base = GAMES_URL): Promise<void> {
+export async function launchGame(game: GameListing, host: GameHost, base = gamesUrl()): Promise<void> {
   const response = await fetch(`${base}${game.disk}`);
   if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
   const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
@@ -131,7 +132,11 @@ function label(game: GameListing, base: string): HTMLElement {
 }
 
 /** Fills the Disks screen; returns the games shown (none when there is no game). */
-export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_URL): Promise<GameListing[]> {
+export async function bindGames(
+  root: HTMLElement,
+  host: GameHost,
+  base = gamesUrl(),
+): Promise<GameListing[]> {
   const games = await loadGameList(base);
   const shelf = root.querySelector<HTMLElement>('.game-shelf');
   if (!shelf || games.length === 0) return [];

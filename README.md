@@ -71,8 +71,10 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   reloaded at every line of the first row on type 1.
 - 📦 **Installable app (PWA)**: install Ink6128 from the browser; the page, the ROMs and the
   games are kept for offline use.
-- 🌍 **Six languages**: English, French, Spanish, German, Italian and Portuguese, picked from
-  the browser or the menu in the top bar (`?lang=fr` in the address works too).
+- 🌍 **Six languages**: English, French, Spanish, German, Italian and Portuguese, each with its
+  own page ([ink6128.com/fr/](https://ink6128.com/fr/), `/es/`, `/de/`, `/it/`, `/pt/`) built
+  already translated for search engines. The root page follows the browser's language; the
+  menu in the top bar switches page (`?lang=fr` works too).
 - ❓ **Help page** in the app: getting started, keyboard, joystick, discs, cassettes, BASIC
   editor, states, display and sound, debugger, BASIC cheat sheet, troubleshooting, contact.
 
