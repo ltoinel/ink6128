@@ -5,8 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
+First stable release, live at <https://ink6128.com/>.
+
 ### Added
 
+- Disks screen: the games built from `games/` shown as 3" discs; a click inserts the disc,
+  resets the CPC and starts the game. Each disc has a shareable link
+  (`?disk=neonheat#emulator`) and a **Copy link** button.
+- Neon Heat, an original top-down crime game written in Z80 assembly, with the project's
+  own Z80 assembler (`npm run games`, `npm run neonheat:play` for a headless play-through).
+- CRTC types 0 to 4 (`?crtc=`), with their differences in registers, status and timing;
+  Gate Array interrupt and screen mode timing as on the real machine.
+- Six languages: English, French, Spanish, German, Italian and Portuguese. Each language
+  has its own page already translated in the HTML (`/fr/`, `/es/`, `/de/`, `/it/`, `/pt/`).
+- SEO: description, canonical address, hreflang links, Open Graph and Twitter cards with a
+  share image, structured data, `robots.txt` and `sitemap.xml`.
+- Help page: contact address and a comparison with the other CPC emulators.
+- Installable PWA with a service worker: the emulator, ROMs and games work offline.
+- MIT licence, security policy, `AGENTS.md` for coding agents.
 - Drive B and Format Track; modified discs are kept in IndexedDB and can be downloaded.
 - BASIC editor screen: write a listing, put it on a disc, run it or download it;
   `npm run mkdisk` builds discs from BASIC listings and binaries (AMSDOS file system writer).
@@ -32,6 +50,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Browser layer cleanup: one place builds the CPC 6128, shared DOM helpers, one table for
+  the keyboard shortcuts, the toolbar and status bar out of `main.ts`, and the page's
+  DOM-free logic tested and counted in coverage (590+ tests).
+- The language menu loads the other language's page instead of translating in place.
+- Vite 8 and TypeScript 6; Dependabot keeps the dependencies and actions up to date.
 - The machine is split into one module per chip (`memory`, `gate-array`, `ppi`, `psg`,
   `video`); the Z80 decoder is split into small, documented methods.
 - ROM and ZEXDOC downloads are pinned to a commit and verified by SHA-256; GitHub Actions
@@ -39,11 +62,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The service worker fetches pages from the network first: after a deployment, a cached
+  page asked for scripts that no longer existed and the emulator stayed on "Booting".
+- A damaged disc saved in the browser no longer stops the emulator from starting.
+- The CRT filter shows its scanlines again, with a CSS fallback without WebGL.
 - Keys typed in a text field of the page (BASIC editor, debugger) were also sent to the CPC.
 - `Cpc.reset()` now also resets the beam position and the pending cycle count.
 
-## [0.1.0] — 2026-12-04
+## [0.1.0] - 2026-12-04
 
 ### Added
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
+
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ltoinel/ink6128/releases/tag/v1.0.0
