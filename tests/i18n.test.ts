@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pageTexts } from '../scripts/page-texts';
 import { en } from '../src/i18n/en';
-import { LANGUAGES, pickLanguage, t, TRANSLATIONS, useLanguage } from '../src/i18n/i18n';
+import {
+  languageHref,
+  LANGUAGES,
+  pathLanguage,
+  pickLanguage,
+  siteRoot,
+  t,
+  TRANSLATIONS,
+  useLanguage,
+} from '../src/i18n/i18n';
 
 const page = pageTexts(readFileSync('index.html', 'utf8'));
 const keys = [...new Set([...page.keys(), ...Object.keys(en)])].sort();
@@ -44,6 +53,24 @@ describe('translations', () => {
     expect(pickLanguage('', 'fr', ['es'])).toBe('fr');
     expect(pickLanguage('', null, ['pt-BR', 'en'])).toBe('pt');
     expect(pickLanguage('?lang=xx', null, ['ja', 'zh'])).toBe('en');
+  });
+
+  it('takes the language of the page address before the saved choice', () => {
+    expect(pickLanguage('', 'de', ['es'], '/fr/')).toBe('fr');
+    expect(pickLanguage('?lang=it', 'de', ['es'], '/fr/')).toBe('it');
+    expect(pickLanguage('', 'de', ['es'], '/')).toBe('de');
+    expect(pathLanguage('/fr/index.html')).toBe('fr');
+    expect(pathLanguage('/en/')).toBeUndefined();
+    expect(pathLanguage('/xx/')).toBeUndefined();
+  });
+
+  it('links each language page and finds the site root from it', () => {
+    expect(languageHref('fr', '/', '?lang=de&crtc=1', '#help')).toBe('/fr/?crtc=1#help');
+    expect(languageHref('en', '/fr/', '', '#disks')).toBe('/#disks');
+    expect(languageHref('de', '/fr/index.html', '?disk=neonheat', '')).toBe('/de/?disk=neonheat');
+    expect(languageHref('es', '/ink6128/', '', '')).toBe('/ink6128/es/');
+    expect(siteRoot('/fr/')).toBe('../');
+    expect(siteRoot('/')).toBe('./');
   });
 
   it('translates the code texts, with English for what is missing', () => {

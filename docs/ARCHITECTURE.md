@@ -62,6 +62,7 @@ scripts/
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
+├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
 ```
 

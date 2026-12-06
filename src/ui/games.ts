@@ -5,8 +5,7 @@
  */
 import { t } from '../i18n/i18n';
 import { errorText } from './dom';
-import { GAMES_URL, gameLink, launchGame, loadGameList, type GameHost, type GameListing } from './game-list';
-import { onLanguageChange } from './translate-page';
+import { gamesUrl, gameLink, launchGame, loadGameList, type GameHost, type GameListing } from './game-list';
 
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -65,7 +64,11 @@ function label(game: GameListing, base: string): HTMLElement {
 }
 
 /** Fills the Disks screen; returns the games shown (none when there is no game). */
-export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_URL): Promise<GameListing[]> {
+export async function bindGames(
+  root: HTMLElement,
+  host: GameHost,
+  base = gamesUrl(),
+): Promise<GameListing[]> {
   const games = await loadGameList(base);
   const shelf = root.querySelector<HTMLElement>('.game-shelf');
   if (!shelf || games.length === 0) return [];
@@ -99,10 +102,6 @@ export async function bindGames(root: HTMLElement, host: GameHost, base = GAMES_
             host.flash(link);
           },
         );
-      });
-      onLanguageChange(() => {
-        share.textContent = t('games.copyLink');
-        disc.title = t('games.play', { title: game.title });
       });
       caption.append(make('strong', '', game.title), make('span', '', game.tagline), share);
       card.append(disc, caption);

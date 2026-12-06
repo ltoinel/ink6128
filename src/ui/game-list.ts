@@ -2,7 +2,7 @@
  * The games built next to the page (npm run games): their list, the links
  * that share them, and how one is started. No DOM here; games.ts draws them.
  */
-import { t } from '../i18n/i18n';
+import { siteRoot, t } from '../i18n/i18n';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
 /** One entry of games/index.json, written by npm run games. */
@@ -18,7 +18,8 @@ export interface GameListing {
 }
 
 /** Where npm run games writes the games, next to the page. */
-export const GAMES_URL = 'games/';
+export const gamesUrl = (): string =>
+  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}games/`;
 /** The query parameter of a shared link: ?disk=neonheat starts that game. */
 const DISK_PARAM = 'disk';
 const LISTING_FIELDS = ['id', 'title', 'tagline', 'labelColour', 'disk', 'label'] as const;
@@ -72,7 +73,7 @@ export function parseGameList(list: unknown): GameListing[] {
 }
 
 /** The games next to the page; none when they were not built. */
-export async function loadGameList(base = GAMES_URL): Promise<GameListing[]> {
+export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
   try {
     const response = await fetch(`${base}index.json`);
     if (!response.ok) return [];
@@ -83,7 +84,7 @@ export async function loadGameList(base = GAMES_URL): Promise<GameListing[]> {
 }
 
 /** Loads a game's disc and starts it. */
-export async function launchGame(game: GameListing, host: GameHost, base = GAMES_URL): Promise<void> {
+export async function launchGame(game: GameListing, host: GameHost, base = gamesUrl()): Promise<void> {
   const response = await fetch(`${base}${game.disk}`);
   if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
   const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));

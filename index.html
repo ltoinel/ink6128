@@ -10,12 +10,12 @@
     <meta name="author" content="Ludovic Toinel" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://ink6128.com/" />
-    <link rel="alternate" hreflang="en" href="https://ink6128.com/?lang=en" />
-    <link rel="alternate" hreflang="fr" href="https://ink6128.com/?lang=fr" />
-    <link rel="alternate" hreflang="es" href="https://ink6128.com/?lang=es" />
-    <link rel="alternate" hreflang="de" href="https://ink6128.com/?lang=de" />
-    <link rel="alternate" hreflang="it" href="https://ink6128.com/?lang=it" />
-    <link rel="alternate" hreflang="pt" href="https://ink6128.com/?lang=pt" />
+    <link rel="alternate" hreflang="en" href="https://ink6128.com/" />
+    <link rel="alternate" hreflang="fr" href="https://ink6128.com/fr/" />
+    <link rel="alternate" hreflang="es" href="https://ink6128.com/es/" />
+    <link rel="alternate" hreflang="de" href="https://ink6128.com/de/" />
+    <link rel="alternate" hreflang="it" href="https://ink6128.com/it/" />
+    <link rel="alternate" hreflang="pt" href="https://ink6128.com/pt/" />
     <link rel="alternate" hreflang="x-default" href="https://ink6128.com/" />
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -661,7 +661,7 @@
             <a href="#help-tape">Cassettes</a> · <a href="#help-editor">BASIC editor</a> ·
             <a href="#help-states">Save states</a> · <a href="#help-display">Display &amp; sound</a> ·
             <a href="#help-debugger">Debugger</a> · <a href="#help-basic">BASIC cheat sheet</a> ·
-            <a href="#help-trouble">Troubleshooting</a> ·
+            <a href="#help-trouble">Troubleshooting</a> · <a href="#help-compare">Other emulators</a> ·
             <a href="#help-contact">Contact</a>
           </nav>
 
@@ -960,6 +960,72 @@
               </li>
               <li><b>The machine is stuck</b>: <b>Reset</b>, or <b>Load state</b> if you saved one.</li>
             </ul>
+          </section>
+
+          <section id="help-compare" data-i18n="help.compare">
+            <h2>Ink6128 and other CPC emulators</h2>
+            <p>
+              Ink6128 runs in a browser tab: nothing to install, it works on any computer and offline once
+              installed as an app, and a game can be shared with a link. Long-standing desktop emulators go
+              further on accuracy and hardware: pick the one that suits what you want to do.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Emulator</th>
+                  <th>Runs on</th>
+                  <th>Best known for</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Ink6128</b></td>
+                  <td>Any browser, installable</td>
+                  <td>No install, BASIC editor, games and share links, six languages, open source (MIT)</td>
+                </tr>
+                <tr>
+                  <td>WinAPE</td>
+                  <td>Windows</td>
+                  <td>Built-in assembler and debugger, disc tools, Plus range and GX4000</td>
+                </tr>
+                <tr>
+                  <td>ACE-DL</td>
+                  <td>Desktop</td>
+                  <td>One of the most accurate emulators, used for demanding demos</td>
+                </tr>
+                <tr>
+                  <td>Caprice32 / Caprice Forever</td>
+                  <td>Windows, macOS, Linux</td>
+                  <td>Open source, actively developed, many peripherals</td>
+                </tr>
+                <tr>
+                  <td>Arnold</td>
+                  <td>Windows, macOS, Linux</td>
+                  <td>Open source, accurate emulation</td>
+                </tr>
+                <tr>
+                  <td>RetroVirtualMachine</td>
+                  <td>Desktop, and RVMPlayer on the web</td>
+                  <td>Polished interface, AMX mouse</td>
+                </tr>
+                <tr>
+                  <td>CPCEC</td>
+                  <td>Windows</td>
+                  <td>Very fast, small footprint</td>
+                </tr>
+                <tr>
+                  <td>tiny8bit (CHIPS)</td>
+                  <td>Any browser</td>
+                  <td>CPC 6128 next to other 8-bit machines, in WebAssembly</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Ink6128 does not emulate the 6128 Plus, the GX4000 or the 464 and 664 yet, and has no on-screen
+              keyboard for phones and tablets. The
+              <a href="https://www.cpcwiki.eu/index.php/Emulators">CPCWiki list of emulators</a> covers many
+              more.
+            </p>
           </section>
 
           <section id="help-contact" data-i18n="help.contact">
