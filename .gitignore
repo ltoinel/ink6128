@@ -1,6 +1,5 @@
 node_modules
 dist
-tests/fixtures/*.com
 coverage
 disk/*
 !disk/README.md

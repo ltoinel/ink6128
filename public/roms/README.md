@@ -12,4 +12,4 @@ copyright notices are kept and they are not sold. They are unmodified (the notic
 in the ROMs themselves) and are **not** covered by Ink6128's MIT licence.
 
 They come from the [Caprice32](https://github.com/ColinPitrat/caprice32) emulator
-(commit `5fb4644`). `npm run roms` checks their SHA-256.
+(commit `5fb4644`). `npm run roms` checks their SHA-256 (`scripts/check-assets.mjs`).

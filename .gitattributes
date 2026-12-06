@@ -1,0 +1,5 @@
+# Third-party files kept byte for byte: their SHA-256 is checked.
+*.rom binary
+*.com binary
+tests/fixtures/zexdoc.z80 -text
+tests/fixtures/COPYING.GPL-2.0 -text
