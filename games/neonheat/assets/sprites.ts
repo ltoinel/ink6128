@@ -63,8 +63,8 @@ interface CarLook {
   stripe?: number;
 }
 
-export const CAR_W = 12;
-export const CAR_L = 20;
+const CAR_W = 12;
+const CAR_L = 20;
 
 function carShape(look: CarLook): Shape {
   return (a, l) => {

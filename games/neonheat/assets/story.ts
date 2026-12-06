@@ -33,7 +33,7 @@ type Step =
   | ['reward', number];
 
 /** Five missions, a story of a newcomer making a name in Palmera Bay. */
-export const MISSIONS: Step[][] = [
+const MISSIONS: Step[][] = [
   [
     ['brief', ['FRESH START', '', 'WELCOME TO PALMERA BAY.', 'NO CASH, NO WHEELS:', 'TIME TO CHANGE THAT.', '',
       'WALK UP TO A CAR AND', 'PRESS FIRE TO TAKE IT.', 'THEN DRIVE TO YOUR ROOM', 'AT THE SUNSET MOTEL.']],
@@ -81,7 +81,7 @@ export const MISSIONS: Step[][] = [
 ]; // prettier-ignore
 
 /** Messages, by label. */
-export const TEXTS: Record<string, string> = {
+const TEXTS: Record<string, string> = {
   text_fire: 'PRESS FIRE',
   text_passed: 'MISSION PASSED!',
   text_paint: 'NEW PAINT JOB!',

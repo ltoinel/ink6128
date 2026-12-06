@@ -18,7 +18,7 @@ interface Instrument {
   arp?: number[];
 }
 
-export const INSTRUMENTS: Instrument[] = [
+const INSTRUMENTS: Instrument[] = [
   { name: 'lead', flags: 1, env: [13, 14, 13, 12, 11, 11, 10, 10, 9, 9, 9, 8, 8, 8, 7] },
   { name: 'bass', flags: 1, env: [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2] },
   {
@@ -43,7 +43,7 @@ const INSTRUMENT = Object.fromEntries(INSTRUMENTS.map((ins, i) => [ins.name, i])
 /** Drum sounds: instrument and the note it plays. */
 const DRUMS: Record<string, [string, string]> = { k: ['kick', 'c3'], s: ['snare', 'g4'], h: ['hat', 'c7'] };
 
-export function noteNumber(name: string): number {
+function noteNumber(name: string): number {
   const m = /^([a-g]#?)(\d)$/.exec(name);
   if (!m) throw new Error(`Bad note ${name}`);
   return NOTES.indexOf(m[1]) + (Number(m[2]) - 1) * 12;
@@ -166,7 +166,7 @@ const SFX: Record<string, Frame[]> = {
   ),
   spray: Array.from({ length: 30 }, (_, i): Frame => [0, 1 + (i % 3), i < 25 ? 11 : 30 - i, 2]),
 };
-export const SFX_NAMES = Object.keys(SFX);
+const SFX_NAMES = Object.keys(SFX);
 
 /** The music and effects as assembly source. */
 export function musicAsm(): string {

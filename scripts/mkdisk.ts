@@ -40,7 +40,7 @@ function parseInput(spec: string): Input {
 }
 
 /** The AMSDOS name: the file name in upper case, cut to 8.3. */
-export function amsdosName(path: string): string {
+function amsdosName(path: string): string {
   const extension = extname(path).slice(1, 4);
   const base = basename(path, extname(path))
     .replace(/[^A-Za-z0-9_-]/g, '')

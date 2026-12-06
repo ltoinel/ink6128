@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 /** URL prefix under which the disk directory is published. */
-export const DISK_URL = '/disk/';
+const DISK_URL = '/disk/';
 const INDEX = 'index.json';
 
 /** The .dsk images of a directory, sorted by name. */

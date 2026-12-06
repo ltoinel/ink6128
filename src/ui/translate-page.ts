@@ -81,7 +81,7 @@ export function onLanguageChange(listener: () => void): void {
   listeners.push(listener);
 }
 
-export function setLanguage(language: Language): void {
+function setLanguage(language: Language): void {
   useLanguage(language);
   localStorage.setItem(STORAGE_KEY, language);
   document.documentElement.lang = language;
