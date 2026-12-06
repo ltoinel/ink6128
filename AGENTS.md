@@ -12,7 +12,8 @@ User-facing docs are in [README.md](README.md), internals in
 - Vitest for tests (Node environment), ESLint (typescript-eslint, type-aware rules such as
   `no-unnecessary-condition`), Prettier.
 - Node.js 22+ (the version CI uses). Husky git hooks: a fast pre-commit (lint-staged, types,
-  no images) and a pre-push that runs what CI runs.
+  no images) and a pre-push with tests and build
+  (CI adds the coverage threshold).
 - Deployed as static files (GitHub Pages, custom domain `ink6128.com`), installable PWA
   (`public/manifest.webmanifest`, `public/sw.js`, registered in production only).
 
@@ -28,7 +29,7 @@ User-facing docs are in [README.md](README.md), internals in
 | `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
 | `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
 
-Run `npm run check` before pushing (the pre-push hook does). Coverage must stay at or above 90 %.
+The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 %.
 
 ## Layout
 

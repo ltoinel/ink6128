@@ -15,8 +15,9 @@ Two git hooks run for you:
 
 - **pre-commit** (a few seconds): refuses disc, tape and ROM images, runs Prettier and ESLint
   on the staged files, then the type checker.
-- **pre-push**: everything CI runs (format, lint, types, tests with the coverage threshold,
-  build), plus the ZEXDOC Z80 exerciser when `src/z80/` changed.
+- **pre-push** (about a minute): format, lint, types, tests and build, plus the ZEXDOC Z80
+  exerciser when `src/z80/` changed. CI also checks the coverage threshold
+  (`npm run check`, slower).
 
 Run the same checks by hand with:
 
