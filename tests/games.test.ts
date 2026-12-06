@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadGames } from '../scripts/build-games';
 import { autostartCommand, parseDsk, type DiskImage } from '../src/disk/dsk';
-import { gameLink, launchGame, loadGameList, sharedGame, type GameListing } from '../src/ui/games';
+import {
+  gameLink,
+  launchGame,
+  loadGameList,
+  parseGameList,
+  sharedGame,
+  type GameListing,
+} from '../src/ui/game-list';
 
 describe('games', () => {
   it('builds every game of games/ with a disc that starts by itself and a PNG label', async () => {
@@ -54,13 +61,47 @@ describe('games', () => {
     }
   }, 60_000);
 
-  it('shows no games when the list is missing', async () => {
+  it('shows no games when the list is missing or unreadable', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
     try {
+      expect(await loadGameList()).toEqual([]);
+      vi.stubGlobal('fetch', () => Promise.resolve(new Response('not json')));
       expect(await loadGameList()).toEqual([]);
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('the game list', () => {
+  const good: GameListing = {
+    id: 'neonheat',
+    title: 'Neon Heat',
+    tagline: '',
+    labelColour: '#fff',
+    disk: 'neonheat.dsk',
+    label: 'neonheat.png',
+  };
+
+  it('keeps the well-formed entries and skips the others', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const list = [
+      good,
+      null,
+      'neonheat',
+      { ...good, title: 42 },
+      { ...good, id: '' },
+      { id: 'x', title: 'X', disk: 'x.dsk' },
+      { ...good, id: 'other' },
+    ];
+    expect(parseGameList(list)).toEqual([good, { ...good, id: 'other' }]);
+    expect(warn).toHaveBeenCalledTimes(5);
+    warn.mockRestore();
+  });
+
+  it('is empty when the file is not a list', () => {
+    expect(parseGameList({ games: [good] })).toEqual([]);
+    expect(parseGameList(undefined)).toEqual([]);
   });
 });
 

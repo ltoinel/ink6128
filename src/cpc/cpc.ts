@@ -17,6 +17,8 @@ export { SCREEN_HEIGHT, SCREEN_WIDTH } from './video';
 
 /** The Z80 runs at 4 MHz; the CRTC is clocked at 1 MHz (one character per microsecond). */
 export const CPU_CLOCK = 4_000_000;
+/** AMSDOS sits in expansion ROM slot 7, as in a real 6128. */
+export const AMSDOS_SLOT = 7;
 const T_STATES_PER_CHAR = 4;
 
 /**
@@ -277,4 +279,9 @@ export class Cpc implements Z80Bus, CrtcListener {
   vsyncEnd(): void {
     // Nothing on the CPC reacts to the end of VSYNC.
   }
+}
+
+/** A CPC 6128 as sold: the system ROM (OS and BASIC 1.1) and AMSDOS in its slot. */
+export function cpc6128(system: Uint8Array, amsdos: Uint8Array, options: CpcOptions = {}): Cpc {
+  return new Cpc({ system, upper: { [AMSDOS_SLOT]: amsdos } }, options);
 }

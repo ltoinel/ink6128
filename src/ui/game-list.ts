@@ -1,0 +1,96 @@
+/**
+ * The games built next to the page (npm run games): their list, the links
+ * that share them, and how one is started. No DOM here; games.ts draws them.
+ */
+import { siteRoot, t } from '../i18n/i18n';
+import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
+
+/** One entry of games/index.json, written by npm run games. */
+export interface GameListing {
+  id: string;
+  title: string;
+  tagline: string;
+  /** The label's paper colour (CSS). */
+  labelColour: string;
+  /** The disc and label picture, relative to the list. */
+  disk: string;
+  label: string;
+}
+
+/** Where npm run games writes the games, next to the page. */
+export const gamesUrl = (): string =>
+  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}games/`;
+/** The query parameter of a shared link: ?disk=neonheat starts that game. */
+const DISK_PARAM = 'disk';
+const LISTING_FIELDS = ['id', 'title', 'tagline', 'labelColour', 'disk', 'label'] as const;
+/** Fields a game cannot do without; the others may be empty. */
+const REQUIRED_FIELDS = ['id', 'title', 'disk'] as const;
+
+/**
+ * The address that opens the emulator with this game running. The machine's
+ * parameters (CRTC type…) are kept; the language is left out, so whoever opens
+ * the link gets their own.
+ */
+export function gameLink(id: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('lang');
+  params.set(DISK_PARAM, id);
+  return `?${params.toString()}#emulator`;
+}
+
+/** The game a shared link asks for (?disk=), if there is one by that name. */
+export function sharedGame(games: readonly GameListing[], search: string): GameListing | undefined {
+  const id = new URLSearchParams(search).get(DISK_PARAM);
+  return id === null ? undefined : games.find((game) => game.id === id);
+}
+
+export interface GameHost {
+  /** Puts a disc in drive A. */
+  insert(disk: DiskImage, name: string): void;
+  /** Restarts the CPC, then types this command once BASIC is ready. */
+  boot(command: string): void;
+  flash(text: string): void;
+}
+
+function isListing(entry: unknown): entry is GameListing {
+  if (typeof entry !== 'object' || entry === null) return false;
+  const fields = entry as Record<string, unknown>;
+  return (
+    LISTING_FIELDS.every((field) => typeof fields[field] === 'string') &&
+    REQUIRED_FIELDS.every((field) => fields[field] !== '')
+  );
+}
+
+/** The well-formed entries of a games/index.json; the others are skipped. */
+export function parseGameList(list: unknown): GameListing[] {
+  if (!Array.isArray(list)) return [];
+  const games: GameListing[] = [];
+  list.forEach((entry: unknown, i) => {
+    if (isListing(entry)) games.push(entry);
+    else console.warn(`Skipping entry ${i} of the game list: not a valid game`, entry);
+  });
+  return games;
+}
+
+/** The games next to the page; none when they were not built. */
+export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
+  try {
+    const response = await fetch(`${base}index.json`);
+    if (!response.ok) return [];
+    return parseGameList(await response.json());
+  } catch {
+    return [];
+  }
+}
+
+/** Loads a game's disc and starts it. */
+export async function launchGame(game: GameListing, host: GameHost, base = gamesUrl()): Promise<void> {
+  const response = await fetch(`${base}${game.disk}`);
+  if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
+  const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
+  const command = autostartCommand(disk);
+  if (!command) throw new Error(`${game.disk} has no program to run`);
+  host.insert(disk, game.disk);
+  host.boot(command);
+  host.flash(t('games.loading', { title: game.title }));
+}

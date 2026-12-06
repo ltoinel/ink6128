@@ -23,7 +23,6 @@ const ATTRIBUTES = [
 ] as const;
 
 const english = new WeakMap<HTMLElement, Partial<Record<string, string>>>();
-const listeners: (() => void)[] = [];
 
 function translate(root: ParentNode): void {
   for (const [marker, attribute] of ATTRIBUTES) {
@@ -76,19 +75,6 @@ const LOCALES: Readonly<Record<Language, string>> = {
   it: 'it_IT',
   pt: 'pt_PT',
 };
-
-/** Called after each change of language, for the texts set by the code. */
-export function onLanguageChange(listener: () => void): void {
-  listeners.push(listener);
-}
-
-export function setLanguage(language: Language): void {
-  useLanguage(language);
-  localStorage.setItem(STORAGE_KEY, language);
-  document.documentElement.lang = language;
-  translate(document);
-  for (const listener of listeners) listener();
-}
 
 /** Picks the language at start-up and fills the language menu. */
 export function bindLanguage(select: HTMLSelectElement): void {

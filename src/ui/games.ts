@@ -3,77 +3,9 @@
  * picture on the label. A click puts the disc in drive A, restarts the CPC
  * and types the command that starts it.
  */
-import { siteRoot, t } from '../i18n/i18n';
-import { onLanguageChange } from './translate-page';
-import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
-
-/** One entry of games/index.json, written by npm run games. */
-export interface GameListing {
-  id: string;
-  title: string;
-  tagline: string;
-  /** The label's paper colour (CSS). */
-  labelColour: string;
-  /** The disc and label picture, relative to the list. */
-  disk: string;
-  label: string;
-}
-
-/** Where npm run games writes the games, next to the page. */
-const gamesUrl = (): string =>
-  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}games/`;
-/** The query parameter of a shared link: ?disk=neonheat starts that game. */
-export const DISK_PARAM = 'disk';
-
-/**
- * The address that opens the emulator with this game running. The machine's
- * parameters (CRTC type…) are kept; the language is left out, so whoever opens
- * the link gets their own.
- */
-export function gameLink(id: string, search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete('lang');
-  params.set(DISK_PARAM, id);
-  return `?${params.toString()}#emulator`;
-}
-
-/** The game a shared link asks for (?disk=), if there is one by that name. */
-export function sharedGame(games: readonly GameListing[], search: string): GameListing | undefined {
-  const id = new URLSearchParams(search).get(DISK_PARAM);
-  return id === null ? undefined : games.find((game) => game.id === id);
-}
-
-export interface GameHost {
-  /** Puts a disc in drive A. */
-  insert(disk: DiskImage, name: string): void;
-  /** Restarts the CPC, then types this command once BASIC is ready. */
-  boot(command: string): void;
-  flash(text: string): void;
-}
-
-/** The games next to the page; none when they were not built. */
-export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
-  try {
-    const response = await fetch(`${base}index.json`);
-    if (!response.ok) return [];
-    const list = (await response.json()) as unknown;
-    return Array.isArray(list) ? (list as GameListing[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Loads a game's disc and starts it. */
-export async function launchGame(game: GameListing, host: GameHost, base = gamesUrl()): Promise<void> {
-  const response = await fetch(`${base}${game.disk}`);
-  if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
-  const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
-  const command = autostartCommand(disk);
-  if (!command) throw new Error(`${game.disk} has no program to run`);
-  host.insert(disk, game.disk);
-  host.boot(command);
-  host.flash(t('games.loading', { title: game.title }));
-}
+import { t } from '../i18n/i18n';
+import { errorText } from './dom';
+import { gamesUrl, gameLink, launchGame, loadGameList, type GameHost, type GameListing } from './game-list';
 
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -154,7 +86,7 @@ export async function bindGames(
         disc.getBoundingClientRect(); // a reflow restarts the animation
         disc.classList.add('inserting');
         launchGame(game, host, base).catch((error: unknown) => {
-          host.flash(`${game.title}: ${error instanceof Error ? error.message : String(error)}`);
+          host.flash(`${game.title}: ${errorText(error)}`);
         });
       });
       const caption = make('figcaption', 'game-caption');
@@ -170,10 +102,6 @@ export async function bindGames(
             host.flash(link);
           },
         );
-      });
-      onLanguageChange(() => {
-        share.textContent = t('games.copyLink');
-        disc.title = t('games.play', { title: game.title });
       });
       caption.append(make('strong', '', game.title), make('span', '', game.tagline), share);
       card.append(disc, caption);

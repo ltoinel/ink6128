@@ -38,7 +38,7 @@ export const PEN = Object.fromEntries(PEN_NAMES.map((n, i) => [n, i])) as Record
 /** Gate Array colour values (&40 + hardware number) of the 16 pens. */
 export const GATE_ARRAY_COLOURS = PEN_NAMES.map((n) => 0x40 | HARDWARE[PENS[n]]);
 
-export const penRgb = (pen: number): readonly [number, number, number] =>
+const penRgb = (pen: number): readonly [number, number, number] =>
   HARDWARE_PALETTE[HARDWARE[PENS[PEN_NAMES[pen]]]];
 
 /** Mode 0: two pixels per byte, the bits of the pens interleaved. */

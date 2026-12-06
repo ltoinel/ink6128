@@ -18,9 +18,9 @@ export interface Z80Bus {
 export const FLAG_C = 0x01;
 export const FLAG_N = 0x02;
 export const FLAG_PV = 0x04;
-export const FLAG_X = 0x08;
+const FLAG_X = 0x08;
 export const FLAG_H = 0x10;
-export const FLAG_Y = 0x20;
+const FLAG_Y = 0x20;
 export const FLAG_Z = 0x40;
 export const FLAG_S = 0x80;
 /** The two undocumented flags, copies of bits 3 and 5 of a result. */

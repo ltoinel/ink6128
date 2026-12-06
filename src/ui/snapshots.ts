@@ -1,11 +1,11 @@
 import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { loadSnapshot, saveSnapshot } from '../cpc/snapshot';
+import { child, errorText } from './dom';
+import { onShortcut } from './shortcuts';
 import { download, storage } from './storage';
 
 const QUICK_SLOT = 'quick-state';
-const SAVE_KEY = 'F2';
-const LOAD_KEY = 'F4';
 
 export interface SnapshotControls {
   /** Loads a .sna file chosen or dropped by the user. */
@@ -17,11 +17,7 @@ export interface SnapshotControls {
  * plus .SNA export and import, compatible with other CPC emulators.
  */
 export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string) => void): SnapshotControls {
-  const button = (action: string): HTMLElement => {
-    const found = root.querySelector<HTMLElement>(`[data-action=${action}]`);
-    if (!found) throw new Error(`Missing snapshot button ${action}`);
-    return found;
-  };
+  const button = (action: string): HTMLElement => child(root, `[data-action=${action}]`);
   const loadButton = button('load-state');
 
   const save = async (): Promise<void> => {
@@ -36,7 +32,7 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
     notify(t('flash.stateRestored'));
   };
   const report = (error: unknown): void => {
-    notify(error instanceof Error ? error.message : String(error));
+    notify(errorText(error));
   };
 
   button('save-state').addEventListener('click', () => {
@@ -48,10 +44,11 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
   button('export-state').addEventListener('click', () => {
     download(saveSnapshot(cpc), `ink6128-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.sna`);
   });
-  window.addEventListener('keydown', (event) => {
-    if (event.code !== SAVE_KEY && event.code !== LOAD_KEY) return;
-    event.preventDefault();
-    (event.code === SAVE_KEY ? save() : restore()).catch(report);
+  onShortcut('saveState', () => {
+    save().catch(report);
+  });
+  onShortcut('loadState', () => {
+    restore().catch(report);
   });
   storage
     .get(QUICK_SLOT)

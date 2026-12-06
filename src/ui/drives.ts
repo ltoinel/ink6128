@@ -2,18 +2,15 @@ import type { Cpc } from '../cpc/cpc';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
 import { t } from '../i18n/i18n';
-import { debounce, download, storage } from './storage';
+import { bindFileInput, child, errorText, onActions } from './dom';
+import { debounce } from './debounce';
+import { restoreSavedDisc } from './saved-disc';
+import { download, storage } from './storage';
 
 const DRIVE_LETTERS = ['A', 'B'] as const;
 /** Disc writes are saved to the browser a moment after the CPC stops writing. */
 const SAVE_DELAY_MS = 1000;
 const storageKey = (drive: number): string => `drive-${DRIVE_LETTERS[drive]}`;
-
-function child(root: HTMLElement, selector: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`Missing ${selector}`);
-  return found;
-}
 
 /**
  * One disc drive in the page: shows the disc, inserts, creates, downloads and
@@ -26,7 +23,6 @@ export class DrivePanel {
   private readonly commandText: HTMLElement;
   private readonly modifiedBadge: HTMLElement;
   private readonly buttons: Record<'run' | 'download' | 'eject', HTMLElement>;
-  private readonly fileInput: HTMLInputElement;
   private readonly save = debounce(() => {
     void this.persist();
   }, SAVE_DELAY_MS);
@@ -41,7 +37,6 @@ export class DrivePanel {
     this.nameText = child(root, '.drive-name');
     this.commandText = child(root, '.drive-command');
     this.modifiedBadge = child(root, '.drive-modified');
-    this.fileInput = child(root, 'input[type=file]') as HTMLInputElement;
     this.buttons = {
       run: child(root, '[data-action=run]'),
       download: child(root, '[data-action=download]'),
@@ -70,7 +65,7 @@ export class DrivePanel {
       this.insert(parseDsk(new Uint8Array(await file.arrayBuffer())), file.name);
     } catch (error) {
       this.insert(undefined);
-      this.nameText.textContent = `${file.name}: ${error instanceof Error ? error.message : String(error)}`;
+      this.nameText.textContent = `${file.name}: ${errorText(error)}`;
     }
   }
 
@@ -82,17 +77,10 @@ export class DrivePanel {
 
   /** Puts back the disc this drive held in the previous visit. */
   async restore(): Promise<boolean> {
-    const stored = await storage.get(storageKey(this.drive)).catch(() => undefined);
-    if (!stored) return false;
-    try {
-      this.insert(parseDsk(stored.bytes), stored.name, stored.modified ?? false);
-      return true;
-    } catch (error) {
-      // A damaged copy must not keep the CPC from starting: forget it.
-      console.warn('Dropping a saved disc that cannot be read', error);
-      await storage.remove(storageKey(this.drive)).catch(() => undefined);
-      return false;
-    }
+    const saved = await restoreSavedDisc(storage, storageKey(this.drive));
+    if (!saved) return false;
+    this.insert(saved.disk, saved.name, saved.modified);
+    return true;
   }
 
   private async persist(): Promise<void> {
@@ -112,29 +100,24 @@ export class DrivePanel {
   }
 
   private bind(): void {
-    const on = (action: string, handler: () => void): void => {
-      child(this.root, `[data-action=${action}]`).addEventListener('click', handler);
-    };
-    on('run', () => {
-      if (this.runCommand) this.type(`${this.runCommand}\n`);
+    const chooseFile = bindFileInput(this.root, (file) => {
+      void this.insertFile(file);
     });
-    on('insert', () => {
-      this.fileInput.click();
-    });
-    on('new', () => {
-      this.insert(createBlankDisk(), 'blank.dsk');
-    });
-    on('download', () => {
-      const disk = this.disk;
-      if (disk) download(serializeDsk(disk), this.name || 'disc.dsk');
-    });
-    on('eject', () => {
-      this.insert(undefined);
-    });
-    this.fileInput.addEventListener('change', () => {
-      const file = this.fileInput.files?.[0];
-      if (file) void this.insertFile(file);
-      this.fileInput.value = '';
+    onActions(this.root, {
+      run: () => {
+        if (this.runCommand) this.type(`${this.runCommand}\n`);
+      },
+      insert: chooseFile,
+      new: () => {
+        this.insert(createBlankDisk(), 'blank.dsk');
+      },
+      download: () => {
+        const disk = this.disk;
+        if (disk) download(serializeDsk(disk), this.name || 'disc.dsk');
+      },
+      eject: () => {
+        this.insert(undefined);
+      },
     });
   }
 
@@ -157,11 +140,9 @@ export class DrivePanel {
 
 /** Creates the panels of drives A and B and routes disc writes to them. */
 export function createDrives(cpc: Cpc, type: (text: string) => void): DrivePanel[] {
-  const panels = DRIVE_LETTERS.map((_, drive) => {
-    const root = document.querySelector<HTMLElement>(`.drive[data-drive="${drive}"]`);
-    if (!root) throw new Error(`Missing panel for drive ${drive}`);
-    return new DrivePanel(root, cpc, drive, type);
-  });
+  const panels = DRIVE_LETTERS.map(
+    (_, drive) => new DrivePanel(child(document, `.drive[data-drive="${drive}"]`), cpc, drive, type),
+  );
   cpc.fdc.onWrite = (drive) => {
     panels[drive].written();
   };

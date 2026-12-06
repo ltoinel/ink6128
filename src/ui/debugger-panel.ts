@@ -2,6 +2,8 @@ import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
 import { hex16 } from '../z80/disasm';
+import { child } from './dom';
+import { onShortcut, type Shortcut } from './shortcuts';
 
 /** What the panel needs from the emulator loop. */
 export interface DebugHost {
@@ -13,15 +15,33 @@ const CODE_LINES = 18;
 const MEMORY_ROWS = 8;
 /** While the machine runs, the panel is refreshed every few frames only. */
 const REFRESH_FRAMES = 10;
-const KEYS = { break: 'F9', step: 'F7', over: 'F8' } as const;
 
 const plain = (value: number, digits: number): string =>
   value.toString(16).toUpperCase().padStart(digits, '0');
 
-function field(root: HTMLElement, name: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(`[data-field="${name}"]`);
-  if (!found) throw new Error(`Missing debugger field ${name}`);
-  return found;
+const field = (root: HTMLElement, name: string): HTMLElement => child(root, `[data-field="${name}"]`);
+
+/** The panel's buttons, by their data-action. */
+const ACTIONS = { break: 'break', step: 'step', over: 'over' } as const;
+type Action = keyof typeof ACTIONS;
+/** The panel's address forms, by their data-form. */
+const FORMS = { goto: 'goto', memory: 'memory', breakpoint: 'breakpoint' } as const;
+type Form = keyof typeof FORMS;
+const SHORTCUT_ACTIONS: readonly [Shortcut, Action][] = [
+  ['debugBreak', 'break'],
+  ['debugStep', 'step'],
+  ['debugOver', 'over'],
+];
+
+/** A value read from the page that must name one of the keys of names; a typo throws. */
+function named<T extends string>(
+  names: Readonly<Record<T, string>>,
+  value: string | undefined,
+  what: string,
+): T {
+  if (value === undefined || !Object.hasOwn(names, value))
+    throw new Error(`Unknown debugger ${what}: ${value}`);
+  return value as T;
 }
 
 /**
@@ -48,13 +68,15 @@ export class DebuggerPanel {
       event.preventDefault();
       this.onSubmit(event.target as HTMLFormElement);
     });
-    window.addEventListener('keydown', (event) => {
-      if (!this.visible) return;
-      const action = Object.entries(KEYS).find(([, key]) => key === event.code)?.[0];
-      if (!action) return;
-      event.preventDefault();
-      this.run(action);
-    });
+    for (const [shortcut, action] of SHORTCUT_ACTIONS) {
+      onShortcut(
+        shortcut,
+        () => {
+          this.run(action);
+        },
+        () => this.visible,
+      );
+    }
   }
 
   get visible(): boolean {
@@ -79,7 +101,7 @@ export class DebuggerPanel {
     if (++this.frames % REFRESH_FRAMES === 0) this.update();
   }
 
-  private run(action: string): void {
+  private run(action: Action): void {
     this.codeAddress = undefined;
     switch (action) {
       case 'break':
@@ -103,7 +125,7 @@ export class DebuggerPanel {
     const target = event.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>('button[data-action]');
     if (button) {
-      this.run(button.dataset.action ?? '');
+      this.run(named(ACTIONS, button.dataset.action, 'action'));
       return;
     }
     const line = target.closest<HTMLElement>('[data-address]');
@@ -119,10 +141,11 @@ export class DebuggerPanel {
   private onSubmit(form: HTMLFormElement): void {
     const input = form.elements.namedItem('address') as HTMLInputElement | null;
     if (!input) return;
+    const kind: Form = named(FORMS, form.dataset.form, 'form');
     const address = parseAddress(input.value, this.debug.registers());
     input.classList.toggle('invalid', address === undefined);
     if (address === undefined) return;
-    switch (form.dataset.form) {
+    switch (kind) {
       case 'goto':
         this.codeAddress = address;
         break;

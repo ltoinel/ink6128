@@ -1,0 +1,163 @@
+import type { AudioOutput } from '../audio';
+import type { Psg } from '../cpc/psg';
+import { t } from '../i18n/i18n';
+import type { KeyboardInput } from '../input';
+import { byId } from './dom';
+import { setButton } from './icons';
+import { FILTERS, type Filter, type Renderer } from './renderer';
+
+/** The display filter is remembered between visits. */
+const FILTER_KEY = 'ink6128-filter';
+
+/** What the toolbar drives. */
+export interface ToolbarDevices {
+  readonly renderer: Renderer;
+  readonly audio: AudioOutput;
+  readonly psg: Psg;
+  readonly input: KeyboardInput;
+  /** The canvas, given the focus back after a click. */
+  readonly screen: HTMLElement;
+  /** What goes full screen. */
+  readonly monitor: HTMLElement;
+}
+
+/** What the toolbar asks of the emulator. */
+export interface ToolbarHost {
+  readonly paused: boolean;
+  togglePause(): void;
+  reset(): void;
+  flash(text: string): void;
+}
+
+/** The buttons over the screen: pause, reset, full screen, sound, joystick, display filter. */
+export class Toolbar {
+  private readonly pauseButton = byId('btn-pause');
+  private readonly soundButton = byId('btn-sound');
+  private readonly filterButton = byId('btn-filter');
+  private readonly joystickButton = byId('btn-joystick');
+  private readonly crtOverlay = byId('crt');
+  /** The browser refused to start audio. */
+  private soundFailed = false;
+
+  constructor(
+    private readonly devices: ToolbarDevices,
+    private readonly host: ToolbarHost,
+  ) {
+    // ?filter=sharp in the URL overrides the remembered choice.
+    const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
+    devices.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
+    this.showFilter();
+    this.bind();
+  }
+
+  private bind(): void {
+    this.pauseButton.addEventListener('click', () => {
+      this.host.togglePause();
+    });
+    byId('btn-reset').addEventListener('click', () => {
+      this.host.reset();
+    });
+    byId('btn-fullscreen').addEventListener('click', () => {
+      this.devices.monitor.requestFullscreen().catch((error: unknown) => {
+        console.warn('Fullscreen refused', error);
+      });
+    });
+    this.soundButton.addEventListener('click', () => {
+      this.toggleMute();
+    });
+    // Browsers only start audio after a user gesture: use the first one.
+    for (const type of ['pointerdown', 'keydown'] as const) {
+      window.addEventListener(
+        type,
+        () => {
+          this.enableSound();
+        },
+        { once: true },
+      );
+    }
+    this.joystickButton.addEventListener('click', () => {
+      this.joystickButton.setAttribute('aria-pressed', String(this.toggleJoystick()));
+      this.devices.screen.focus();
+    });
+    this.filterButton.addEventListener('click', () => {
+      this.nextFilter();
+    });
+  }
+
+  /** Writes again every text of the toolbar, after a change of language or state. */
+  showTexts(): void {
+    this.showPause();
+    this.showSound();
+    this.showFilter();
+  }
+
+  showPause(): void {
+    const paused = this.host.paused;
+    setButton(this.pauseButton, paused ? 'play' : 'pause', t(paused ? 'toolbar.resume' : 'toolbar.pause'));
+  }
+
+  /** Starts audio; must be called from a user gesture (browser autoplay policy). */
+  private enableSound(): void {
+    const { audio, psg } = this.devices;
+    if (audio.running) return;
+    audio
+      .start()
+      .then((sampleRate) => {
+        psg.enableOutput(sampleRate);
+        this.showSound();
+      })
+      .catch((error: unknown) => {
+        console.warn('Audio unavailable', error);
+        this.soundFailed = true;
+        this.showSound();
+      });
+  }
+
+  private toggleMute(): void {
+    const audio = this.devices.audio;
+    if (!audio.running) {
+      this.enableSound();
+      return;
+    }
+    audio.muted = !audio.muted;
+    this.showSound();
+  }
+
+  private showSound(): void {
+    const audio = this.devices.audio;
+    const on = audio.running && !audio.muted;
+    this.soundButton.setAttribute('aria-pressed', String(on));
+    const label = this.soundFailed ? 'toolbar.noSound' : on ? 'toolbar.soundOn' : 'toolbar.soundOff';
+    setButton(this.soundButton, on ? 'sound-on' : 'sound-off', t(label));
+  }
+
+  /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */
+  private toggleJoystick(): boolean {
+    const input = this.devices.input;
+    input.joystickMode = !input.joystickMode;
+    input.releaseAll();
+    this.host.flash(t(input.joystickMode ? 'flash.joystickOn' : 'flash.joystickOff'));
+    return input.joystickMode;
+  }
+
+  /** Cycles through the display filters: CRT, sharp pixels, smoothed edges. */
+  private nextFilter(): void {
+    const renderer = this.devices.renderer;
+    const filters = this.filters();
+    const next: Filter = filters[(filters.indexOf(renderer.filter) + 1) % filters.length];
+    renderer.filter = next;
+    localStorage.setItem(FILTER_KEY, next);
+    this.showFilter();
+  }
+
+  /** Without WebGL, CRT is a CSS overlay and Smooth is not offered. */
+  private filters(): readonly Filter[] {
+    return this.devices.renderer.filtered ? FILTERS : FILTERS.filter((f) => f !== 'smooth');
+  }
+
+  private showFilter(): void {
+    const renderer = this.devices.renderer;
+    this.crtOverlay.hidden = renderer.filtered || renderer.filter !== 'crt';
+    setButton(this.filterButton, 'crt', t(`filter.${renderer.filter}`));
+  }
+}

@@ -32,14 +32,25 @@ src/
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
 ├── input.ts              Browser keyboard events → CPC matrix (DOM-free, unit tested)
 ├── joystick.ts           Joystick keys and gamepad → CPC joystick
-├── audio.ts              Web Audio output (AudioWorklet)   ┐
+├── audio.ts              Web Audio output (AudioWorklet), browser only
 ├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
 │                         fr / es / de / it / pt translations
-├── ui/                   Renderer (WebGL filters), panels: ├ browser only,
-│                         drives, tape, states, debugger,   │ left out of the
-│                         BASIC editor, Disks screen, tabs, │ coverage figures
-│                         page translation, icons, storage  │
-└── main.ts               Views, controls, frame loop       ┘
+├── ui/                   The page around the machine:
+│   ├── file-kind.ts      Routes an opened or dropped file: disc, snapshot, tape   ┐ DOM-free,
+│   ├── game-list.ts      games/index.json (validated), shared links, game start   │ unit tested
+│   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
+│   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
+│   ├── debounce.ts       Batches the saves of disc writes                         ┘
+│   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
+│   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
+│   ├── status-bar.ts     Running light, short messages, speed readout             │
+│   ├── drives.ts         Drive A and B panels; tape-panel.ts the cassette deck    │ browser only,
+│   ├── snapshots.ts      Quick state, .SNA files; storage.ts (IndexedDB)          │ left out of
+│   ├── debugger-panel.ts Registers, code, stack, memory, breakpoints              │ the coverage
+│   ├── basic-editor.ts   BASIC listing to disc; games.ts the Disks screen         │ figures
+│   ├── tabs.ts           Panel tabs; icons.ts button icons; translate-page.ts     │
+│   └── dom.ts            Shared element lookups, action buttons, file inputs      ┘
+└── main.ts               Views, frame loop, wiring (browser only)
 games/
 ├── types.ts              What a game offers the page (title, disc, label picture)
 └── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
@@ -47,6 +58,7 @@ scripts/
 ├── build-games.ts        Builds every game into public/games/ for the Disks screen
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── fetch-assets.mjs      Downloads ROMs / ZEXDOC from pinned commits, checks SHA-256
+├── roms.ts               Reads the downloaded ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
@@ -91,7 +103,8 @@ Chips never reference `Cpc`: they receive what they need through small interface
 
 ## CRTC types
 
-`new Cpc(roms, { crtcType })` (or `?crtc=` in the browser) picks one of the five CRTCs found
+`new Cpc(roms, { crtcType })`, or `cpc6128(system, amsdos, { crtcType })` which puts AMSDOS in
+its slot (`?crtc=` in the browser), picks one of the five CRTCs found
 in CPCs; type 0 is the default. `Crtc` keeps a single counting engine and branches on the
 type only where the chips are known to differ:
 
@@ -158,6 +171,7 @@ high-pass filter removes the DC offset of the chip's unipolar output.
 | Unit           | `tests/<component>.test.ts`     | each chip against its datasheet behaviour                      |
 | Machine        | `tests/cpc-bus.test.ts`         | I/O decoding, interrupt rate, timing, reset                    |
 | Firmware (E2E) | `tests/firmware.test.ts`        | real ROMs: boot, BASIC, 128K, AMSDOS, drive B, tape, snapshots |
+| Page logic     | `tests/ui-logic.test.ts` and co | file routing, saved discs, game list, shortcuts (DOM-free)     |
 | CPU exerciser  | `npm run zexdoc` (weekly in CI) | every Z80 instruction and flag against real silicon            |
 
 Disc tests build their images in memory (`tests/helpers/dsk-builder.ts`): no commercial
