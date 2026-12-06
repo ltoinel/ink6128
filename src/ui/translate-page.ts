@@ -5,6 +5,7 @@
  */
 import {
   currentLanguage,
+  languageHref,
   LANGUAGES,
   pageText,
   pickLanguage,
@@ -57,14 +58,14 @@ function describe(): void {
 }
 
 const SITE = 'https://ink6128.com/';
-/** One fixed address per language: nothing typed by the visitor ends up in the page. */
+/** One fixed address per language (the static pages): nothing typed by the visitor ends up in the page. */
 const ADDRESSES: Readonly<Record<Language, string>> = {
   en: SITE,
-  fr: `${SITE}?lang=fr`,
-  es: `${SITE}?lang=es`,
-  de: `${SITE}?lang=de`,
-  it: `${SITE}?lang=it`,
-  pt: `${SITE}?lang=pt`,
+  fr: `${SITE}fr/`,
+  es: `${SITE}es/`,
+  de: `${SITE}de/`,
+  it: `${SITE}it/`,
+  pt: `${SITE}pt/`,
 };
 
 const LOCALES: Readonly<Record<Language, string>> = {
@@ -92,13 +93,21 @@ export function setLanguage(language: Language): void {
 /** Picks the language at start-up and fills the language menu. */
 export function bindLanguage(select: HTMLSelectElement): void {
   for (const [code, name] of Object.entries(LANGUAGES)) select.add(new Option(name, code));
-  const language = pickLanguage(location.search, localStorage.getItem(STORAGE_KEY), navigator.languages);
+  const language = pickLanguage(
+    location.search,
+    localStorage.getItem(STORAGE_KEY),
+    navigator.languages,
+    location.pathname,
+  );
   select.value = language;
   useLanguage(language);
   document.documentElement.lang = language;
   translate(document);
   select.addEventListener('change', () => {
-    const chosen = Object.keys(LANGUAGES).find((code) => code === select.value);
-    if (chosen) setLanguage(chosen as Language);
+    const chosen = Object.keys(LANGUAGES).find((code) => code === select.value) as Language | undefined;
+    if (!chosen) return;
+    // Each language has its own page (/fr/…): go there, so the address can be shared and indexed.
+    localStorage.setItem(STORAGE_KEY, chosen);
+    location.assign(languageHref(chosen, location.pathname, location.search, location.hash));
   });
 }

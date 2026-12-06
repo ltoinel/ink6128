@@ -72,6 +72,9 @@ The site speaks English, French, Spanish, German, Italian and Portuguese.
 - Every locale file (`src/i18n/<lang>.ts`) holds every page key and every `en.ts` key.
   `tests/i18n.test.ts` checks that, and that each translation keeps the same tags, links
   and `{placeholders}`. `npx tsx scripts/page-texts.ts` prints the page's English texts.
+- `npm run build` also writes `dist/<lang>/index.html` for each language (scripts/language-pages.ts):
+  index.html with its marked texts and head already translated, so search engines index every
+  language. The dev server serves `/fr/` and the others the same way.
 - When you add or change an English text, update the five translations too. Do not
   translate BASIC, CPC key names, product names or file extensions.
 

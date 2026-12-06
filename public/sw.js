@@ -1,9 +1,11 @@
 /**
  * Ink6128's service worker: keeps the page, the ROMs and the games so the
- * emulator starts without a network. Every file is served from the cache
- * at once and refreshed in the background (stale-while-revalidate).
+ * emulator starts without a network. Pages come from the network first, so a
+ * new deployment is seen at once (an old page would ask for scripts that no
+ * longer exist), and from the cache offline. Every other file is served from
+ * the cache at once and refreshed in the background (stale-while-revalidate).
  */
-const CACHE = 'ink6128-v1';
+const CACHE = 'ink6128-v2';
 const SHELL = [
   './',
   './index.html',
@@ -44,9 +46,22 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      caches.open(CACHE).then((cache) =>
+        fetch(request)
+          .then((response) => {
+            if (response.ok) void cache.put(request, response.clone());
+            return response;
+          })
+          .catch(async () => (await cache.match(request, { ignoreSearch: true })) ?? Response.error()),
+      ),
+    );
+    return;
+  }
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(request, { ignoreSearch: request.mode === 'navigate' });
+      const cached = await cache.match(request);
       const fresh = fetch(request)
         .then((response) => {
           if (response.ok) void cache.put(request, response.clone());
