@@ -12,7 +12,7 @@ export const en = {
   'status.paused': 'Paused',
   'screen.loading': 'Loading ROMs…',
   'screen.focus': 'Click to focus the CPC',
-  'screen.noRom': 'ROM not found: run "npm run roms" to download the CPC 6128 firmware.',
+  'screen.noRom': 'ROM not found: the CPC 6128 firmware could not be loaded.',
   'toolbar.pause': 'Pause',
   'toolbar.resume': 'Resume',
   'toolbar.soundOn': 'Sound on',

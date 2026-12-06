@@ -60,6 +60,6 @@ if [[ "$mode" == prod ]]; then
   exec npx vite preview "${vite_args[@]}"
 fi
 
-# "npm run dev" downloads the ROMs first (predev script).
+# "npm run dev" checks the ROMs and builds the games first (predev script).
 echo "→ Ink6128 on http://localhost:${port}"
 exec npm run dev -- "${vite_args[@]}"

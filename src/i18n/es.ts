@@ -125,7 +125,7 @@ export const es: Translation = {
   'status.paused': 'En pausa',
   'screen.loading': 'Cargando las ROM…',
   'screen.focus': 'Haz clic para activar el CPC',
-  'screen.noRom': 'ROM no encontrada: ejecuta "npm run roms" para descargar el firmware del CPC 6128.',
+  'screen.noRom': 'ROM no encontrada: no se pudo cargar el firmware del CPC 6128.',
   'toolbar.pause': 'Pausa',
   'toolbar.resume': 'Reanudar',
   'toolbar.soundOn': 'Sonido activado',
