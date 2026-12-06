@@ -1,0 +1,15 @@
+# What CI checks, before anything leaves the machine: format, lint, types, tests
+# and the production build. The coverage threshold is left to CI: measuring
+# coverage makes the firmware tests several times slower.
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+
+# The full Z80 exerciser takes a few minutes: only when the CPU core changed.
+base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+if [ -n "$base" ] && ! git diff --quiet "$base" HEAD -- src/z80/; then
+  echo "→ src/z80 changed: running ZEXDOC"
+  npm run zexdoc
+fi

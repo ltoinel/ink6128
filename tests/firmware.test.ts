@@ -13,7 +13,7 @@ import { readScreenText } from './helpers/screen-text';
 
 /**
  * End-to-end tests running the real Amstrad firmware. They need the ROM
- * downloaded by `npm run roms` (done automatically by `npm test`).
+ * committed in public/roms.
  */
 const BOOT_TIME = 2 * CPU_CLOCK;
 

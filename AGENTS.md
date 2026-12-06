@@ -11,7 +11,9 @@ User-facing docs are in [README.md](README.md), internals in
 - TypeScript (strict), Vite, no UI framework: plain DOM in `src/main.ts` and `src/ui/`.
 - Vitest for tests (Node environment), ESLint (typescript-eslint, type-aware rules such as
   `no-unnecessary-condition`), Prettier.
-- Node.js 20+. Husky + lint-staged pre-commit hook.
+- Node.js 22+ (the version CI uses). Husky git hooks: a fast pre-commit (lint-staged, types,
+  no images) and a pre-push with tests and build
+  (CI adds the coverage threshold).
 - Deployed as static files (GitHub Pages, custom domain `ink6128.com`), installable PWA
   (`public/manifest.webmanifest`, `public/sw.js`, registered in production only).
 
@@ -27,7 +29,7 @@ User-facing docs are in [README.md](README.md), internals in
 | `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
 | `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
 
-Run `npm run check` before every commit. Coverage must stay at or above 90 %.
+The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 %.
 
 ## Layout
 
@@ -43,19 +45,21 @@ src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drive
 src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
 src/main.ts     The frame loop, and wires the machine and the panels to the page
 games/<id>/     One folder per game: sources and a game.ts exporting `game`
-scripts/        CLI tools (ROM download, mkdisk, game build, page texts); roms.ts
+scripts/        CLI tools (ROM check, mkdisk, game build, page texts); roms.ts
                 reads the ROMs into a CPC 6128 for scripts and tests
 tests/          Vitest suites; tests/helpers builds the discs tests need
 public/         Static files: logo, icons, share image, manifest, service worker,
-                robots, sitemap; roms/ and games/ are fetched or built, not committed
+                robots, sitemap; roms/ holds the CPC 6128 ROMs; games/ is built
 ```
 
 ## Rules
 
-- **Never commit ROMs or commercial disc images.** `public/roms/*.rom` and `disk/*` are
-  git-ignored; `npm run roms` downloads the ROMs. Tests build their own discs.
+- **Never commit commercial disc images.** `disk/*` is git-ignored; tests build their own
+  discs. The CPC 6128 ROMs are the one exception, committed in `public/roms/` under
+  Amstrad's permission (see its README); the pre-commit hook refuses any other ROM or image.
 - **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
-  Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
+  Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`. ESLint enforces
+  it: no browser or Node global, no `node:` import and no import from the page there.
 - **Test the page's logic.** Decisions in the UI (which file goes where, what a saved
   disc or a game list entry must hold) go in DOM-free modules of `src/ui/`, which are
   tested and counted in coverage; only the files listed in `vitest.config.ts` are left out.
@@ -63,7 +67,7 @@ public/         Static files: logo, icons, share image, manifest, service worker
   a comment says which datasheet or real-machine behaviour a line reproduces. A hardware
   change comes with a test of what the real machine does, and a firmware-visible change
   with an end-to-end test in `tests/firmware.test.ts`.
-- **Never skip the pre-commit hook** (`--no-verify`).
+- **Never skip the git hooks** (`--no-verify`).
 - **Writing style** for docs and UI text: plain English, no em dash characters.
 
 ## Translations

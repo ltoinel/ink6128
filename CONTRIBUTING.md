@@ -5,14 +5,21 @@ Thanks for your interest! Bug reports, accuracy fixes and new hardware support a
 ## Setup
 
 ```bash
-npm install        # also installs the git pre-commit hook (Husky)
-npm run dev        # downloads the ROMs on first run
+npm install        # also installs the git hooks (Husky)
+npm run dev        # builds the games, then starts the dev server
 ```
 
 ## Before you push
 
-The pre-commit hook runs Prettier and ESLint on staged files, the type checker and the
-test suite. CI runs the same checks plus coverage; run them all locally with:
+Two git hooks run for you:
+
+- **pre-commit** (a few seconds): refuses disc, tape and ROM images, runs Prettier and ESLint
+  on the staged files, then the type checker.
+- **pre-push** (about a minute): format, lint, types, tests and build, plus the ZEXDOC Z80
+  exerciser when `src/z80/` changed. CI also checks the coverage threshold
+  (`npm run check`, slower).
+
+Run the same checks by hand with:
 
 ```bash
 npm run check
@@ -34,7 +41,8 @@ npm run zexdoc
   describing what the real hardware does; a firmware-visible change also gets an end-to-end
   test in `tests/firmware.test.ts`.
 - **Coverage must stay at or above 90 %** (enforced by `npm run coverage`).
-- **Never commit ROMs or commercial disc images.** Tests build the discs they need with
+- **Never commit commercial disc images** (the CPC 6128 ROMs in `public/roms/` are the only
+  third-party binaries, see its README). Tests build the discs they need with
   `tests/helpers/dsk-builder.ts`.
 
 ## Commit messages

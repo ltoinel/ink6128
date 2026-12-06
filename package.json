@@ -47,7 +47,7 @@
   "description": "Amstrad CPC 6128 emulator written in TypeScript, running in the browser",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [

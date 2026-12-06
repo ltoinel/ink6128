@@ -1,3 +1,16 @@
+# Fast checks on every commit; the full suite runs before each push (pre-push).
+
+# Disc, tape, snapshot and ROM images must not be committed: commercial software
+# cannot be published. The CPC 6128 ROMs are the one exception (public/roms/README.md).
+blocked=$(git diff --cached --name-only --diff-filter=ACR |
+  grep -iE '\.(dsk|edsk|rom|bin|sna|cdt|tzx|voc|wav|zip|7z|rar)$' |
+  grep -vE '^public/roms/(cpc6128|amsdos)\.rom$' || true)
+if [ -n "$blocked" ]; then
+  echo "✖ These files look like disc, tape or ROM images and are not committed:"
+  echo "$blocked" | sed 's/^/    /'
+  echo "  Keep your own images in disk/ (ignored by git)."
+  exit 1
+fi
+
 npx lint-staged
 npm run typecheck
-npx vitest run

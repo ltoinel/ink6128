@@ -80,12 +80,12 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
 
 ## Getting started
 
-Requires **Node.js 20+**.
+Requires **Node.js 22+**.
 
 ```bash
 git clone https://github.com/ltoinel/ink6128.git
 cd ink6128
-./start.sh             # installs dependencies, downloads the ROMs, opens the emulator
+./start.sh             # installs dependencies, builds the games, opens the emulator
 ```
 
 `./start.sh --prod` serves the optimised build, `--port 8080` changes the port,
@@ -104,7 +104,7 @@ game of the Disks screen.
 | `npm run coverage` | Tests with coverage (fails under 90 %, 85 % for branches)   |
 | `npm run check`    | Format, lint, types, tests with coverage (CI also builds)   |
 | `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)            |
-| `npm run roms`     | Download and verify (SHA-256) the CPC 6128 ROMs             |
+| `npm run roms`     | Verify the CPC 6128 ROMs (SHA-256)                          |
 | `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below) |
 | `npm run games`    | Build every game of `games/` for the Disks screen           |
 | `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                    |
@@ -212,8 +212,8 @@ Still missing, roughly by priority:
 
 The CPC 6128 firmware (OS, BASIC 1.1) and AMSDOS ROMs are **© Amstrad / Locomotive Software**.
 Amstrad has allowed them to be distributed for use with emulators, provided the copyright
-notices are kept. They are **not** part of this repository and **not** covered by its
-licence: `npm run roms` downloads them from a pinned commit and checks their SHA-256.
+notices are kept. They are included in `public/roms/` with that notice, and are **not**
+covered by this project's licence. `npm run roms` checks their SHA-256.
 
 Do not commit commercial disc images: use the git-ignored `disk/` directory or drag and drop.
 
