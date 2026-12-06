@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { KeyboardMatrix, SPECIAL_KEYS } from '../src/cpc/keyboard';
 import { KeyboardInput } from '../src/input';
 import { JOYSTICK_KEYS } from '../src/joystick';
-import { dispatchShortcut, onShortcut, shortcutOf, SHORTCUTS } from '../src/ui/shortcuts';
+import { dispatchShortcut, listenShortcuts, onShortcut, shortcutOf, SHORTCUTS } from '../src/ui/shortcuts';
 
 const keyEvent = (code: string): { code: string; key: string; preventDefault: () => void } => ({
   code,
@@ -45,6 +45,17 @@ describe('page shortcuts', () => {
     expect(dispatchShortcut(event)).toBe(true);
     expect(run).toHaveBeenCalledOnce();
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it('listens to key presses on a target', () => {
+    const run = vi.fn();
+    onShortcut('loadState', run);
+    const target = new EventTarget();
+    listenShortcuts(target);
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { code: SHORTCUTS.loadState });
+    target.dispatchEvent(event);
+    expect(run).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('leaves the key alone when the shortcut does not apply or is not bound', () => {

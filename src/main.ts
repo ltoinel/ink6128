@@ -6,7 +6,9 @@ import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons } from './ui/icons';
 import { createRenderer, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
-import { bindGames, launchGame, sharedGame, type GameHost, type GameListing } from './ui/games';
+import { bindGames } from './ui/games';
+import { launchGame, sharedGame, type GameHost, type GameListing } from './ui/game-list';
+import { fileKind } from './ui/file-kind';
 import { t } from './i18n/i18n';
 import { bindLanguage, onLanguageChange } from './ui/translate-page';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
@@ -114,10 +116,17 @@ class Emulator {
 
   /** Opens a file dropped or chosen by the user: a snapshot, or a disc for the given drive. */
   openFile(file: File, drive = 0): void {
-    const name = file.name.toLowerCase();
-    if (name.endsWith('.sna')) void this.snapshots.open(file);
-    else if (name.endsWith('.cdt') || name.endsWith('.tzx')) void this.tape.insertFile(file);
-    else void this.drives[drive].insertFile(file);
+    switch (fileKind(file.name)) {
+      case 'snapshot':
+        void this.snapshots.open(file);
+        break;
+      case 'tape':
+        void this.tape.insertFile(file);
+        break;
+      case 'disc':
+        void this.drives[drive].insertFile(file);
+        break;
+    }
   }
 
   start(): void {

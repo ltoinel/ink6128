@@ -3,7 +3,9 @@ import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
 import { t } from '../i18n/i18n';
 import { bindFileInput, child, errorText, onActions } from './dom';
-import { debounce, download, storage } from './storage';
+import { debounce } from './debounce';
+import { restoreSavedDisc } from './saved-disc';
+import { download, storage } from './storage';
 
 const DRIVE_LETTERS = ['A', 'B'] as const;
 /** Disc writes are saved to the browser a moment after the CPC stops writing. */
@@ -75,17 +77,10 @@ export class DrivePanel {
 
   /** Puts back the disc this drive held in the previous visit. */
   async restore(): Promise<boolean> {
-    const stored = await storage.get(storageKey(this.drive)).catch(() => undefined);
-    if (!stored) return false;
-    try {
-      this.insert(parseDsk(stored.bytes), stored.name, stored.modified ?? false);
-      return true;
-    } catch (error) {
-      // A damaged copy must not keep the CPC from starting: forget it.
-      console.warn('Dropping a saved disc that cannot be read', error);
-      await storage.remove(storageKey(this.drive)).catch(() => undefined);
-      return false;
-    }
+    const saved = await restoreSavedDisc(storage, storageKey(this.drive));
+    if (!saved) return false;
+    this.insert(saved.disk, saved.name, saved.modified);
+    return true;
   }
 
   private async persist(): Promise<void> {

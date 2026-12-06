@@ -8,8 +8,29 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts', 'scripts/disk-server.ts'],
-      // Browser-only glue (canvas, buttons, Web Audio): exercised in a real browser, not in Node.
-      exclude: ['src/main.ts', 'src/audio.ts', 'src/ui/**'],
+      // Browser-only glue (canvas, buttons, Web Audio, IndexedDB): exercised in a real browser,
+      // not in Node. The DOM-free modules of src/ui (file kinds, game list, saved discs,
+      // shortcuts, debounce) are counted; a new file of src/ui is counted unless listed here.
+      exclude: [
+        'src/main.ts',
+        'src/audio.ts',
+        ...[
+          'basic-editor',
+          'debugger-panel',
+          'dom',
+          'drives',
+          'games',
+          'icons',
+          'renderer',
+          'snapshots',
+          'status-bar',
+          'storage',
+          'tabs',
+          'tape-panel',
+          'toolbar',
+          'translate-page',
+        ].map((name) => `src/ui/${name}.ts`),
+      ],
       reporter: ['text', 'html', 'lcov'],
       thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
     },

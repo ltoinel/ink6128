@@ -56,6 +56,9 @@ public/         Static files: logo, icons, share image, manifest, service worker
   git-ignored; `npm run roms` downloads the ROMs. Tests build their own discs.
 - **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
   Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
+- **Test the page's logic.** Decisions in the UI (which file goes where, what a saved
+  disc or a game list entry must hold) go in DOM-free modules of `src/ui/`, which are
+  tested and counted in coverage; only the files listed in `vitest.config.ts` are left out.
 - **Emulate the hardware, cite the behaviour.** Named constants rather than magic numbers;
   a comment says which datasheet or real-machine behaviour a line reproduces. A hardware
   change comes with a test of what the real machine does, and a firmware-visible change

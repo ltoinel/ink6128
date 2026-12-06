@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { GameEntry } from '../games/types';
-import type { GameListing } from '../src/ui/games';
+import type { GameListing } from '../src/ui/game-list';
 
 const GAMES = 'games';
 
