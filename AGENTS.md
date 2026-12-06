@@ -55,7 +55,8 @@ public/         Static files: logo, icons, share image, manifest, service worker
 - **Never commit ROMs or commercial disc images.** `public/roms/*.rom` and `disk/*` are
   git-ignored; `npm run roms` downloads the ROMs. Tests build their own discs.
 - **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
-  Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
+  Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`. ESLint enforces
+  it: no browser or Node global, no `node:` import and no import from the page there.
 - **Test the page's logic.** Decisions in the UI (which file goes where, what a saved
   disc or a game list entry must hold) go in DOM-free modules of `src/ui/`, which are
   tested and counted in coverage; only the files listed in `vitest.config.ts` are left out.
