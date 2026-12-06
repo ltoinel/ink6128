@@ -80,7 +80,7 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
 
 ## Getting started
 
-Requires **Node.js 20+**.
+Requires **Node.js 22+**.
 
 ```bash
 git clone https://github.com/ltoinel/ink6128.git

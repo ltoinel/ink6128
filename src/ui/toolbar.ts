@@ -46,6 +46,8 @@ export class Toolbar {
     // ?filter=sharp in the URL overrides the remembered choice.
     const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
     devices.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
+    this.showPause();
+    this.showSound();
     this.showFilter();
     this.bind();
   }
@@ -82,13 +84,6 @@ export class Toolbar {
     this.filterButton.addEventListener('click', () => {
       this.nextFilter();
     });
-  }
-
-  /** Writes again every text of the toolbar, after a change of language or state. */
-  showTexts(): void {
-    this.showPause();
-    this.showSound();
-    this.showFilter();
   }
 
   showPause(): void {

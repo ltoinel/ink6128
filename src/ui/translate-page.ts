@@ -1,7 +1,9 @@
 /**
- * Puts the page in the chosen language: every element marked data-i18n
- * (its content), data-i18n-title and data-i18n-aria-label. The English
- * written in index.html is kept, to come back to it.
+ * Puts the page in its language at start-up: every element marked data-i18n
+ * (its content), data-i18n-title and data-i18n-aria-label. The language
+ * pages (/fr/…) are already translated by the build; this also covers
+ * ?lang= and the root page in the visitor's language. Changing language
+ * loads the other page.
  */
 import {
   currentLanguage,
@@ -22,19 +24,12 @@ const ATTRIBUTES = [
   ['data-i18n-aria-label', 'aria-label'],
 ] as const;
 
-const english = new WeakMap<HTMLElement, Partial<Record<string, string>>>();
-
 function translate(root: ParentNode): void {
   for (const [marker, attribute] of ATTRIBUTES) {
     for (const element of Array.from(root.querySelectorAll<HTMLElement>(`[${marker}]`))) {
-      const key = element.getAttribute(marker) ?? '';
-      const kept = english.get(element) ?? {};
-      english.set(element, kept);
-      const slot = attribute || 'content';
-      const original = (kept[slot] ??= attribute
-        ? (element.getAttribute(attribute) ?? '')
-        : element.innerHTML);
-      const text = pageText(key) ?? original;
+      // English (no translation): index.html already holds the text.
+      const text = pageText(element.getAttribute(marker) ?? '');
+      if (text === undefined) continue;
       if (attribute) element.setAttribute(attribute, text);
       else element.innerHTML = text;
     }

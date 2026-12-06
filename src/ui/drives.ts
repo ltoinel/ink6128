@@ -121,11 +121,6 @@ export class DrivePanel {
     });
   }
 
-  /** Shows the drive again, in the current language. */
-  refresh(): void {
-    this.show();
-  }
-
   private show(): void {
     const loaded = this.disk !== undefined;
     this.root.classList.toggle('loaded', loaded);

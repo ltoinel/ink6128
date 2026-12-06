@@ -23,6 +23,7 @@ export class TapePanel {
     this.progressBar = child(root, 'progress', HTMLProgressElement);
     this.playButton = child(root, '[data-action=play]');
     this.bind();
+    this.showPlay();
     this.show();
   }
 
@@ -79,12 +80,6 @@ export class TapePanel {
     const playing = this.cpc.tape.playing;
     this.playButton.setAttribute('aria-pressed', String(playing));
     setButton(this.playButton, playing ? 'stop' : 'play', t(playing ? 'tape.stop' : 'tape.play'));
-  }
-
-  /** Shows the deck again, in the current language. */
-  refresh(): void {
-    this.showPlay();
-    this.show();
   }
 
   private show(): void {

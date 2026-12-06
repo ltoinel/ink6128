@@ -159,15 +159,6 @@ class Emulator {
     this.debugger.update();
   }
 
-  /** Writes again every text set by the code, after a change of language. */
-  showTexts(): void {
-    this.toolbar.showTexts();
-    this.status.show(this.paused);
-    for (const drive of this.drives) drive.refresh();
-    this.tape.refresh();
-    this.debugger.update();
-  }
-
   reset(): void {
     this.input.releaseAll();
     this.cpc.reset();
@@ -385,7 +376,6 @@ async function main(): Promise<void> {
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
   const emulator = new Emulator(cpc6128(system, amsdos, { crtcType }), page, status);
   const games = bindControls(emulator, page);
-  emulator.showTexts();
   // The discs left in the drives last time win over the local disk/ directory.
   const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));
   if (!restoredA) {

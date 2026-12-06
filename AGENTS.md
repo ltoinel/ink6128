@@ -11,7 +11,7 @@ User-facing docs are in [README.md](README.md), internals in
 - TypeScript (strict), Vite, no UI framework: plain DOM in `src/main.ts` and `src/ui/`.
 - Vitest for tests (Node environment), ESLint (typescript-eslint, type-aware rules such as
   `no-unnecessary-condition`), Prettier.
-- Node.js 20+. Husky + lint-staged pre-commit hook.
+- Node.js 22+ (the version CI uses). Husky + lint-staged pre-commit hook.
 - Deployed as static files (GitHub Pages, custom domain `ink6128.com`), installable PWA
   (`public/manifest.webmanifest`, `public/sw.js`, registered in production only).
 

@@ -5,10 +5,16 @@
  * longer exist), and from the cache offline. Every other file is served from
  * the cache at once and refreshed in the background (stale-while-revalidate).
  */
-const CACHE = 'ink6128-v2';
+const CACHE = 'ink6128-v3';
 const SHELL = [
   './',
   './index.html',
+  // The language pages, so each language also starts offline.
+  './fr/',
+  './es/',
+  './de/',
+  './it/',
+  './pt/',
   './manifest.webmanifest',
   './logo.svg',
   './icons/icon-192.png',
