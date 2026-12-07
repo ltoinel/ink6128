@@ -47,7 +47,8 @@ src/main.ts     The frame loop, and wires the machine and the panels to the page
 games/<id>/     One folder per game: sources and a game.ts exporting `game`
 scripts/        CLI tools (ROM check, mkdisk, game build, page texts); roms.ts
                 reads the ROMs into a CPC 6128 for scripts and tests
-tests/          Vitest suites; tests/helpers builds the discs tests need
+tests/          Vitest suites; tests/helpers builds the discs tests need; tests/fixtures
+                holds ZEXDOC (GPL, with its source and licence)
 public/         Static files: logo, icons, share image, manifest, service worker,
                 robots, sitemap; roms/ holds the CPC 6128 ROMs; games/ is built
 ```
@@ -55,8 +56,8 @@ public/         Static files: logo, icons, share image, manifest, service worker
 ## Rules
 
 - **Never commit commercial disc images.** `disk/*` is git-ignored; tests build their own
-  discs. The CPC 6128 ROMs are the one exception, committed in `public/roms/` under
-  Amstrad's permission (see its README); the pre-commit hook refuses any other ROM or image.
+  discs. The only third-party binaries are the CPC 6128 ROMs in `public/roms/` (Amstrad's
+  permission) and ZEXDOC in `tests/fixtures/` (GPL), each with a README; the pre-commit hook refuses any other ROM or image.
 - **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
   Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`. ESLint enforces
   it: no browser or Node global, no `node:` import and no import from the page there.

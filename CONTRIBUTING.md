@@ -41,8 +41,8 @@ npm run zexdoc
   describing what the real hardware does; a firmware-visible change also gets an end-to-end
   test in `tests/firmware.test.ts`.
 - **Coverage must stay at or above 90 %** (enforced by `npm run coverage`).
-- **Never commit commercial disc images** (the CPC 6128 ROMs in `public/roms/` are the only
-  third-party binaries, see its README). Tests build the discs they need with
+- **Never commit commercial disc images** (the only third-party binaries are the CPC 6128
+  ROMs in `public/roms/` and ZEXDOC in `tests/fixtures/`, each with its README). Tests build the discs they need with
   `tests/helpers/dsk-builder.ts`.
 
 ## Commit messages

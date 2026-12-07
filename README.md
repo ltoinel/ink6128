@@ -217,6 +217,9 @@ covered by this project's licence. `npm run roms` checks their SHA-256.
 
 Do not commit commercial disc images: use the git-ignored `disk/` directory or drag and drop.
 
+The ZEXDOC Z80 exerciser used by `npm run zexdoc` is © Frank D. Cringle, under the GPL
+(version 2 or later); it is in `tests/fixtures/` with its source and licence.
+
 Ink6128 is an independent project, not affiliated with or endorsed by Amstrad.
 
 ## Contributing

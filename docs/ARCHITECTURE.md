@@ -57,7 +57,7 @@ games/
 scripts/
 ├── build-games.ts        Builds every game into public/games/ for the Disks screen
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
-├── fetch-assets.mjs      Checks the ROMs' SHA-256; downloads ZEXDOC from a pinned commit
+├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
 ├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
