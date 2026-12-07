@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
+### Changed
+
+- The share image shows the CPC 6128 BASIC 1.1 Ready screen, captured from the emulator.
+- The CPC 6128 ROMs and ZEXDOC (with its source and GPL licence) are in the repository:
+  it builds and tests offline, and their SHA-256 is still checked.
+- Git hooks: a fast pre-commit (refuses disc, tape and ROM images, lint-staged, types) and
+  a pre-push running the tests and the build.
+- ESLint keeps the core (`src/z80`, `src/cpc`, `src/disk`, `src/tape`) free of browser and
+  Node code.
+- Node.js 22 or later, as CI.
+- The service worker keeps the five translated pages for offline use.
+
+### Removed
+
+- Leftovers of the in-place language switch.
+
 ## [1.0.0] - 2026-12-06
 
 First stable release, live at <https://ink6128.com/>.
@@ -75,5 +93,6 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/ltoinel/ink6128/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ltoinel/ink6128/releases/tag/v1.0.0
