@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fullscreen showed a black screen on high-density displays (Retina): the canvas grew
+  every frame until WebGL gave up. It is now sized from the display.
+
 ## [1.0.1] - 2026-12-07
 
 ### Changed
