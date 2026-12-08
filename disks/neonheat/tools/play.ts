@@ -2,7 +2,7 @@
  * Plays NEON HEAT headless: boots the CPC from the disc, runs the loader,
  * then follows a script of actions and saves screenshots.
  *
- * Usage: npx tsx games/neonheat/play.ts [--disk disk/neonheat.dsk] [--out dir] action...
+ * Usage: npx tsx disks/neonheat/tools/play.ts [--disk disk/neonheat.dsk] [--out dir] action...
  * Actions: wait:SECONDS  hold:KEYS:SECONDS (keys: u d l r f, e.g. hold:uf:0.5)
  *          shot:NAME  peek:SYMBOL[:COUNT]  seek:SECONDS (walk to a car)
  *          auto:SECONDS[:MISSION] (the autopilot plays until that mission starts)
@@ -11,20 +11,20 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/cpc/cpc';
-import { CpcKey } from '../../src/cpc/keyboard';
-import { parseDsk } from '../../src/disk/dsk';
-import { KeyboardInput } from '../../src/input';
-import { nodeCpc6128 } from '../../scripts/roms';
-import { png } from './assets/common';
+import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../../src/cpc/cpc';
+import { CpcKey } from '../../../src/cpc/keyboard';
+import { parseDsk } from '../../../src/disk/dsk';
+import { KeyboardInput } from '../../../src/input';
+import { nodeCpc6128 } from '../../../scripts/roms';
+import { png } from '../assets/common';
 import { Autoplay } from './autoplay';
-import { buildGame } from './build';
+import { buildGame } from '../build';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     disk: { type: 'string', default: 'disk/neonheat.dsk' },
-    out: { type: 'string', default: 'games/neonheat/build/shots' },
+    out: { type: 'string', default: 'disks/neonheat/build/shots' },
     slow: { type: 'boolean', default: false },
   },
 });

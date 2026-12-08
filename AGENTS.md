@@ -25,7 +25,8 @@ User-facing docs are in [README.md](README.md), internals in
 | `npm run check`         | Format, lint, types, tests with coverage (CI also builds)     |
 | `npm test`              | Tests only                                                    |
 | `npm run zexdoc`        | Z80 instruction exerciser, run after any change to `src/z80/` |
-| `npm run games`         | Build `games/*` into `public/games/` (dsk, label png, index)  |
+| `npm run disks`         | Build `disks/*` into `public/disks/` (dsk, label png, index)  |
+| `npm run new-disk`      | Create `disks/<id>/` with the standard layout (`--asm`)       |
 | `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
 | `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
 
@@ -44,13 +45,13 @@ src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drive
                 translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
 src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
 src/main.ts     The frame loop, and wires the machine and the panels to the page
-games/<id>/     One folder per game: sources and a game.ts exporting `game`
+disks/<id>/     One folder per disc, standard layout (disks/README.md); disks/lib shared
 scripts/        CLI tools (ROM check, mkdisk, game build, page texts); roms.ts
                 reads the ROMs into a CPC 6128 for scripts and tests
 tests/          Vitest suites; tests/helpers builds the discs tests need; tests/fixtures
                 holds ZEXDOC (GPL, with its source and licence)
 public/         Static files: logo, icons, share image, manifest, service worker,
-                robots, sitemap; roms/ holds the CPC 6128 ROMs; games/ is built
+                robots, sitemap; roms/ holds the CPC 6128 ROMs; disks/ is built
 ```
 
 ## Rules
@@ -88,13 +89,15 @@ The site speaks English, French, Spanish, German, Italian and Portuguese.
 - When you add or change an English text, update the five translations too. Do not
   translate BASIC, CPC key names, product names or file extensions.
 
-## Games
+## Discs
 
-A game is a folder `games/<id>/` with a `game.ts` exporting a `GameEntry`
-(`games/types.ts`): title, tagline, label colour, `disk()` returning the `.dsk` bytes and
-`label()` returning a PNG. `npm run games` writes them to `public/games/` (git-ignored),
-and the Disks screen boots them with the command their disc suggests (`RUN"NAME`).
-Games are original works: never recreate an existing commercial game.
+A disc is a folder `disks/<id>/` laid out as `disks/README.md` describes: `disk.json`
+(title, tagline, label colour), `label.png` (512 x 208, the picture on the label),
+`build.ts` exporting `build()` (the `.dsk` bytes), `README.md` and `src/`; `assets/` and
+`tools/` when needed. Start one with `npm run new-disk -- <id>`, never by hand.
+`npm run disks` checks the layout and writes them to `public/disks/` (git-ignored), and
+the Disks screen boots them with the command their disc suggests (`RUN"NAME`).
+Discs are original works: never recreate an existing commercial game.
 
 ## Issues
 

@@ -5,7 +5,7 @@
  * longer exist), and from the cache offline. Every other file is served from
  * the cache at once and refreshed in the background (stale-while-revalidate).
  */
-const CACHE = 'ink6128-v3';
+const CACHE = 'ink6128-v4';
 const SHELL = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ const SHELL = [
   './icons/icon-192.png',
   './roms/cpc6128.rom',
   './roms/amsdos.rom',
-  './games/index.json',
+  './disks/index.json',
 ];
 
 self.addEventListener('install', (event) => {

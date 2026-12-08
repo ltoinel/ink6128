@@ -260,7 +260,7 @@ function gameHost(emulator: Emulator): GameHost {
   };
 }
 
-/** The Disks screen: the games built next to the page (npm run games), started in one click. */
+/** The Disks screen: the discs built next to the page (npm run disks), started in one click. */
 function bindDisks(emulator: Emulator): Promise<GameListing[]> {
   return bindGames(byId('games'), gameHost(emulator)).then((games) => {
     byId('games')

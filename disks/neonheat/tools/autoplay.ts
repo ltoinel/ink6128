@@ -3,10 +3,10 @@
  * finds a route through the city map and plays with the keys only, the way a
  * player would (no teleport, no memory writes).
  */
-import { CPU_CLOCK, type Cpc } from '../../src/cpc/cpc';
-import { CpcKey } from '../../src/cpc/keyboard';
-import { ZONES } from './assets/story';
-import { ATTR, MAP_H, MAP_W } from './assets/world';
+import { CPU_CLOCK, type Cpc } from '../../../src/cpc/cpc';
+import { CpcKey } from '../../../src/cpc/keyboard';
+import { ZONES } from '../assets/story';
+import { ATTR, MAP_H, MAP_W } from '../assets/world';
 
 const ZONE_LIST = Object.values(ZONES);
 /**

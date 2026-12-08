@@ -106,7 +106,8 @@ game of the Disks screen.
 | `npm run zexdoc`   | ZEXDOC Z80 instruction exerciser (a few minutes)            |
 | `npm run roms`     | Verify the CPC 6128 ROMs (SHA-256)                          |
 | `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below) |
-| `npm run games`    | Build every game of `games/` for the Disks screen           |
+| `npm run disks`    | Build every disc of `disks/` for the Disks screen           |
+| `npm run new-disk` | Create a new disc folder in `disks/` (see below)            |
 | `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                    |
 
 ### Keyboard
@@ -159,7 +160,7 @@ drive A, restarts the CPC, switches to the emulator and types the command that s
 Each disc is also a link that can be shared: `https://ink6128.com/?disk=neonheat` opens the
 emulator with the game already starting (**Copy link** under the disc copies it).
 
-- **Neon Heat** (`games/neonheat`): Palmera Bay after dark. Steal cars, lose the police,
+- **Neon Heat** (`disks/neonheat`): Palmera Bay after dark. Steal cars, lose the police,
   five missions and a synthwave soundtrack. Top-down, mode 0, written in Z80 assembly.
   Inspired by Grand Theft Auto VI and its neon-lit, sun-soaked city, brought back to 1986
   as an original game: its own city, characters, graphics and music. Not affiliated with
@@ -168,22 +169,22 @@ emulator with the game already starting (**Copy link** under the disc copies it)
 
 ### Adding a game
 
-Each game has its own folder, `games/<id>/`, with its sources and a `game.ts` that exports
-a `game` (see `games/types.ts`):
+Each disc has its own folder, `disks/<id>/`, laid out the same way: `disk.json` (title,
+tagline, label colour), `label.png` (the picture on the label), `build.ts` (exports
+`build()`, the `.dsk` bytes), `README.md` and its sources in `src/`. One command creates
+a folder that already builds and runs:
 
-```ts
-export const game: GameEntry = {
-  title: 'My Game',
-  tagline: 'One line under the disc.',
-  labelColour: '#f7f6f2', // the label paper
-  disk: () => buildMyDisk(), // the .dsk bytes, with a BASIC loader
-  label: () => myLabelPng(), // the picture on the label, as a PNG
-};
+```sh
+npm run new-disk -- mygame --title "My Game"          # a BASIC program
+npm run new-disk -- mygame --title "My Game" --asm    # Z80 assembly and its BASIC loader
 ```
 
-`npm run games` builds every game into `public/games/` with an `index.json`. It runs by
-itself before `npm run dev` and `npm run build`, so the deployed page carries the games too;
-`public/games/` is not committed. The page starts a game with the command its disc suggests
+Replace `label.png` with your picture, write the program in `src/`, then `npm run dev`:
+the disc is on the Disks screen. [disks/README.md](disks/README.md) describes the layout.
+
+`npm run disks` builds every disc into `public/disks/` with an `index.json`. It runs by
+itself before `npm run dev` and `npm run build`, so the deployed page carries the discs too;
+`public/disks/` is not committed. The page starts a disc with the command it suggests
 (`RUN"NAME` for the first BASIC program), so a disc that starts with `RUN"` needs nothing more.
 
 Neon Heat also has `npm run neonheat` (builds `disk/neonheat.dsk`) and
