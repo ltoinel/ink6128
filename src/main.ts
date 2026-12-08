@@ -1,7 +1,6 @@
 import './style.css';
 import { AudioOutput } from './audio';
 import { cpc6128, CPU_CLOCK, parseCrtcType, type Cpc, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
-import { parseDsk, type DiskImage } from './disk/dsk';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons } from './ui/icons';
 import { createRenderer, type Renderer } from './ui/renderer';
@@ -26,8 +25,6 @@ import { gamepadKeys } from './joystick';
 const ROOT = siteRoot(location.pathname);
 const SYSTEM_ROM_URL = `${ROOT}roms/cpc6128.rom`;
 const AMSDOS_ROM_URL = `${ROOT}roms/amsdos.rom`;
-/** Disk images published by the local server (see scripts/disk-server.ts). */
-const DISK_INDEX_URL = `${ROOT}disk/index.json`;
 /** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
 const MAX_FRAME_MS = 100;
 const T_STATES_PER_MS = CPU_CLOCK / 1000;
@@ -297,22 +294,6 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
   });
 }
 
-/** Fetches the first image of the local disk/ directory, if the server publishes one. */
-async function loadStartupDisk(): Promise<{ name: string; disk: DiskImage } | undefined> {
-  try {
-    const index = await fetch(DISK_INDEX_URL);
-    if (!index.ok) return undefined;
-    const names = (await index.json()) as string[];
-    const name = names.at(0);
-    if (name === undefined) return undefined;
-    const image = await loadRom(`${ROOT}disk/${encodeURIComponent(name)}`);
-    return { name, disk: parseDsk(image) };
-  } catch (error) {
-    console.warn('No start-up disc', error);
-    return undefined;
-  }
-}
-
 const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
 type View = (typeof VIEWS)[number];
 
@@ -376,12 +357,8 @@ async function main(): Promise<void> {
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
   const emulator = new Emulator(cpc6128(system, amsdos, { crtcType }), page, status);
   const games = bindControls(emulator, page);
-  // The discs left in the drives last time win over the local disk/ directory.
-  const [restoredA] = await Promise.all(emulator.drives.map((drive) => drive.restore()));
-  if (!restoredA) {
-    const startupDisk = await loadStartupDisk();
-    if (startupDisk) emulator.drives[0].insert(startupDisk.disk, startupDisk.name);
-  }
+  // The discs left in the drives last time are put back.
+  await Promise.all(emulator.drives.map((drive) => drive.restore()));
   page.overlayText.textContent = t('screen.focus');
   setTimeout(() => {
     page.overlay.classList.add('hidden');

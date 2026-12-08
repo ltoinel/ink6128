@@ -2,7 +2,7 @@
  * Builds NEON HEAT: generates the graphics, map, music and texts, assembles
  * the Z80 source with the project's assembler, and writes a disc image.
  *
- * Usage: npm run neonheat [-- --out disk/neonheat.dsk]
+ * Usage: npm run neonheat [-- --out disks/neonheat/build/neonheat.dsk]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -192,7 +192,9 @@ export function build(game: GameBuild = buildGame()): Uint8Array {
 }
 
 function main(): void {
-  const { values } = parseArgs({ options: { out: { type: 'string', default: 'disk/neonheat.dsk' } } });
+  const { values } = parseArgs({
+    options: { out: { type: 'string', default: join(BUILD, 'neonheat.dsk') } },
+  });
   const game = buildGame();
   mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, build(game));

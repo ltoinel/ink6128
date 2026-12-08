@@ -1,7 +1,5 @@
 node_modules
 dist
 coverage
-disk/*
-!disk/README.md
 disks/*/build
 public/disks

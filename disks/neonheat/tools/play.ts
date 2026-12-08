@@ -2,7 +2,7 @@
  * Plays NEON HEAT headless: boots the CPC from the disc, runs the loader,
  * then follows a script of actions and saves screenshots.
  *
- * Usage: npx tsx disks/neonheat/tools/play.ts [--disk disk/neonheat.dsk] [--out dir] action...
+ * Usage: npx tsx disks/neonheat/tools/play.ts [--disk disks/neonheat/build/neonheat.dsk] [--out dir] action...
  * Actions: wait:SECONDS  hold:KEYS:SECONDS (keys: u d l r f, e.g. hold:uf:0.5)
  *          shot:NAME  peek:SYMBOL[:COUNT]  seek:SECONDS (walk to a car)
  *          auto:SECONDS[:MISSION] (the autopilot plays until that mission starts)
@@ -23,7 +23,7 @@ import { buildGame } from '../build';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    disk: { type: 'string', default: 'disk/neonheat.dsk' },
+    disk: { type: 'string', default: 'disks/neonheat/build/neonheat.dsk' },
     out: { type: 'string', default: 'disks/neonheat/build/shots' },
     slow: { type: 'boolean', default: false },
   },

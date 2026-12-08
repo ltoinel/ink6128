@@ -108,7 +108,7 @@ game of the Disks screen.
 | `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below) |
 | `npm run disks`    | Build every disc of `disks/` for the Disks screen           |
 | `npm run new-disk` | Create a new disc folder in `disks/` (see below)            |
-| `npm run neonheat` | Build Neon Heat into `disk/neonheat.dsk`                    |
+| `npm run neonheat` | Build Neon Heat into `disks/neonheat/build/neonheat.dsk`    |
 
 ### Keyboard
 
@@ -134,8 +134,6 @@ Sound starts on the first click or key press (browsers block audio before that).
 - **Drag and drop** a `.dsk` file anywhere on the page to insert it into drive A (onto
   drive B's panel or tab for drive B). `.sna` snapshots and `.cdt` / `.tzx` tapes can be
   dropped too.
-- **Local folder**: when running locally, the first image of the `disk/` directory is
-  inserted at start-up, unless a disc was kept from the previous visit. Images in `disk/` are ignored by git and never published.
 - **Disks screen**: a click on one of the bundled games starts it by itself (see [Games](#games)).
 - Any other disc waits for you: the drive panel suggests the command that starts it
   (`RUN"DISC`, `|CPM`…) and its **Run** button types it. `CAT` lists the files.
@@ -187,7 +185,7 @@ itself before `npm run dev` and `npm run build`, so the deployed page carries th
 `public/disks/` is not committed. The page starts a disc with the command it suggests
 (`RUN"NAME` for the first BASIC program), so a disc that starts with `RUN"` needs nothing more.
 
-Neon Heat also has `npm run neonheat` (builds `disk/neonheat.dsk`) and
+Neon Heat also has `npm run neonheat` (builds `disks/neonheat/build/neonheat.dsk`) and
 `npm run neonheat:play` (plays it headless: screenshots, and an autopilot that completes the
 missions with the keys only).
 
@@ -216,7 +214,8 @@ Amstrad has allowed them to be distributed for use with emulators, provided the 
 notices are kept. They are included in `public/roms/` with that notice, and are **not**
 covered by this project's licence. `npm run roms` checks their SHA-256.
 
-Do not commit commercial disc images: use the git-ignored `disk/` directory or drag and drop.
+Do not commit commercial disc images: keep them out of the repository, and open or drop them
+on the page.
 
 The ZEXDOC Z80 exerciser used by `npm run zexdoc` is © Frank D. Cringle, under the GPL
 (version 2 or later); it is in `tests/fixtures/` with its source and licence.

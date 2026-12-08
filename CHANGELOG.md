@@ -17,6 +17,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `README.md` and `src/`. `npm run disks` (formerly `npm run games`) checks the layout and
   builds them into `public/disks/`.
 
+### Removed
+
+- The local `disk/` folder and the dev server plugin that inserted its first image at
+  start-up: discs are opened or dropped on the page. Neon Heat's tools use
+  `disks/neonheat/build/neonheat.dsk`.
+
 ### Fixed
 
 - Fullscreen showed a black screen on high-density displays (Retina): the canvas grew

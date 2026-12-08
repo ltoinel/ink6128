@@ -58,7 +58,6 @@ disks/                    One folder per disc, one layout (disks/README.md)
 scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
 ├── new-disk.ts           Creates a disc folder with the standard layout (npm run new-disk)
-├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
 ├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
