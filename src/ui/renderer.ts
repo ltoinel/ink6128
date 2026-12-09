@@ -176,8 +176,10 @@ class WebGlRenderer implements Renderer {
   /** Renders at the canvas's real size on screen, so the shader works on device pixels. */
   private fitCanvas(): void {
     const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(this.canvas.clientWidth * ratio);
-    const height = Math.round(this.canvas.clientHeight * ratio);
+    // Never past what the GPU can draw: a larger canvas would stay black.
+    const [maxWidth, maxHeight] = this.gl.getParameter(this.gl.MAX_VIEWPORT_DIMS) as Int32Array;
+    const width = Math.min(maxWidth, Math.round(this.canvas.clientWidth * ratio));
+    const height = Math.min(maxHeight, Math.round(this.canvas.clientHeight * ratio));
     if (width === 0 || height === 0 || (width === this.canvas.width && height === this.canvas.height)) return;
     this.canvas.width = width;
     this.canvas.height = height;

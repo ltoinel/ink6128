@@ -187,9 +187,14 @@ kbd {
   display: grid;
   place-items: center;
 }
+/*
+ * Sized from the viewport, never from the canvas's own size: the renderer sets
+ * that to the displayed size times devicePixelRatio, so a size taken from it
+ * would double every frame on a Retina display until WebGL gave up.
+ */
 .monitor:fullscreen #screen {
-  width: auto;
-  height: 100%;
+  width: min(100vw, 100vh * 768 / 544);
+  height: auto;
   aspect-ratio: 768 / 544;
 }
 .drives {
