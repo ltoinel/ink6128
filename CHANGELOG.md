@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `npm run new-disk -- <id> [--asm]` creates a new disc folder that already builds and
+  runs: a BASIC program, or Z80 assembly with its BASIC loader.
+
+### Changed
+
+- The bundled programs live in `disks/<id>/`, all laid out the same way: `disk.json`
+  (title, tagline, label colour), `label.png` (the picture on the disc label), `build.ts`,
+  `README.md` and `src/`. `npm run disks` (formerly `npm run games`) checks the layout and
+  builds them into `public/disks/`.
+
 ### Fixed
 
 - Fullscreen showed a black screen on high-density displays (Retina): the canvas grew

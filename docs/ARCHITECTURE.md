@@ -8,7 +8,7 @@ src/
 ├── z80/
 │   ├── z80.ts            Z80 CPU
 │   ├── disasm.ts         Z80 disassembler
-│   └── asm.ts            Z80 assembler (two passes), used to build the games
+│   └── asm.ts            Z80 assembler (two passes), used to build the discs
 ├── cpc/
 │   ├── cpc.ts            The machine: wires the chips together, I/O decoding, main loop
 │   ├── memory.ts         128K RAM banking, lower/upper ROM paging
@@ -37,7 +37,7 @@ src/
 │                         fr / es / de / it / pt translations
 ├── ui/                   The page around the machine:
 │   ├── file-kind.ts      Routes an opened or dropped file: disc, snapshot, tape   ┐ DOM-free,
-│   ├── game-list.ts      games/index.json (validated), shared links, game start   │ unit tested
+│   ├── game-list.ts      disks/index.json (validated), shared links, game start   │ unit tested
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
 │   ├── debounce.ts       Batches the saves of disc writes                         ┘
@@ -51,11 +51,13 @@ src/
 │   ├── tabs.ts           Panel tabs; icons.ts button icons; translate-page.ts     │
 │   └── dom.ts            Shared element lookups, action buttons, file inputs      ┘
 └── main.ts               Views, frame loop, wiring (browser only)
-games/
-├── types.ts              What a game offers the page (title, disc, label picture)
+disks/                    One folder per disc, one layout (disks/README.md)
+├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
+│                         assembling), png.ts (pictures in CPC colours)
 └── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
 scripts/
-├── build-games.ts        Builds every game into public/games/ for the Disks screen
+├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
+├── new-disk.ts           Creates a disc folder with the standard layout (npm run new-disk)
 ├── disk-server.ts        Vite plugin publishing disk/ to the dev and preview servers
 ├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
 ├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)

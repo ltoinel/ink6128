@@ -3,5 +3,5 @@ dist
 coverage
 disk/*
 !disk/README.md
-games/*/build
-public/games
+disks/*/build
+public/disks

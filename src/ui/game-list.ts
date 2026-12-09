@@ -1,11 +1,11 @@
 /**
- * The games built next to the page (npm run games): their list, the links
+ * The discs built next to the page (npm run disks): their list, the links
  * that share them, and how one is started. No DOM here; games.ts draws them.
  */
 import { siteRoot, t } from '../i18n/i18n';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 
-/** One entry of games/index.json, written by npm run games. */
+/** One entry of disks/index.json, written by npm run disks. */
 export interface GameListing {
   id: string;
   title: string;
@@ -17,9 +17,9 @@ export interface GameListing {
   label: string;
 }
 
-/** Where npm run games writes the games, next to the page. */
+/** Where npm run disks writes the discs, next to the page. */
 export const gamesUrl = (): string =>
-  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}games/`;
+  `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}disks/`;
 /** The query parameter of a shared link: ?disk=neonheat starts that game. */
 const DISK_PARAM = 'disk';
 const LISTING_FIELDS = ['id', 'title', 'tagline', 'labelColour', 'disk', 'label'] as const;
@@ -61,7 +61,7 @@ function isListing(entry: unknown): entry is GameListing {
   );
 }
 
-/** The well-formed entries of a games/index.json; the others are skipped. */
+/** The well-formed entries of a disks/index.json; the others are skipped. */
 export function parseGameList(list: unknown): GameListing[] {
   if (!Array.isArray(list)) return [];
   const games: GameListing[] = [];

@@ -1,5 +1,5 @@
 /**
- * The Disks screen: the games built from games/ shown as 3" discs with their
+ * The Disks screen: the discs built from disks/ shown as 3" discs with their
  * picture on the label. A click puts the disc in drive A, restarts the CPC
  * and types the command that starts it.
  */

@@ -67,8 +67,8 @@ export default tseslint.config(
     },
   },
   {
-    // The game's build scripts: asset generators draw pixel by pixel.
-    files: ['games/**'],
+    // The discs' build scripts: asset generators draw pixel by pixel.
+    files: ['disks/**'],
     rules: {
       'no-console': 'off',
       complexity: 'off',

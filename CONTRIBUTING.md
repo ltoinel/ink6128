@@ -6,7 +6,7 @@ Thanks for your interest! Bug reports, accuracy fixes and new hardware support a
 
 ```bash
 npm install        # also installs the git hooks (Husky)
-npm run dev        # builds the games, then starts the dev server
+npm run dev        # builds the discs, then starts the dev server
 ```
 
 ## Before you push
