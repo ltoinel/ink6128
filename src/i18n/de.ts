@@ -15,6 +15,9 @@ export const de: Translation = {
   'toolbar.reset.title': 'Rechner zurücksetzen',
   'toolbar.reset': 'Reset',
   'toolbar.sound.title': 'Ton (startet beim ersten Klick oder Tastendruck)',
+  'toolbar.machineSounds': 'Laufwerksgeräusche',
+  'toolbar.machineSounds.title':
+    'Geräusche der Maschine: Motor und Kopf des Diskettenlaufwerks, Tastenklicks. Die AY-Musik spielt in jedem Fall.',
   'toolbar.joystick.title':
     'Joystick-Modus: Pfeiltasten bewegen, X ist Feuer 1, Z ist Feuer 2. Gamepads funktionieren immer.',
   'toolbar.joystick': 'Joystick',
@@ -105,7 +108,7 @@ export const de: Translation = {
   'help.states':
     '<h2>Spielstände</h2> <p> <b>Speichern</b> (<kbd>F2</kbd>) friert den ganzen Rechner in deinem Browser ein; <b>Laden</b> (<kbd>F4</kbd>) holt ihn zurück, auch nachdem du die Seite geschlossen hast. <b>.sna exportieren</b> lädt einen Snapshot herunter, den andere CPC-Emulatoren öffnen können, und wenn du eine <code>.sna</code>-Datei auf den Bildschirm ziehst, geht es dort weiter. </p>',
   'help.display':
-    '<h2>Bild &amp; Ton</h2> <p> Der Bild-Knopf wechselt zwischen drei Filtern: <b>CRT</b> (gewölbtes Glas, Scanlines und Lochmaske eines alten Fernsehers), <b>Scharf</b> (klare, quadratische Pixel) und <b>Glatt</b> (Treppenkanten geglättet, im Stil von Scale2x); die Wahl wird gespeichert, und <code>?filter=sharp</code> in der Adresse wählt einen aus. Ohne WebGL wird CRT als einfache Zeilen-Überlagerung gezeichnet, und Smooth steht nicht zur Wahl. <b>Vollbild</b> füllt den ganzen Bildschirm. Browser erlauben Ton erst nach einem Klick oder Tastendruck: Dann startet er von selbst, und <b>Ton</b> schaltet ihn stumm. </p> <p> CPCs wurden mit verschiedenen Videocontrollern (CRTC) gebaut, und manche Demos und Spiele laufen nur auf einem davon. Hänge <code>?crtc=1</code> an die Adresse an (jeder Typ von 0 bis 4), um einen anderen zu emulieren: 0 (HD6845S, Standard), 1 (UM6845R), 2 (MC6845), 3 (ASIC des 6128 Plus) oder 4 (AMS40226). Ohne den Parameter nutzt der Emulator Typ 0. </p>',
+    '<h2>Bild &amp; Ton</h2> <p> Der Bild-Knopf wechselt zwischen drei Filtern: <b>CRT</b> (gewölbtes Glas, Scanlines und Lochmaske eines alten Fernsehers), <b>Scharf</b> (klare, quadratische Pixel) und <b>Glatt</b> (Treppenkanten geglättet, im Stil von Scale2x); die Wahl wird gespeichert, und <code>?filter=sharp</code> in der Adresse wählt einen aus. Ohne WebGL wird CRT als einfache Zeilen-Überlagerung gezeichnet, und Smooth steht nicht zur Wahl. <b>Vollbild</b> füllt den ganzen Bildschirm. Browser erlauben Ton erst nach einem Klick oder Tastendruck: Dann startet er von selbst, und <b>Ton</b> schaltet ihn stumm. </p> <p> <b>Laufwerksgeräusche</b> fügt der AY-Musik die Geräusche der Maschine hinzu: das Summen des Diskettenlaufwerks, solange sein Motor läuft, ein Klicken für jede Spur, die der Kopf weiterrückt, und ein Klicken für jede gedrückte Taste. Der echte CPC 6128 klickt beim Tippen nicht: Das ist nur fürs Gefühl. Die Wahl wird gespeichert, und <b>Ton</b> schaltet auch diese Geräusche stumm. </p> <p> CPCs wurden mit verschiedenen Videocontrollern (CRTC) gebaut, und manche Demos und Spiele laufen nur auf einem davon. Hänge <code>?crtc=1</code> an die Adresse an (jeder Typ von 0 bis 4), um einen anderen zu emulieren: 0 (HD6845S, Standard), 1 (UM6845R), 2 (MC6845), 3 (ASIC des 6128 Plus) oder 4 (AMS40226). Ohne den Parameter nutzt der Emulator Typ 0. </p>',
   'help.debugger':
     '<h2>Debugger</h2> <p> Der Reiter <b>Debugger</b> unter dem Bildschirm öffnet einen Bereich, mit dem du in laufende Programme hineinschauen kannst: die Register und Flags des Z80, den Stack, den gerade ausgeführten Code (disassembliert) und einen Speicherauszug. Adressen werden hexadezimal eingegeben (<code>&amp;BB5A</code>, <code>BB5A</code>, <code>$BB5A</code>) oder als Registername (<code>HL</code>, <code>SP</code>). </p> <table> <tr> <th>Aktion</th> <th>So geht es</th> </tr> <tr> <td>Anhalten / fortsetzen</td> <td><b>Anhalten</b> / <b>Weiter</b>, oder <kbd>F9</kbd></td> </tr> <tr> <td>Einen Befehl ausführen</td> <td><b>Schritt</b>, oder <kbd>F7</kbd></td> </tr> <tr> <td>Einen <code>CALL</code>, <code>RST</code> oder eine Schleife in einem Zug ausführen</td> <td><b>Überspringen</b>, oder <kbd>F8</kbd></td> </tr> <tr> <td>Einen Haltepunkt setzen oder entfernen</td> <td>Auf eine Codezeile klicken oder ihre Adresse unter <i>Haltepunkte</i> eingeben</td> </tr> <tr> <td>Den Code sehen, zu dem eine Rücksprungadresse führt</td> <td>Auf einen Stack-Eintrag klicken</td> </tr> </table> <p> Der Speicher wird so angezeigt, wie der Z80 ihn gerade sieht, mit den in diesem Moment eingeblendeten ROM- und RAM-Bänken. Der Rechner hält <i>vor</i> der Ausführung des Befehls an einem Haltepunkt an. </p>',
   'help.basic':
@@ -135,6 +138,8 @@ export const de: Translation = {
   'filter.crt': 'CRT',
   'filter.sharp': 'Scharf',
   'filter.smooth': 'Glatt',
+  'flash.machineSoundsOn': 'Laufwerks- und Tastengeräusche an',
+  'flash.machineSoundsOff': 'Laufwerks- und Tastengeräusche aus',
   'flash.joystickOn': 'Joystick: Pfeiltasten + X / Z',
   'flash.joystickOff': 'Pfeiltasten sind Cursortasten',
   'flash.gamepad': 'Gamepad verbunden: {name}',

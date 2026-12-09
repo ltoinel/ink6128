@@ -32,7 +32,7 @@ src/
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
 ├── input.ts              Browser keyboard events → CPC matrix (DOM-free, unit tested)
 ├── joystick.ts           Joystick keys and gamepad → CPC joystick
-├── audio.ts              Web Audio output (AudioWorklet), browser only
+├── audio.ts              Web Audio output (AudioWorklet), machine sounds, browser only
 ├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
 │                         fr / es / de / it / pt translations
 ├── ui/                   The page around the machine:
@@ -40,7 +40,8 @@ src/
 │   ├── game-list.ts      disks/index.json (validated), shared links, game start   │ unit tested
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
-│   ├── debounce.ts       Batches the saves of disc writes                         ┘
+│   ├── debounce.ts       Batches the saves of disc writes                         │
+│   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
@@ -143,7 +144,8 @@ The disks turn (300 rpm) while the motor is on, with the sectors of a track even
 around it. A sector is read or written when it passes under the head, then one byte every
 32 µs; Read ID returns the next ID field; a missing sector is given up at the second index
 pulse. Sectors are matched on C, H, R and N. Seeks are instant and overrun is not
-emulated. Weak sectors (several copies stored in an extended image) return a different
+emulated; each Seek or Recalibrate reports its head steps (tracks moved, step rate from
+SPECIFY) to `onHeadStep` for the drive sounds. Weak sectors (several copies stored in an extended image) return a different
 copy at each read. As on the CPC, Terminal Count is not connected, so every
 multi-sector read ends with "end of cylinder", which AMSDOS treats as success.
 Extended `.DSK` images keep per-sector FDC status (CRC errors, deleted data marks,
@@ -164,6 +166,12 @@ When output is enabled, the three channels are mixed to stereo, averaged down to
 AudioContext's sample rate and collected once per animation frame. An `AudioWorklet`
 queues those bursts, drops the oldest audio if latency exceeds 150 ms, and a 20 Hz
 high-pass filter removes the DC offset of the chip's unipolar output.
+
+The machine sounds play beside that path, on their own gain nodes, and never touch it.
+The page follows `Fdc.motorOn` each frame for the motor hum, spreads the clicks of
+`Fdc.onHeadStep` at the step rate (12 ms a track with AMSDOS), and plays a key click for
+`KeyboardInput.onKeyPress` (the real CPC 6128 has none). The decisions and the generated
+waveforms are in `src/ui/machine-sounds.ts`; the **Drive sounds** button turns them off.
 
 ## Testing strategy
 

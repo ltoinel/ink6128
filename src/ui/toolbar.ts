@@ -4,6 +4,7 @@ import { t } from '../i18n/i18n';
 import type { KeyboardInput } from '../input';
 import { byId } from './dom';
 import { setButton } from './icons';
+import { loadMachineSounds, saveMachineSounds } from './machine-sounds';
 import { FILTERS, type Filter, type Renderer } from './renderer';
 
 /** The display filter is remembered between visits. */
@@ -33,6 +34,7 @@ export interface ToolbarHost {
 export class Toolbar {
   private readonly pauseButton = byId('btn-pause');
   private readonly soundButton = byId('btn-sound');
+  private readonly machineSoundsButton = byId('btn-machine-sounds');
   private readonly filterButton = byId('btn-filter');
   private readonly joystickButton = byId('btn-joystick');
   private readonly crtOverlay = byId('crt');
@@ -46,8 +48,10 @@ export class Toolbar {
     // ?filter=sharp in the URL overrides the remembered choice.
     const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
     devices.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
+    devices.audio.machineSounds = loadMachineSounds(localStorage);
     this.showPause();
     this.showSound();
+    this.showMachineSounds();
     this.showFilter();
     this.bind();
   }
@@ -66,6 +70,10 @@ export class Toolbar {
     });
     this.soundButton.addEventListener('click', () => {
       this.toggleMute();
+    });
+    this.machineSoundsButton.addEventListener('click', () => {
+      this.toggleMachineSounds();
+      this.devices.screen.focus();
     });
     // Browsers only start audio after a user gesture: use the first one.
     for (const type of ['pointerdown', 'keydown'] as const) {
@@ -124,6 +132,19 @@ export class Toolbar {
     this.soundButton.setAttribute('aria-pressed', String(on));
     const label = this.soundFailed ? 'toolbar.noSound' : on ? 'toolbar.soundOn' : 'toolbar.soundOff';
     setButton(this.soundButton, on ? 'sound-on' : 'sound-off', t(label));
+  }
+
+  /** Turns the disc drive and key click sounds on or off; the AY plays either way. */
+  private toggleMachineSounds(): void {
+    const audio = this.devices.audio;
+    audio.machineSounds = !audio.machineSounds;
+    saveMachineSounds(localStorage, audio.machineSounds);
+    this.showMachineSounds();
+    this.host.flash(t(audio.machineSounds ? 'flash.machineSoundsOn' : 'flash.machineSoundsOff'));
+  }
+
+  private showMachineSounds(): void {
+    this.machineSoundsButton.setAttribute('aria-pressed', String(this.devices.audio.machineSounds));
   }
 
   /** Switches the arrows (and X/Z) between the cursor keys and the joystick. */

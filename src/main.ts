@@ -78,6 +78,13 @@ class Emulator {
     this.renderer = createRenderer(page.canvas, cpc.video.frameBuffer, SCREEN_WIDTH, SCREEN_HEIGHT);
     this.input = new KeyboardInput(cpc.keyboard);
     this.input.attach(window);
+    // The machine sounds: the drive's head steps and the key clicks, reported by the core.
+    cpc.fdc.onHeadStep = (step) => {
+      this.audio.headSteps(step);
+    };
+    this.input.onKeyPress = () => {
+      this.audio.keyClick();
+    };
     cpc.onFrame = () => {
       this.input.tick();
       if (this.startup && --this.startup.frames <= 0) {
@@ -185,6 +192,8 @@ class Emulator {
       this.tape.update();
       if (this.cpc.breakpointHit !== undefined) this.debugger.onBreak();
     }
+    // The hum follows the drive motor (&FA7E), and stops while the machine is paused.
+    this.audio.setMotor(running && this.cpc.fdc.motorOn);
     this.debugger.tick();
     this.status.frame(elapsed, running);
     // A new CPC frame is uploaded once; on 120 Hz screens every other draw only repaints.

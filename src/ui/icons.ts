@@ -16,6 +16,8 @@ const PATHS = {
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   'sound-on': '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   'sound-off': '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  drive:
+    '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h9"/><circle cx="18" cy="12" r=".5"/>',
   joystick:
     '<path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/>' +
     '<path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.7 6.6A3 3 0 0 0 5 18.5c1 0 2-.5 2.6-1.4L9 15h6l1.4 2.1' +

@@ -21,6 +21,8 @@ export const en = {
   'filter.crt': 'CRT',
   'filter.sharp': 'Sharp',
   'filter.smooth': 'Smooth',
+  'flash.machineSoundsOn': 'Drive and key sounds on',
+  'flash.machineSoundsOff': 'Drive and key sounds off',
   'flash.joystickOn': 'Joystick: arrows + X / Z',
   'flash.joystickOff': 'Arrows are the cursor keys',
   'flash.gamepad': 'Gamepad connected: {name}',

@@ -31,6 +31,10 @@ const RETURN_SETTLE_FRAMES = 6;
 /** Pseudo key code under which the queued keystroke being typed is held. */
 const QUEUE_SLOT = '(queue)';
 const RETURN: KeyStroke = { key: CpcKey.Return, shift: false };
+/** A joystick makes no key click: its directions and buttons are not keyboard keys. */
+const JOYSTICK_LINE_KEYS: ReadonlySet<CpcKey> = new Set(
+  Object.values(JOYSTICK_KEYS).filter((key) => key !== undefined),
+);
 
 /**
  * Translates host keyboard events into presses on the CPC keyboard matrix.
@@ -50,8 +54,15 @@ export class KeyboardInput {
   private frame = 0;
   /** Keys held by other devices (a gamepad…), by source. */
   private readonly external = new Map<string, readonly CpcKey[]>();
+  /** Keyboard keys down at the last refresh, to tell when one goes down. */
+  private keysDown = new Set<CpcKey>();
   /** When on, the arrows and X/Z drive joystick 0 instead of the cursor keys. */
   joystickMode = false;
+  /**
+   * Called when a CPC keyboard key goes down, typed or pressed (not for the
+   * joystick), so that the page can play a key click.
+   */
+  onKeyPress?: (key: CpcKey) => void;
 
   constructor(private readonly matrix: KeyboardMatrix) {}
 
@@ -190,13 +201,26 @@ export class KeyboardInput {
   private refresh(): void {
     this.matrix.releaseAll();
     let shift = this.hostShift;
+    const down = new Set<CpcKey>();
     for (const key of this.held.values()) {
       this.matrix.press(key.key);
+      if (!JOYSTICK_LINE_KEYS.has(key.key)) down.add(key.key);
       if (key.shift !== null) shift = key.shift;
     }
     for (const keys of this.external.values()) for (const key of keys) this.matrix.press(key);
-    if (shift) this.matrix.press(CpcKey.Shift);
-    else this.matrix.release(CpcKey.Shift);
+    if (shift) {
+      this.matrix.press(CpcKey.Shift);
+      down.add(CpcKey.Shift);
+    } else this.matrix.release(CpcKey.Shift);
+    this.announcePresses(down);
+  }
+
+  /** Reports the keys that were up at the last refresh and are now down. */
+  private announcePresses(down: Set<CpcKey>): void {
+    const before = this.keysDown;
+    this.keysDown = down;
+    if (!this.onKeyPress) return;
+    for (const key of down) if (!before.has(key)) this.onKeyPress(key);
   }
 
   private toKeyStroke(event: KeyEventLike): { key: CpcKey; shift: boolean | null } | undefined {

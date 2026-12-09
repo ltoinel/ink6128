@@ -358,7 +358,8 @@ kbd {
   align-items: center;
   gap: 7px;
 }
-@media (max-width: 1360px) {
+/* Below this width the toolbar's labels no longer fit on one line beside the views and the language. */
+@media (max-width: 1680px) {
   .actions .label {
     display: none;
   }
