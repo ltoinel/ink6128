@@ -24,6 +24,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (title, tagline, label colour), `label.png` (the picture on the disc label), `build.ts`,
   `README.md` and `src/`. `npm run disks` (formerly `npm run games`) checks the layout and
   builds them into `public/disks/`.
+- The emulator screen is no taller than the window leaves room for: on a tablet or a
+  laptop, the status bar and the drive panel, with its Insert button, show without
+  scrolling.
 
 ### Removed
 
