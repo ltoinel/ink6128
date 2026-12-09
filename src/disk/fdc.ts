@@ -185,8 +185,16 @@ export class Fdc {
   advance(us: number): void {
     if (!this.motorOn) return;
     for (const drive of this.drives) drive.angle = (drive.angle + us) % REVOLUTION_US;
-    if (this.waitUs <= 0) return;
-    this.waitUs -= us;
+    if (this.waitUs <= 0) {
+      // A byte waiting for the CPU: the disk keeps turning, and the next byte
+      // comes BYTE_US after this one passed under the head, not after the
+      // CPU took it (µPD765 datasheet: the data rate is the disk's). The
+      // lateness is kept up to one byte: later than that, a real controller
+      // would lose bytes (overrun), which is not emulated.
+      if (this.transfer) this.waitUs = Math.max(this.waitUs - us, -BYTE_US);
+      return;
+    }
+    this.waitUs = Math.max(this.waitUs - us, -BYTE_US);
     if (this.waitUs <= 0 && this.afterWait) {
       const then = this.afterWait;
       this.afterWait = undefined;

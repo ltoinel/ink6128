@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Fullscreen showed a black screen on high-density displays (Retina): the canvas grew
   every frame until WebGL gave up. It is now sized from the display.
+- Disc bytes come at the disk's rate even when the CPU takes each one a little late: fast
+  loaders that read a whole track per turn (The Great Escape 2.0) loaded several times too
+  slowly, a turn lost after every sector.
 
 ## [1.0.1] - 2026-12-07
 
