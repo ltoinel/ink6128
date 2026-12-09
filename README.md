@@ -166,6 +166,11 @@ emulator with the game already starting (**Copy link** under the disc copies it)
   as an original game: its own city, characters, graphics and music. Not affiliated with
   Rockstar Games.
   Arrows to move, `Space` to get in or out of a car; a joystick works too.
+- **Aurora Rescue** (`disks/aurora`): raiders come down from the northern lights to carry
+  the colonists away. A side-scrolling shooter in mode 0, written in Z80 assembly, with a
+  scanner of the whole planet, smart bombs and hyperspace. An original game in the spirit
+  of the 1980s defender shooters. Arrows to fly, `Space` to fire, `B` for a smart bomb,
+  `H` for hyperspace.
 
 ### Adding a game
 

@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `npm run new-disk -- <id> [--asm]` creates a new disc folder that already builds and
   runs: a BASIC program, or Z80 assembly with its BASIC loader.
+- Aurora Rescue, a new game on the Disks screen: an original side-scrolling shooter in
+  Z80 assembly. Guard the colonists of Aurora from the raiders, with a laser, smart bombs
+  and hyperspace, a scanner of the whole planet and its own music.
 
 ### Changed
 
