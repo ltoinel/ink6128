@@ -76,6 +76,19 @@ main {
   margin: 0 auto;
   padding: 28px clamp(12px, 3vw, 32px) 48px;
 }
+/*
+ * The emulator view is as wide as the page allows, but its monitor no taller
+ * than the window leaves room for: the status bar, the drive tabs and drive A
+ * then show without scrolling. The room is the top bar (two lines on a
+ * tablet), the padding and the panels under the screen.
+ */
+:root {
+  --monitor-room: 300px;
+}
+#view-emulator {
+  width: min(100%, max(480px, calc((100dvh - var(--monitor-room)) * 768 / 544)));
+  margin-inline: auto;
+}
 .monitor {
   position: relative;
   border-radius: 22px;
