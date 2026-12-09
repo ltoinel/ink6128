@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Aurora Rescue, a new game on the Disks screen: an original side-scrolling shooter in
   Z80 assembly. Guard the colonists of Aurora from the raiders, with a laser, smart bombs
   and hyperspace, a scanner of the whole planet and its own music.
+- Machine sounds: the disc drive hums while its motor turns and clicks for each track the
+  head steps (at the step rate AMSDOS gives the FDC, 12 ms a track), and keys click when
+  pressed (the real CPC 6128 has no key click: an option for the feel of it). The
+  **Drive sounds** button turns them off, and the choice is remembered. They play on their
+  own gain nodes: the AY output is unchanged.
 
 ### Changed
 

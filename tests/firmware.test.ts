@@ -5,6 +5,7 @@ import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
 import { KeyboardInput } from '../src/input';
+import type { HeadStep } from '../src/disk/fdc';
 import { parseTzx } from '../src/tape/tzx';
 import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
 import { buildCdt, TAPE_FILE_TYPE } from './helpers/cpc-tape';
@@ -140,6 +141,29 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const text = screen();
     expect(text).toContain('BUILT BY INK');
     expect(text).toContain(' 153');
+  });
+
+  it("runs the drive motor and steps the head at AMSDOS's rate while loading", () => {
+    const disk = createBlankDisk();
+    // 20K spans several tracks (9K a track on a data disc): the head has to step.
+    writeFile(disk, 'BIG.BIN', new Uint8Array(20 * 1024), { type: FILE_TYPE.binary, load: 0x4000 });
+    cpc.insertDisk(disk);
+    const steps: HeadStep[] = [];
+    cpc.fdc.onHeadStep = (step) => steps.push(step);
+    let motorSeen = false;
+    type('MEMORY &3FFF:LOAD"BIG.BIN"\n', 0);
+    for (let frame = 0; frame < 12 * 50; frame++) {
+      cpc.run(CPU_CLOCK / 50);
+      motorSeen ||= cpc.fdc.motorOn;
+    }
+    expect(motorSeen).toBe(true);
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.reduce((sum, step) => sum + step.tracks, 0)).toBeGreaterThanOrEqual(2);
+    // AMSDOS's SPECIFY &A1: 12 ms a track with the CPC's 4 MHz FDC clock.
+    expect(new Set(steps.map((step) => step.stepUs))).toEqual(new Set([12_000]));
+    // AMSDOS turns the motor off a couple of seconds after the last access.
+    cpc.run(5 * CPU_CLOCK);
+    expect(cpc.fdc.motorOn).toBe(false);
   });
 
   it('saves a snapshot and resumes it in another machine', () => {

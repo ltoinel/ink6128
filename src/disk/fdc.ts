@@ -78,6 +78,25 @@ export const BYTE_US = 32;
 const ID_FIELD_US = 10 * BYTE_US;
 const DATA_OFFSET_US = 50 * BYTE_US;
 const BAD_CYLINDER = 0xff;
+/**
+ * SPECIFY's first parameter holds the step rate time (SRT) in its high nibble.
+ * The µPD765 datasheet gives SRT as (16 - n) ms at an 8 MHz clock; the CPC
+ * clocks its FDC at 4 MHz, which doubles every time: (16 - n) * 2 ms.
+ */
+const SRT_SHIFT = 4;
+const SRT_STEPS = 16;
+const SRT_UNIT_US = 2_000;
+/** AMSDOS sends SPECIFY &A1 (SRT 10): 12 ms a track, the rate used until a SPECIFY. */
+const DEFAULT_STEP_US = (SRT_STEPS - 0xa) * SRT_UNIT_US;
+
+/** A movement of a drive's head, reported to the page for the drive sounds. */
+export interface HeadStep {
+  readonly drive: number;
+  /** Number of step pulses sent to the drive: one per track moved. */
+  readonly tracks: number;
+  /** Time between two step pulses, set by SPECIFY. */
+  readonly stepUs: number;
+}
 /** Each sector of a Format Track command is described by four bytes: C, H, R, N. */
 const FORMAT_ID_BYTES = 4;
 
@@ -148,8 +167,8 @@ interface Transfer {
  * The disks turn: a sector can only be read or written when it passes
  * under the head, its bytes then come every 32 µs, Read ID returns the next
  * ID to pass, and a sector that is not there is given up at the second index
- * pulse. Copy protections measure these delays. Seeks are instantaneous and
- * the CPU is never too slow (no overrun).
+ * pulse. Copy protections measure these delays. Seeks are instantaneous (the
+ * head steps are reported to onHeadStep) and the CPU is never too slow (no overrun).
  */
 export class Fdc {
   private readonly drives = Array.from({ length: DRIVE_COUNT }, () => new Drive());
@@ -166,7 +185,14 @@ export class Fdc {
   private waitUs = 0;
   /** What to do when the wait is over, when it ends the command. */
   private afterWait: (() => void) | undefined;
+  /** Time between two head steps, from the last SPECIFY. */
+  private stepUs = DEFAULT_STEP_US;
   motorOn = false;
+  /**
+   * Called when a Seek or Recalibrate moves a head. The controller here moves
+   * it at once; the listener can spread the steps over tracks * stepUs.
+   */
+  onHeadStep?: (step: HeadStep) => void;
   /** Called after the CPC changed the contents of the disk in a drive. */
   onWrite?: (drive: number) => void;
 
@@ -226,6 +252,7 @@ export class Fdc {
     this.seekEnded.length = 0;
     this.wait(0);
     this.motorOn = false;
+    this.stepUs = DEFAULT_STEP_US;
     for (const drive of this.drives) drive.cylinder = 0;
   }
 
@@ -277,17 +304,18 @@ export class Fdc {
     const drive = this.drives[driveNumber];
     switch (code) {
       case COMMAND.Specify:
-        return; // step rate and head timings: irrelevant without mechanics
+        // Only the step rate is kept, for the drive sounds; head load and unload times are not modelled.
+        this.stepUs = (SRT_STEPS - (command[1] >> SRT_SHIFT)) * SRT_UNIT_US;
+        return;
       case COMMAND.SenseDriveStatus:
         this.finish([this.driveStatus(drive, command[1])]);
         return;
       case COMMAND.Recalibrate:
-        drive.cylinder = 0;
-        this.seekEnded.push(driveNumber);
+        // Steps outwards until the drive signals track 0: none when the head is already there.
+        this.moveHead(driveNumber, 0);
         return;
       case COMMAND.Seek:
-        drive.cylinder = Math.min(command[2], MAX_CYLINDER);
-        this.seekEnded.push(driveNumber);
+        this.moveHead(driveNumber, Math.min(command[2], MAX_CYLINDER));
         return;
       case COMMAND.SenseInterruptStatus:
         this.senseInterrupt();
@@ -308,6 +336,15 @@ export class Fdc {
       default:
         this.finish([ST0_INVALID]);
     }
+  }
+
+  /** Steps a head to a cylinder: one step pulse per track, none when it is already there. */
+  private moveHead(driveNumber: number, cylinder: number): void {
+    const drive = this.drives[driveNumber];
+    const tracks = Math.abs(cylinder - drive.cylinder);
+    drive.cylinder = cylinder;
+    this.seekEnded.push(driveNumber);
+    if (tracks > 0) this.onHeadStep?.({ drive: driveNumber, tracks, stepUs: this.stepUs });
   }
 
   private finish(result: number[]): void {

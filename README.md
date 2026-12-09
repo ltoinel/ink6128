@@ -52,7 +52,8 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
 - 🐞 **Debugger** (tab under the screen): Z80 disassembler, breakpoints, step into / over,
   registers, flags, stack and memory views.
 - 🔊 **Sound**: AY-3-8912 with three tone channels, noise, all 16 envelope shapes, CPC stereo
-  wiring (A left, B centre, C right), played through Web Audio.
+  wiring (A left, B centre, C right), played through Web Audio. Machine sounds besides: the
+  disc drive's motor hum and head steps, and key clicks (**Drive sounds** turns them off).
 - ⌨️ **Keyboard**: layout-independent: AZERTY, QWERTZ or QWERTY all type the character
   printed on the key; fast typing is buffered so no keystroke is lost; `Ctrl+V` types a listing.
 - 📺 **Display**: WebGL filters: CRT (curved glass, scanlines, phosphor mask), Sharp

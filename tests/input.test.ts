@@ -235,4 +235,27 @@ describe('KeyboardInput', () => {
     input.releaseAll();
     expect(isDown(CpcKey.JoyDown)).toBe(false);
   });
+
+  it('reports each keyboard key going down once, for the key clicks', () => {
+    const pressed: CpcKey[] = [];
+    input.onKeyPress = (key) => pressed.push(key);
+    input.keyDown(event('KeyA', 'a'));
+    input.keyDown(event('KeyA', 'a', { repeat: true })); // held: no new press
+    input.keyDown(event('KeyB', 'B')); // a capital adds SHIFT
+    expect(pressed).toEqual([CpcKey.A, CpcKey.B, CpcKey.Shift]);
+    input.releaseAll();
+    pressed.length = 0;
+    input.typeText('aa');
+    ticks(30);
+    expect(pressed).toEqual([CpcKey.A, CpcKey.A]); // typed text clicks too, once a keystroke
+  });
+
+  it('makes no key click for the joystick, from the keyboard or a gamepad', () => {
+    const pressed: CpcKey[] = [];
+    input.onKeyPress = (key) => pressed.push(key);
+    input.joystickMode = true;
+    input.keyDown(event('KeyX', 'x'));
+    input.setExternal('pad', [CpcKey.JoyUp]);
+    expect(pressed).toEqual([]);
+  });
 });

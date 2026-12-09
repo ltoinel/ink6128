@@ -13,6 +13,9 @@ export const fr: Translation = {
   'toolbar.reset.title': 'Réinitialiser la machine',
   'toolbar.reset': 'Reset',
   'toolbar.sound.title': 'Son (démarre au premier clic ou à la première touche)',
+  'toolbar.machineSounds': 'Sons du lecteur',
+  'toolbar.machineSounds.title':
+    "Sons de la machine : moteur et tête du lecteur de disquettes, clics des touches. La musique de l'AY joue dans tous les cas.",
   'toolbar.joystick.title':
     'Mode joystick : les flèches dirigent, X est le tir 1, Z le tir 2. Les manettes fonctionnent toujours.',
   'toolbar.joystick': 'Joystick',
@@ -102,7 +105,7 @@ export const fr: Translation = {
   'help.states':
     "<h2>Sauvegardes d'état</h2> <p> <b>Sauver l'état</b> (<kbd>F2</kbd>) fige toute la machine dans votre navigateur ; <b>Charger l'état</b> (<kbd>F4</kbd>) la restaure, même après avoir fermé la page. <b>Exporter .sna</b> télécharge un instantané que d'autres émulateurs CPC savent ouvrir, et déposer un fichier <code>.sna</code> sur l'écran le reprend. </p>",
   'help.display':
-    "<h2>Affichage &amp; son</h2> <p> Le bouton d'affichage alterne entre trois filtres : <b>CRT</b> (verre bombé, lignes de balayage et masque de phosphore d'un vieux téléviseur), <b>Net</b> (pixels carrés bien nets) et <b>Lissé</b> (contours en escalier adoucis, façon Scale2x) ; le choix est mémorisé, et <code>?filter=sharp</code> dans l'adresse en impose un. Sans WebGL, CRT devient un simple voile de lignes de balayage et Smooth n'est pas proposé. <b>Plein écran</b> occupe tout l'écran. Les navigateurs n'autorisent le son qu'après un clic ou une touche : il démarre alors tout seul, et <b>Son</b> le coupe. </p> <p> Les CPC ont reçu différents contrôleurs vidéo (CRTC), et certaines démos ou certains jeux ne fonctionnent qu'avec l'un d'eux. Ajoutez <code>?crtc=1</code> à l'adresse (n'importe quel type de 0 à 4) pour en émuler un autre : 0 (HD6845S, par défaut), 1 (UM6845R), 2 (MC6845), 3 (ASIC du 6128 Plus) ou 4 (AMS40226). Sans ce paramètre, l'émulateur utilise le type 0. </p>",
+    "<h2>Affichage &amp; son</h2> <p> Le bouton d'affichage alterne entre trois filtres : <b>CRT</b> (verre bombé, lignes de balayage et masque de phosphore d'un vieux téléviseur), <b>Net</b> (pixels carrés bien nets) et <b>Lissé</b> (contours en escalier adoucis, façon Scale2x) ; le choix est mémorisé, et <code>?filter=sharp</code> dans l'adresse en impose un. Sans WebGL, CRT devient un simple voile de lignes de balayage et Smooth n'est pas proposé. <b>Plein écran</b> occupe tout l'écran. Les navigateurs n'autorisent le son qu'après un clic ou une touche : il démarre alors tout seul, et <b>Son</b> le coupe. </p> <p> <b>Sons du lecteur</b> ajoute les bruits de la machine à la musique de l'AY : le ronronnement du lecteur de disquettes tant que son moteur tourne, un clic à chaque piste franchie par la tête, et un clic à chaque touche enfoncée. Le vrai CPC 6128 ne fait aucun clic de touche : il est là pour l'ambiance. Le choix est mémorisé, et <b>Son</b> coupe aussi ces bruits. </p> <p> Les CPC ont reçu différents contrôleurs vidéo (CRTC), et certaines démos ou certains jeux ne fonctionnent qu'avec l'un d'eux. Ajoutez <code>?crtc=1</code> à l'adresse (n'importe quel type de 0 à 4) pour en émuler un autre : 0 (HD6845S, par défaut), 1 (UM6845R), 2 (MC6845), 3 (ASIC du 6128 Plus) ou 4 (AMS40226). Sans ce paramètre, l'émulateur utilise le type 0. </p>",
   'help.debugger':
     "<h2>Débogueur</h2> <p> L'onglet <b>Débogueur</b> sous l'écran ouvre un panneau pour regarder à l'intérieur des programmes en cours : les registres et indicateurs du Z80, la pile, le code en cours d'exécution (désassemblé) et un vidage de la mémoire. Les adresses se tapent en hexadécimal (<code>&amp;BB5A</code>, <code>BB5A</code>, <code>$BB5A</code>) ou sous forme de nom de registre (<code>HL</code>, <code>SP</code>). </p> <table> <tr> <th>Action</th> <th>Comment</th> </tr> <tr> <td>Arrêter / continuer</td> <td><b>Arrêt</b> / <b>Continuer</b>, ou <kbd>F9</kbd></td> </tr> <tr> <td>Exécuter une instruction</td> <td><b>Pas à pas</b>, ou <kbd>F7</kbd></td> </tr> <tr> <td>Exécuter un <code>CALL</code>, un <code>RST</code> ou une boucle d'un coup</td> <td><b>Pas principal</b>, ou <kbd>F8</kbd></td> </tr> <tr> <td>Poser ou retirer un point d'arrêt</td> <td>Cliquez sur une ligne de code, ou tapez son adresse sous <i>Points d'arrêt</i></td> </tr> <tr> <td>Voir le code vers lequel revient une adresse de retour</td> <td>Cliquez sur une entrée de la pile</td> </tr> </table> <p> La mémoire est affichée telle que le Z80 la voit à cet instant, avec les banques de ROM et de RAM alors sélectionnées. La machine s'arrête <i>avant</i> d'exécuter l'instruction d'un point d'arrêt. </p>",
   'help.basic':
@@ -134,6 +137,8 @@ export const fr: Translation = {
   'filter.crt': 'CRT',
   'filter.sharp': 'Net',
   'filter.smooth': 'Lissé',
+  'flash.machineSoundsOn': 'Sons du lecteur et des touches activés',
+  'flash.machineSoundsOff': 'Sons du lecteur et des touches coupés',
   'flash.joystickOn': 'Joystick : flèches + X / Z',
   'flash.joystickOff': 'Les flèches sont les touches du curseur',
   'flash.gamepad': 'Manette connectée : {name}',

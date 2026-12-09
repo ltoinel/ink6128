@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseDsk } from '../src/disk/dsk';
-import { BYTE_US, Fdc, REVOLUTION_US } from '../src/disk/fdc';
+import { BYTE_US, Fdc, REVOLUTION_US, type HeadStep } from '../src/disk/fdc';
 import { amsdosTrack, buildExtendedDsk, type TrackSpec } from './helpers/dsk-builder';
 
 // Main status register values.
@@ -139,6 +139,34 @@ describe('Fdc', () => {
     send(RECALIBRATE, 0);
     send(SENSE_INTERRUPT);
     expect(results()).toEqual([0x20, 0]);
+  });
+
+  it('reports one head step per track moved, at the step rate set by Specify', () => {
+    const steps: HeadStep[] = [];
+    fdc.onHeadStep = (step) => steps.push(step);
+    // AMSDOS's SPECIFY &A1: SRT 10, (16 - 10) ms at 8 MHz, doubled by the CPC's 4 MHz FDC clock.
+    send(SPECIFY, 0xa1, 0x03);
+    send(SEEK, 0, 10);
+    send(SEEK, 0, 4);
+    send(SPECIFY, 0xf1, 0x03); // SRT 15: the fastest rate, 2 ms a track on a CPC
+    send(SEEK, 1, 3);
+    expect(steps).toEqual([
+      { drive: 0, tracks: 10, stepUs: 12_000 },
+      { drive: 0, tracks: 6, stepUs: 12_000 },
+      { drive: 1, tracks: 3, stepUs: 2_000 },
+    ]);
+  });
+
+  it('steps the head back to track 0 on Recalibrate, and not at all when it is there', () => {
+    const steps: HeadStep[] = [];
+    fdc.onHeadStep = (step) => steps.push(step);
+    send(RECALIBRATE, 0);
+    send(SEEK, 0, 7);
+    send(SEEK, 0, 7);
+    send(RECALIBRATE, 0);
+    expect(steps.map((step) => step.tracks)).toEqual([7, 7]);
+    // Before any Specify, the rate AMSDOS sets: 12 ms a track.
+    expect(steps[0].stepUs).toBe(12_000);
   });
 
   it('answers Sense Interrupt Status with "invalid" when nothing happened', () => {

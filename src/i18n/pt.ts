@@ -12,6 +12,9 @@ export const pt: Translation = {
   'toolbar.reset.title': 'Reiniciar a máquina',
   'toolbar.reset': 'Reiniciar',
   'toolbar.sound.title': 'Som (começa ao primeiro clique ou tecla premida)',
+  'toolbar.machineSounds': 'Sons da drive',
+  'toolbar.machineSounds.title':
+    'Sons da máquina: motor e cabeça da drive de disquetes, cliques das teclas. A música do AY toca de qualquer forma.',
   'toolbar.joystick.title':
     'Modo joystick: as setas movem, X é o disparo 1, Z é o disparo 2. Os comandos de jogo funcionam sempre.',
   'toolbar.joystick': 'Joystick',
@@ -101,7 +104,7 @@ export const pt: Translation = {
   'help.states':
     '<h2>Estados guardados</h2> <p> <b>Guardar estado</b> (<kbd>F2</kbd>) congela a máquina inteira no seu navegador; <b>Carregar estado</b> (<kbd>F4</kbd>) recupera-a, mesmo depois de fechar a página. <b>Exportar .sna</b> descarrega um instantâneo que outros emuladores de CPC conseguem abrir, e largar um ficheiro <code>.sna</code> no ecrã retoma-o. </p>',
   'help.display':
-    '<h2>Imagem e som</h2> <p> O botão de imagem alterna entre três filtros: <b>CRT</b> (vidro curvo, linhas de varrimento e máscara de fósforo de uma televisão antiga), <b>Nítido</b> (píxeis quadrados bem definidos) e <b>Suave</b> (contornos em escada suavizados, ao estilo Scale2x); a escolha fica memorizada, e <code>?filter=sharp</code> no endereço escolhe um. Sem WebGL, o CRT é desenhado como uma simples camada de linhas de varrimento e o Smooth não está disponível. <b>Ecrã inteiro</b> ocupa o ecrã todo. Os navegadores só permitem som depois de um clique ou de uma tecla premida: nessa altura começa sozinho, e <b>Som</b> silencia-o. </p> <p> Os CPC foram montados com controladores de vídeo (CRTC) diferentes, e algumas demos e jogos só funcionam com um deles. Acrescente <code>?crtc=1</code> ao endereço (qualquer tipo de 0 a 4) para emular outro: 0 (HD6845S, o predefinido), 1 (UM6845R), 2 (MC6845), 3 (ASIC do 6128 Plus) ou 4 (AMS40226). Sem o parâmetro, o emulador usa o tipo 0. </p>',
+    '<h2>Imagem e som</h2> <p> O botão de imagem alterna entre três filtros: <b>CRT</b> (vidro curvo, linhas de varrimento e máscara de fósforo de uma televisão antiga), <b>Nítido</b> (píxeis quadrados bem definidos) e <b>Suave</b> (contornos em escada suavizados, ao estilo Scale2x); a escolha fica memorizada, e <code>?filter=sharp</code> no endereço escolhe um. Sem WebGL, o CRT é desenhado como uma simples camada de linhas de varrimento e o Smooth não está disponível. <b>Ecrã inteiro</b> ocupa o ecrã todo. Os navegadores só permitem som depois de um clique ou de uma tecla premida: nessa altura começa sozinho, e <b>Som</b> silencia-o. </p> <p> <b>Sons da drive</b> junta à música do AY os ruídos da máquina: o zumbido da drive de disquetes enquanto o motor gira, um clique por cada pista que a cabeça percorre e um clique por cada tecla premida. O verdadeiro CPC 6128 não faz clique nas teclas: está lá pela sensação. A escolha é memorizada, e <b>Som</b> também silencia estes sons. </p> <p> Os CPC foram montados com controladores de vídeo (CRTC) diferentes, e algumas demos e jogos só funcionam com um deles. Acrescente <code>?crtc=1</code> ao endereço (qualquer tipo de 0 a 4) para emular outro: 0 (HD6845S, o predefinido), 1 (UM6845R), 2 (MC6845), 3 (ASIC do 6128 Plus) ou 4 (AMS40226). Sem o parâmetro, o emulador usa o tipo 0. </p>',
   'help.debugger':
     '<h2>Depurador</h2> <p> O separador <b>Depurador</b> por baixo do ecrã abre um painel para espreitar o interior dos programas em execução: os registos e flags do Z80, a pilha, o código a ser executado (desmontado) e um dump da memória. Os endereços escrevem-se em hexadecimal (<code>&amp;BB5A</code>, <code>BB5A</code>, <code>$BB5A</code>) ou como nome de registo (<code>HL</code>, <code>SP</code>). </p> <table> <tr> <th>Ação</th> <th>Como</th> </tr> <tr> <td>Parar / continuar</td> <td><b>Parar</b> / <b>Continuar</b>, ou <kbd>F9</kbd></td> </tr> <tr> <td>Executar uma instrução</td> <td><b>Passo</b>, ou <kbd>F7</kbd></td> </tr> <tr> <td>Executar um <code>CALL</code>, <code>RST</code> ou ciclo de uma só vez</td> <td><b>Saltar</b>, ou <kbd>F8</kbd></td> </tr> <tr> <td>Pôr ou tirar um ponto de paragem</td> <td>Clique numa linha de código, ou escreva o seu endereço em <i>Pontos de paragem</i></td> </tr> <tr> <td>Ver o código para onde volta um endereço de retorno</td> <td>Clique numa entrada da pilha</td> </tr> </table> <p> A memória é mostrada tal como o Z80 a vê nesse momento, com os bancos de ROM e RAM selecionados nesse instante. A máquina para <i>antes</i> de executar a instrução de um ponto de paragem. </p>',
   'help.basic':
@@ -134,6 +137,8 @@ export const pt: Translation = {
   'filter.crt': 'CRT',
   'filter.sharp': 'Nítido',
   'filter.smooth': 'Suave',
+  'flash.machineSoundsOn': 'Sons da drive e das teclas ligados',
+  'flash.machineSoundsOff': 'Sons da drive e das teclas desligados',
   'flash.joystickOn': 'Joystick: setas + X / Z',
   'flash.joystickOff': 'As setas são as teclas do cursor',
   'flash.gamepad': 'Comando de jogo ligado: {name}',
