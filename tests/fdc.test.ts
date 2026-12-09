@@ -335,6 +335,31 @@ describe('Fdc', () => {
     results();
   });
 
+  it('delivers bytes at the disk rate even when the CPU takes each one late', () => {
+    // Nine sectors in order, as fast loaders format their tracks. The CPU polls
+    // every 24 µs, so it takes each byte up to 24 µs after it is ready; the next
+    // byte still comes 32 µs after the previous one passed under the head, and
+    // the whole track is read in one turn (it took one turn per sector when the
+    // lateness added up, every sector ending just past the start of the next).
+    const POLL_US = 24;
+    /** The machine turns the disk after each instruction, a few µs at a time. */
+    const INSTRUCTION_US = 4;
+    const sectors = Array.from({ length: 9 }, (_, i) => numbered(0xc1 + i));
+    insert([[sectors]]);
+    transfer(READ_DATA, 0xc1, 0xc9);
+    const read: number[] = [];
+    let us = 0;
+    while (fdc.readStatus() !== RESULT && us < 10 * REVOLUTION_US) {
+      fdc.advance(INSTRUCTION_US);
+      us += INSTRUCTION_US;
+      if (us % POLL_US === 0 && fdc.readStatus() === READING) read.push(fdc.readData());
+    }
+    expect(read).toHaveLength(9 * 512);
+    expect(read[512 * 8]).toBe(0xc9);
+    expect(us).toBeLessThan(REVOLUTION_US);
+    expect(us).toBeGreaterThan(9 * 512 * BYTE_US);
+  });
+
   it('gives up on a missing sector at the second index pulse', () => {
     fdc.advance(REVOLUTION_US / 4);
     transfer(READ_DATA, 0xc9, 0xc9);
