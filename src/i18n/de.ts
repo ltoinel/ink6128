@@ -84,12 +84,10 @@ export const de: Translation = {
     'Schreib ein Programm oder öffne eines von der Diskette in Laufwerk A, dann speichere es, leg es auf eine Diskette oder starte es auf dem CPC. Zeilen ohne Nummer werden mit 10, 20, 30… nummeriert; das aktuelle Listing wird in deinem Browser gespeichert.',
   'editor.listing': 'BASIC-Listing',
   'editor.filename': 'Dateiname',
-  'editor.type': 'Eintippen',
-  'editor.type.title': 'Das Listing über die CPC-Tastatur eintippen',
   'editor.download': '.dsk herunterladen',
   'editor.download.title': 'Eine .dsk mit diesem Programm herunterladen',
-  'editor.run': 'Einlegen &amp; starten',
-  'editor.run.title': 'Die Diskette in Laufwerk A einlegen und das Programm starten',
+  'editor.run': 'Starten',
+  'editor.run.title': 'Das Programm auf eine neue Diskette in Laufwerk A legen und starten',
   'editor.files': 'BASIC-Dateien',
   'editor.new': 'Neues Listing',
   'editor.new.title': 'Ein leeres Listing beginnen, mit keiner Datei verbunden',
@@ -131,7 +129,7 @@ export const de: Translation = {
   'help.tape':
     '<h2>Kassetten</h2> <p> Viele Spiele wurden auf Kassette verkauft. Zieh eine <code>.cdt</code>-Datei (oder <code>.tzx</code>) auf den Bildschirm oder nutze <b>Einlegen…</b> im Bereich Kassette, dann drücke <b>Starten</b>: Das spult zurück, drückt PLAY und tippt <code>|TAPE</code> und <code>RUN"</code> für dich ein. Das Laden dauert so lange wie auf dem echten Rechner: Die Spulen drehen sich, während der CPC den Motor laufen lässt. </p> <p> Von Hand: <b>Play</b> drückt die PLAY-Taste des Rekorders, dann tippe <code>|TAPE</code>, <code>RUN"</code> und eine beliebige Taste. <code>|DISC</code> wechselt zurück zum Diskettenlaufwerk. </p>',
   'help.editor':
-    '<h2>BASIC-Editor</h2> <p> Der <a href="#editor">BASIC-Editor</a> macht aus einem Programm, das du im Browser schreibst, eine Diskette. <b>Einlegen &amp; starten</b> legt sie in Laufwerk A ein und startet das Programm; <b>.dsk herunterladen</b> speichert die Diskette; <b>Eintippen</b> tippt das Listing stattdessen über die CPC-Tastatur ein. Zeilen ohne Nummer werden mit 10, 20, 30… nummeriert. </p> <p> Die Liste neben dem Listing zeigt die BASIC-Programme der Diskette in Laufwerk A: Klick auf eine, um sie zu öffnen, ob sie als Text (<code>SAVE"NAME",A</code>) oder in Tokens (<code>SAVE"NAME"</code>) gespeichert wurde. <b>Auf A speichern</b> schreibt das Listing als Textdatei zurück und fragt, bevor es eine Datei ersetzt; danach startet <code>RUN"NAME</code> es. <b>Im Browser behalten</b> speichert das Listing unter einem Namen in diesem Browser, um es später zu öffnen oder zu löschen; <b>Neues Listing</b> beginnt ein leeres. </p> <p> Im Terminal baut <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> eine Diskette aus Dateien auf deinem Computer. </p>',
+    '<h2>BASIC-Editor</h2> <p> Der <a href="#editor">BASIC-Editor</a> macht aus einem Programm, das du im Browser schreibst, eine Diskette. <b>Starten</b> legt es auf eine neue Diskette in Laufwerk A und startet es; <b>.dsk herunterladen</b> speichert diese Diskette. Zeilen ohne Nummer werden mit 10, 20, 30… nummeriert. </p> <p> Die Liste neben dem Listing zeigt die BASIC-Programme der Diskette in Laufwerk A: Klick auf eine, um sie zu öffnen, ob sie als Text (<code>SAVE"NAME",A</code>) oder in Tokens (<code>SAVE"NAME"</code>) gespeichert wurde. <b>Auf A speichern</b> schreibt das Listing als Textdatei zurück und fragt, bevor es eine Datei ersetzt; danach startet <code>RUN"NAME</code> es. <b>Im Browser behalten</b> speichert das Listing unter einem Namen in diesem Browser, um es später zu öffnen oder zu löschen; <b>Neues Listing</b> beginnt ein leeres. </p> <p> Im Terminal baut <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> eine Diskette aus Dateien auf deinem Computer. </p>',
   'help.states':
     '<h2>Spielstände</h2> <p> <b>Speichern</b> (<kbd>F2</kbd>) friert den ganzen Rechner in deinem Browser ein; <b>Laden</b> (<kbd>F4</kbd>) holt ihn zurück, auch nachdem du die Seite geschlossen hast. <b>.sna exportieren</b> lädt einen Snapshot herunter, den andere CPC-Emulatoren öffnen können, und wenn du eine <code>.sna</code>-Datei auf den Bildschirm ziehst, geht es dort weiter. </p>',
   'help.display':

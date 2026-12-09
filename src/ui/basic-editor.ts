@@ -127,11 +127,6 @@ class EditorPanel {
         const built = this.build();
         if (built) download(serializeDsk(built.disk), `${built.file.split('.')[0].toLowerCase()}.dsk`);
       },
-      type: () => {
-        this.actions.type(
-          `NEW\n${new TextDecoder('latin1').decode(basicSource(this.source.value)).replaceAll('\r', '')}`,
-        );
-      },
     });
   }
 

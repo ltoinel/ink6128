@@ -80,12 +80,10 @@ export const es: Translation = {
     'Escribe un programa o abre uno del disco de la unidad A, y luego guárdalo, ponlo en un disco o ejecútalo en el CPC. Las líneas sin número se numeran 10, 20, 30…; el listado en curso se guarda en tu navegador.',
   'editor.listing': 'Listado BASIC',
   'editor.filename': 'Nombre del archivo',
-  'editor.type': 'Teclearlo',
-  'editor.type.title': 'Teclear el listado en el teclado del CPC',
   'editor.download': 'Descargar .dsk',
   'editor.download.title': 'Descargar un .dsk con este programa',
-  'editor.run': 'Insertar y ejecutar',
-  'editor.run.title': 'Insertar el disco en la unidad A y ejecutar el programa',
+  'editor.run': 'Ejecutar',
+  'editor.run.title': 'Poner el programa en un disco nuevo en la unidad A y ejecutarlo',
   'editor.files': 'Archivos BASIC',
   'editor.new': 'Nuevo listado',
   'editor.new.title': 'Empezar un listado vacío, sin vínculo con ningún archivo',
@@ -127,7 +125,7 @@ export const es: Translation = {
   'help.tape':
     '<h2>Casetes</h2> <p> Muchos juegos se vendían en cinta. Suelta un archivo <code>.cdt</code> (o <code>.tzx</code>) sobre la pantalla, o usa <b>Insertar…</b> en el panel Cinta, y luego pulsa <b>Ejecutar</b>: rebobina, pulsa PLAY y escribe <code>|TAPE</code> y <code>RUN"</code> por ti. La carga tarda lo mismo que en la máquina real: las bobinas giran mientras el CPC acciona el motor. </p> <p> A mano: <b>Reproducir</b> pulsa la tecla PLAY del lector; después escribe <code>|TAPE</code>, <code>RUN"</code> y pulsa cualquier tecla. <code>|DISC</code> vuelve a la unidad de disco. </p>',
   'help.editor':
-    '<h2>Editor BASIC</h2> <p> El <a href="#editor">editor BASIC</a> convierte en un disco un programa escrito en tu navegador. <b>Insertar y ejecutar</b> lo pone en la unidad A y lo ejecuta; <b>Descargar .dsk</b> guarda el disco; <b>Teclearlo</b> teclea en su lugar el listado en el teclado del CPC. Las líneas sin número se numeran 10, 20, 30… </p> <p> La lista junto al listado muestra los programas BASIC del disco de la unidad A: haz clic en uno para abrirlo, tanto si se guardó como texto (<code>SAVE"NAME",A</code>) como en tokens (<code>SAVE"NAME"</code>). <b>Guardar en A</b> vuelve a escribir el listado como archivo de texto, preguntando antes de sustituir un archivo; luego <code>RUN"NAME</code> lo ejecuta. <b>Guardar en el navegador</b> guarda el listado con un nombre en este navegador, para abrirlo o borrarlo más tarde; <b>Nuevo listado</b> empieza uno vacío. </p> <p> Desde un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partir de archivos de tu ordenador. </p>',
+    '<h2>Editor BASIC</h2> <p> El <a href="#editor">editor BASIC</a> convierte en un disco un programa escrito en tu navegador. <b>Ejecutar</b> lo pone en un disco nuevo en la unidad A y lo ejecuta; <b>Descargar .dsk</b> guarda ese disco. Las líneas sin número se numeran 10, 20, 30… </p> <p> La lista junto al listado muestra los programas BASIC del disco de la unidad A: haz clic en uno para abrirlo, tanto si se guardó como texto (<code>SAVE"NAME",A</code>) como en tokens (<code>SAVE"NAME"</code>). <b>Guardar en A</b> vuelve a escribir el listado como archivo de texto, preguntando antes de sustituir un archivo; luego <code>RUN"NAME</code> lo ejecuta. <b>Guardar en el navegador</b> guarda el listado con un nombre en este navegador, para abrirlo o borrarlo más tarde; <b>Nuevo listado</b> empieza uno vacío. </p> <p> Desde un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partir de archivos de tu ordenador. </p>',
   'help.states':
     '<h2>Estados guardados</h2> <p> <b>Guardar estado</b> (<kbd>F2</kbd>) congela toda la máquina en tu navegador; <b>Cargar estado</b> (<kbd>F4</kbd>) la recupera, incluso después de cerrar la página. <b>Exportar .sna</b> descarga una instantánea que otros emuladores de CPC pueden abrir, y al soltar un archivo <code>.sna</code> sobre la pantalla se reanuda. </p>',
   'help.display':
