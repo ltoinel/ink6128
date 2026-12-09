@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `disks/README.md` has a guide to making a game (working loop, pitfalls, speed, tests),
+  and Claude Code a project skill, `new-disk`, that follows it.
 - `npm run new-disk -- <id> [--asm]` creates a new disc folder that already builds and
   runs: a BASIC program, or Z80 assembly with its BASIC loader.
 - Aurora Rescue, a new game on the Disks screen: an original side-scrolling shooter in
