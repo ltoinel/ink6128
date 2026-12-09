@@ -113,58 +113,64 @@
         <select id="language" aria-label="Language" data-i18n-aria-label="page.language"></select>
       </label>
       <nav class="actions" aria-label="Machine" data-i18n-aria-label="nav.machine">
-        <button
-          id="btn-pause"
-          type="button"
-          title="Pause / resume (F12)"
-          data-i18n-title="toolbar.pause.title"
-        >
-          <span class="icon" data-icon="pause"></span><span class="label">Pause</span>
+        <!-- Icon-only buttons: their name is in aria-label, their tooltip in title. src/ui/toolbar.ts
+             names Pause, Sound and the display filter after their state. -->
+        <button id="btn-pause" type="button" aria-label="Pause" title="Pause (F12)">
+          <span class="icon" data-icon="pause"></span>
         </button>
-        <button id="btn-reset" type="button" title="Reset the machine" data-i18n-title="toolbar.reset.title">
-          <span class="icon" data-icon="reset"></span
-          ><span class="label" data-i18n="toolbar.reset">Reset</span>
+        <button
+          id="btn-reset"
+          type="button"
+          aria-label="Reset"
+          data-i18n-aria-label="toolbar.reset"
+          title="Reset the machine"
+          data-i18n-title="toolbar.reset.title"
+        >
+          <span class="icon" data-icon="reset"></span>
         </button>
         <button
           id="btn-sound"
           type="button"
           aria-pressed="false"
+          aria-label="Sound"
           title="Sound (starts on first click or key press)"
-          data-i18n-title="toolbar.sound.title"
         >
-          <span class="icon" data-icon="sound-off"></span><span class="label">Sound off</span>
+          <span class="icon" data-icon="sound-off"></span>
         </button>
         <button
           id="btn-machine-sounds"
           type="button"
           aria-pressed="true"
-          title="Machine sounds: disc drive motor and head steps, key clicks. The AY music plays either way."
+          aria-label="Drive sounds"
+          data-i18n-aria-label="toolbar.machineSounds"
+          title="Drive sounds: disc drive motor and head steps, key clicks. The AY music plays either way."
           data-i18n-title="toolbar.machineSounds.title"
         >
-          <span class="icon" data-icon="drive"></span
-          ><span class="visually-hidden" data-i18n="toolbar.machineSounds">Drive sounds</span>
+          <span class="icon" data-icon="drive"></span>
         </button>
         <button
           id="btn-joystick"
           type="button"
           aria-pressed="false"
+          aria-label="Joystick"
+          data-i18n-aria-label="toolbar.joystick"
           title="Joystick mode: arrows move, X is fire 1, Z is fire 2. Gamepads always work."
           data-i18n-title="toolbar.joystick.title"
         >
-          <span class="icon" data-icon="joystick"></span
-          ><span class="label" data-i18n="toolbar.joystick">Joystick</span>
+          <span class="icon" data-icon="joystick"></span>
+        </button>
+        <button id="btn-filter" type="button" aria-label="Display filter: CRT" title="Display filter: CRT">
+          <span class="icon" data-icon="crt"></span>
         </button>
         <button
-          id="btn-filter"
+          id="btn-fullscreen"
           type="button"
-          title="Display filter: CRT, sharp pixels or smoothed edges"
-          data-i18n-title="toolbar.filter.title"
+          aria-label="Fullscreen"
+          data-i18n-aria-label="toolbar.fullscreen"
+          title="Fullscreen"
+          data-i18n-title="toolbar.fullscreen"
         >
-          <span class="icon" data-icon="crt"></span><span class="label">CRT</span>
-        </button>
-        <button id="btn-fullscreen" type="button" title="Fullscreen" data-i18n-title="toolbar.fullscreen">
-          <span class="icon" data-icon="fullscreen"></span
-          ><span class="label" data-i18n="toolbar.fullscreen">Fullscreen</span>
+          <span class="icon" data-icon="fullscreen"></span>
         </button>
       </nav>
     </header>

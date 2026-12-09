@@ -46,7 +46,8 @@ src/
 │   ├── debounce.ts       Batches the saves of disc writes                         │
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
-│   ├── saved-listings.ts BASIC listings kept in the browser                       ┘
+│   ├── saved-listings.ts BASIC listings kept in the browser                       │
+│   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │

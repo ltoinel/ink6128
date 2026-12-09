@@ -34,6 +34,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The top bar stays on one line as the window narrows: the toolbar shows its icons only
   first, then the view links, which keep their names as tooltips and for screen readers.
   Below 1000px it lays out on three lines, as on phones.
+- The machine toolbar (Pause, Reset, Sound, Drive sounds, Joystick, display filter,
+  Fullscreen) shows its icons only, at every width. Each button keeps a translated name
+  for screen readers and a tooltip; Pause, Sound and the filter name follow their state.
 
 ### Removed
 
