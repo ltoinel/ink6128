@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildGame, build, hills, lineTable, WORLD_BYTES } from '../disks/aurora/build';
 import { CPU_CLOCK } from '../src/cpc/cpc';
+import { SCREEN_WIDTH } from '../src/cpc/video';
 import { CpcKey } from '../src/cpc/keyboard';
 import { parseDsk } from '../src/disk/dsk';
 import { KeyboardInput } from '../src/input';
@@ -119,4 +120,50 @@ describe('Aurora Rescue', () => {
     expect(cpu.ix).toBe(IX);
     expect(ram[symbol('ship_dead')]).toBeGreaterThan(0);
   });
+
+  it(
+    'shimmers the title, then paints the sky in bands of colour and shakes when the ship dies',
+    { timeout: 120_000 },
+    () => {
+      const { cpc, game, symbol } = bootAurora();
+      const pen = game.symbols.get('PEN_GREEN') ?? -1;
+      // the title turns the aurora's greens round
+      const seen = new Set<number>();
+      for (let i = 0; i < 6; i++) {
+        cpc.run(CPU_CLOCK / 10);
+        seen.add(cpc.gateArray.inks[pen]);
+      }
+      expect(seen.size).toBe(3);
+
+      cpc.keyboard.press(CpcKey.Space);
+      cpc.run(CPU_CLOCK / 5);
+      cpc.keyboard.release(CpcKey.Space);
+      cpc.run(3 * CPU_CLOCK);
+      // the most common colour of each line of the picture: the HUD on black,
+      // then the sky's bands and the ground
+      const buffer = cpc.video.frameBuffer;
+      const backgrounds = new Set<number>();
+      for (let y = 0; y < buffer.length / SCREEN_WIDTH; y++) {
+        const count = new Map<number, number>();
+        for (let x = 0; x < SCREEN_WIDTH; x++) {
+          const c = buffer[y * SCREEN_WIDTH + x];
+          count.set(c, (count.get(c) ?? 0) + 1);
+        }
+        backgrounds.add([...count].sort((a, b) => b[1] - a[1])[0][0]);
+      }
+      expect(backgrounds.size).toBeGreaterThanOrEqual(4);
+
+      // the death of the ship moves the horizontal sync to and fro, then puts it back
+      const hsync = (): number => cpc.crtc.regs[2];
+      const before = hsync();
+      cpc.memory.ram[symbol('shake')] = 6;
+      const positions = new Set<number>();
+      for (let i = 0; i < 12; i++) {
+        cpc.run(CPU_CLOCK / 25);
+        positions.add(hsync());
+      }
+      expect(positions.size).toBeGreaterThan(1);
+      expect(hsync()).toBe(before);
+    },
+  );
 });

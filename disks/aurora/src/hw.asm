@@ -72,17 +72,24 @@ show_screen:
         out (c),a
         ret
 
-; Interrupt: 300 times a second; the one during the vertical sync counts a
-; frame and plays the music.
+; Interrupt: 300 times a second, every 52 lines; the one during the vertical
+; sync counts a frame and plays the music. During a game each one also sets
+; the background ink (pen 0) for the band of lines below it: the raster sky.
+; The Gate Array raises an interrupt every 52 HSYNCs and the first one two
+; lines after the VSYNC starts (CPC 6128 Gate Array), so the six bands of a
+; frame always start on the same lines.
 interrupt:
         push af
         push bc
+        push hl
+        ld hl,band
         ld b,&f5
         in a,(c)
         rra
-        jr nc,.done
+        jr nc,.band
+        ld (hl),0               ; the VSYNC one starts the count again
+        call .sky
         push de
-        push hl
         push ix
         push iy
         ld hl,frames
@@ -97,11 +104,68 @@ interrupt:
         out (c),a
         pop iy
         pop ix
-        pop hl
         pop de
-.done:  pop bc
+        jr .done
+.band:  inc (hl)
+        call .sky
+.done:  pop hl
+        pop bc
         pop af
         ei
+        ret
+; Pen 0 for band (band): the flash colour while a smart bomb goes off, else
+; the sky's colour for that band, its first lines alternating with the band
+; above so that the colours blend; nothing outside a game.
+.sky:   ld a,(raster_on)
+        or a
+        ret z
+        ld a,(hl)
+        cp SKY_LATE_BAND
+        jr nz,.now
+        ; this band starts on line 28, inside the HUD: wait until the line
+        ; under it (4 µs a turn of DJNZ, 64 µs a line)
+        ld b,SKY_LATE_WAIT
+.wait:  djnz .wait
+.now:   ld c,a
+        ld b,0
+        ld hl,sky_colours
+        add hl,bc
+        ld a,(sky_flash)
+        or a
+        jr z,.blend
+        ld a,c
+        cp SKY_LATE_BAND
+        ld a,(hl)
+        jr c,.pen               ; the HUD bands stay as they are
+        ld a,(sky_flash)
+        jr .pen
+.blend: ld a,c
+        cp SKY_BLEND_FIRST
+        ld a,(hl)
+        jr c,.pen
+        dec hl
+        ld h,(hl)               ; H: the band above's colour
+        ld l,a                  ; L: this band's colour
+        ld bc,&7f00             ; Gate Array: select pen 0
+        out (c),c
+        ld a,SKY_BLEND_PAIRS
+.pair:  out (c),l               ; a line of this band's colour,
+        call .line
+        out (c),h               ; a line of the one above
+        call .line
+        dec a
+        jr nz,.pair
+        out (c),l
+        ret
+.pen:   ld bc,&7f00             ; Gate Array: select pen 0, then its colour
+        out (c),c
+        out (c),a
+        ret
+; About one line (64 µs) with the call: B is kept.
+.line:  push bc
+        ld b,SKY_LINE_TURNS
+.turn:  djnz .turn
+        pop bc
         ret
 
 ; Waits for the next frame.

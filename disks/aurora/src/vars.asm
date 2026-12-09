@@ -33,6 +33,11 @@ laser_sprite:   db 0,1
         db LASER_A,LASER_B,LASER_A,LASER_A,LASER_B,LASER_A,LASER_A,LASER_B
 
 ram_config:     db RAM_MAIN
+band:           db 0            ; the interrupt's band of lines, 0 at the VSYNC
+raster_on:      db 0            ; the raster sky is on (in a game)
+sky_flash:      db 0            ; Gate Array colour of the sky during a flash, 0 for none
+shake:          db 0
+shimmer:        db 0            ; the title's step of the aurora's greens, 0-2            ; updates the screen still shakes for
 frames:         db 0
 last_flip:      db 0
 ticks:          db 0
@@ -47,6 +52,8 @@ number_text:    ds 8
 ; the lists of what is drawn on each screen
 sprite_list:    dw 0
 dot_list:       dw 0
+terrain_cam0:   dw NO_TERRAIN      ; the camera of the hills on each screen
+terrain_cam1:   dw NO_TERRAIN
 sprites0:       ds 2+MAX_SPRITES*S_SIZE
 sprites1:       ds 2+MAX_SPRITES*S_SIZE
 dots0:          ds 2+MAX_DOTS*3

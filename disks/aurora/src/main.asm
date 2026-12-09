@@ -18,6 +18,13 @@ MESSAGE_LINE   equ 96
 TITLE_TEXT     equ 177
 GROUND_Y       equ 190          ; colonists stand on lines 190-196
 
+; ---- The raster sky (hw.asm) ---------------------------------------------------
+SKY_LATE_BAND  equ 2            ; the band that starts inside the HUD, on line 28
+SKY_LATE_WAIT  equ 50           ; DJNZ turns (4 µs) to wait: about 3 lines, to line 31
+SKY_BLEND_FIRST equ 3           ; bands from this one blend with the one above
+SKY_BLEND_PAIRS equ 2           ; pairs of alternating lines where two bands meet
+SKY_LINE_TURNS equ 12           ; DJNZ turns that, with the call and the OUT, make a line
+
 ; ---- Sizes ------------------------------------------------------------------------
 SHIP_WIDTH     equ 6
 SHIP_HEIGHT    equ 7
@@ -34,7 +41,8 @@ MAX_BULLETS    equ 10
 MAX_PARTICLES  equ 32
 MAX_COLONISTS  equ 8            ; a power of two
 MAX_SPRITES    equ 32
-MAX_DOTS       equ 200
+MAX_DOTS       equ 120
+NO_TERRAIN     equ &FFFF         ; no hills drawn on that screen
 
 ; ---- The ship -----------------------------------------------------------------------
 START_LIVES    equ 3
@@ -53,7 +61,7 @@ HYPER_SAFE     equ 12
 SHIP_DEATH     equ 40
 LASER_RELOAD   equ 4
 LASER_SHOWN    equ 2
-FLASH_TIME     equ 3
+FLASH_TIME     equ 6            ; updates: one colour of flash_colours each
 
 ; ---- Raiders ------------------------------------------------------------------------
 ENEMY_TOP      equ PLAY_TOP+2
@@ -76,6 +84,11 @@ SHOT_LIFE      equ 60
 SHOT_SPEED     equ 20
 ENEMY_SPARKS   equ 10
 SPARK_LIFE     equ 8
+SPARK_HOT      equ 18           ; life above which a spark is white
+SPARK_COOL     equ 6            ; life below which a spark is red
+SHAKE_TIME     equ 12           ; flips the screen shakes for when the ship dies
+SHIMMER_EVERY  equ 8            ; frames (a power of two) between steps of the title's shimmer
+HSYNC_POS      equ 46           ; CRTC R2 as the firmware sets it
 
 SPAWN_FIRST    equ 25
 SPAWN_EVERY    equ 70
