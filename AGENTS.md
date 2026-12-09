@@ -96,6 +96,22 @@ A game is a folder `games/<id>/` with a `game.ts` exporting a `GameEntry`
 and the Disks screen boots them with the command their disc suggests (`RUN"NAME`).
 Games are original works: never recreate an existing commercial game.
 
+## Issues
+
+Every feature the maintainer asks for is tracked in a GitHub issue before the work starts,
+written with `.github/ISSUE_TEMPLATE/feature.yml`:
+
+- **User story**: As a <user>, I want <what>, so that <why>.
+- **Context**: what happens today and what is missing.
+- **Acceptance criteria**: a checklist of Given / When / Then scenarios (Gherkin), each one
+  confirmed by a test or a check in the browser.
+- **Out of scope** and **Technical notes**: limits of the issue, decisions taken with the
+  maintainer.
+
+One feature per issue, label `enhancement` (`bug` for a defect). The branch and the pull
+request deliver one issue; the pull request says `Closes #<number>`, and its commits refer
+to the issue. A decision taken during the work is added to the issue.
+
 ## Git and pull requests
 
 - Branch from `main`, one topic per pull request, imperative commit subjects with the why
