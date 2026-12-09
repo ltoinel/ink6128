@@ -3,7 +3,8 @@ import { cpc6128, CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
 import { nodeCpc6128, readRoms, type Cpc6128Roms } from '../scripts/roms';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
-import { basicSource, FILE_TYPE, writeFile } from '../src/disk/amsdos';
+import { basicSource, FILE_TYPE, fileContents, readFile, writeFile } from '../src/disk/amsdos';
+import { basicFiles, fileName, openBasicFile, saveBasicFile } from '../src/ui/basic-files';
 import { KeyboardInput } from '../src/input';
 import type { HeadStep } from '../src/disk/fdc';
 import { parseTzx } from '../src/tape/tzx';
@@ -117,6 +118,51 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     expect(screen().join('\n')).toContain('HELLO   .BAS');
     type('RUN"HELLO\n', 4);
     expect(screen()).toContain('FROM DISC');
+  });
+
+  it('lists a program saved in tokens as LIST shows it', () => {
+    const disk = createBlankDisk();
+    cpc.insertDisk(disk);
+    // Typed in lower case: LIST puts keywords in capitals. Lines fit the 40 columns of the screen.
+    const typed = [
+      '10 for i%=1 to 2:print i%;:next',
+      '20 a$="x:y"+chr$(65):b!=1.5e-5',
+      "30 if a>=b then 10 else c=&ff ' ok",
+      '40 rem as : typed',
+      '50 data 1,ab:print a;fn s(&x11)',
+      '60 def fns(x)=x^2 mod 2:|disc',
+    ];
+    const listed = [
+      '10 FOR i%=1 TO 2:PRINT i%;:NEXT',
+      '20 a$="x:y"+CHR$(65):b!=0.000015',
+      "30 IF a>=b THEN 10 ELSE c=&FF ' ok",
+      '40 REM as : typed',
+      '50 DATA 1,ab:PRINT a;FN s(&X11)',
+      '60 DEF FNs(x)=x^2 MOD 2:|DISC',
+    ];
+    type(`${typed.join('\n')}\nSAVE"P\n`, 4);
+    const file = readFile(disk, 'P.BAS');
+    expect(file && fileContents(file).header?.type).toBe(FILE_TYPE.basic);
+    expect(openBasicFile(disk, 'p')).toBe(`${listed.join('\n')}\n`);
+    type('CLS:LIST\n', 1);
+    expect(screen().filter((line) => /^\d+ /.test(line))).toEqual(listed);
+    // Typing the program takes a while under coverage.
+  }, 120_000);
+
+  it('runs a listing the editor saved over a tokenised program', () => {
+    const disk = createBlankDisk();
+    cpc.insertDisk(disk);
+    // SAVE"NAME",A writes an ASCII file without extension: the editor lists and opens it too.
+    type('10 PRINT "OLD"\nSAVE"PROG\n', 4);
+    type('SAVE"TEXT",A\n', 4);
+    type('NEW\n');
+    expect(basicFiles(disk)).toEqual(['PROG.BAS', 'TEXT']);
+    expect(openBasicFile(disk, fileName('TEXT'))).toBe('10 PRINT "OLD"\n');
+    const listing = openBasicFile(disk, 'PROG.BAS').replace('OLD', 'NEW VERSION');
+    saveBasicFile(disk, 'prog', listing);
+    expect(fileContents(readFile(disk, 'PROG.BAS') ?? new Uint8Array()).header).toBeUndefined();
+    type('RUN"PROG\n', 4);
+    expect(screen()).toContain('NEW VERSION');
   });
 
   it('reports a missing disc', () => {

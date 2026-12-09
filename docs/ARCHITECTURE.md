@@ -27,6 +27,9 @@ src/
 │   ├── dsk-writer.ts     Extended .DSK writer, blank formatted discs
 │   ├── amsdos.ts         AMSDOS file system: write, read, delete files, BASIC sources
 │   └── fdc.ts            µPD765 floppy disc controller
+├── basic/
+│   ├── detokenize.ts     Tokenised Locomotive BASIC 1.1 → the listing LIST shows
+│   └── listing.ts        A BASIC file of the disc (tokens or ASCII) as text
 ├── tape/
 │   ├── tzx.ts            .CDT / .TZX parser → pulse durations
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
@@ -41,14 +44,16 @@ src/
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
 │   ├── debounce.ts       Batches the saves of disc writes                         │
-│   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    ┘
+│   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
+│   ├── basic-files.ts    The editor's files of drive A and its saved state        │
+│   ├── saved-listings.ts BASIC listings kept in the browser                       ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
 │   ├── drives.ts         Drive A and B panels; tape-panel.ts the cassette deck    │ browser only,
 │   ├── snapshots.ts      Quick state, .SNA files; storage.ts (IndexedDB)          │ left out of
 │   ├── debugger-panel.ts Registers, code, stack, memory, breakpoints              │ the coverage
-│   ├── basic-editor.ts   BASIC listing to disc; games.ts the Disks screen         │ figures
+│   ├── basic-editor.ts   BASIC editor panel; games.ts the Disks screen            │ figures
 │   ├── tabs.ts           Panel tabs; icons.ts button icons; translate-page.ts     │
 │   └── dom.ts            Shared element lookups, action buttons, file inputs      ┘
 └── main.ts               Views, frame loop, wiring (browser only)

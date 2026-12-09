@@ -78,7 +78,7 @@ export const fr: Translation = {
   'disks.propose':
     '<h2>Proposez votre jeu</h2> <p> Vous avez écrit un jeu pour le CPC 6128 et aimeriez le voir sur cette étagère ? Parlez-nous-en : une courte description, un <code>.dsk</code> qui se lance avec <code>RUN"</code>, et une image pour l\'étiquette. Votre propre création, ou une œuvre que vous avez le droit de partager. </p> <a class="button-link" href="https://github.com/ltoinel/ink6128/issues/new?template=game.yml" target="_blank" rel="noopener" >Proposer un jeu</a > <p class="disks-note"> Les développeurs peuvent aussi ouvrir une pull request avec un dossier <code>disks/&lt;name&gt;/</code> : voir <a href="https://github.com/ltoinel/ink6128#adding-a-game" target="_blank" rel="noopener" >Ajouter un jeu</a >. </p>',
   'editor.hint':
-    'Écrivez un programme, puis mettez-le sur une disquette et lancez-le sur le CPC. Les lignes sans numéro sont numérotées 10, 20, 30… ; le listing est conservé dans votre navigateur.',
+    'Écrivez un programme ou ouvrez-en un depuis la disquette du lecteur A, puis enregistrez-le, mettez-le sur une disquette ou lancez-le sur le CPC. Les lignes sans numéro sont numérotées 10, 20, 30… ; le listing en cours est conservé dans votre navigateur.',
   'editor.listing': 'Listing BASIC',
   'editor.filename': 'Nom du fichier',
   'editor.type': 'Le taper',
@@ -87,6 +87,33 @@ export const fr: Translation = {
   'editor.download.title': 'Télécharger un .dsk contenant ce programme',
   'editor.run': 'Insérer &amp; lancer',
   'editor.run.title': 'Insérer la disquette dans le lecteur A et lancer le programme',
+  'editor.files': 'Fichiers BASIC',
+  'editor.new': 'Nouveau listing',
+  'editor.new.title': 'Commencer un listing vide, lié à aucun fichier',
+  'editor.discFiles': 'Lecteur A',
+  'editor.browserFiles': 'Dans ce navigateur',
+  'editor.saveBrowser': 'Garder dans le navigateur',
+  'editor.saveBrowser.title': 'Garder ce listing dans votre navigateur sous un nom',
+  'editor.saveDisc': 'Enregistrer sur A',
+  'editor.saveDisc.title': 'Enregistrer le listing en fichier texte sur la disquette du lecteur A',
+  'editor.untitled': 'Nouveau listing, pas encore enregistré',
+  'editor.fromDisc': 'Lecteur A : {name}',
+  'editor.fromBrowser': 'Dans ce navigateur : {name}',
+  'editor.changed': '(modifié)',
+  'editor.open': 'Ouvrir {name}',
+  'editor.delete': 'Supprimer {name}',
+  'editor.noDisc': 'Pas de disquette dans le lecteur A',
+  'editor.noBasicFile': 'Aucun fichier BASIC sur cette disquette',
+  'editor.noSaved': "Aucun listing gardé pour l'instant",
+  'editor.writeProtected': 'La disquette du lecteur A est protégée en écriture',
+  'editor.replaceFile': 'Remplacer {name} sur la disquette du lecteur A ?',
+  'editor.savedToDisc': '{name} enregistré sur le lecteur A : tapez {command} pour le lancer',
+  'editor.saveAs': 'Garder ce listing dans votre navigateur sous le nom :',
+  'editor.replaceListing': 'Remplacer le listing « {name} » gardé dans ce navigateur ?',
+  'editor.savedInBrowser': '« {name} » gardé dans ce navigateur',
+  'editor.missingListing': "« {name} » n'est plus gardé dans ce navigateur",
+  'editor.deleteListing': 'Supprimer le listing « {name} » de ce navigateur ?',
+  'editor.discard': 'Le listing a des modifications non enregistrées. Les abandonner ?',
   'help.toc':
     '<a href="#help-start">Premiers pas</a> · <a href="#help-keyboard">Clavier</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Disquettes</a> · <a href="#help-tape">Cassettes</a> · <a href="#help-editor">Éditeur BASIC</a> · <a href="#help-states">Sauvegardes d\'état</a> · <a href="#help-display">Affichage &amp; son</a> · <a href="#help-debugger">Débogueur</a> · <a href="#help-basic">Aide-mémoire BASIC</a> · <a href="#help-trouble">Dépannage</a> · <a href="#help-compare">Autres émulateurs</a> · <a href="#help-contact">Contact</a>',
   'help.topics': "Rubriques d'aide",
@@ -101,7 +128,7 @@ export const fr: Translation = {
   'help.tape':
     '<h2>Cassettes</h2> <p> De nombreux jeux étaient vendus sur cassette. Déposez un fichier <code>.cdt</code> (ou <code>.tzx</code>) sur l\'écran, ou utilisez <b>Insérer…</b> dans le panneau Cassette, puis appuyez sur <b>Lancer</b> : la bande est rembobinée, PLAY est enfoncé et <code>|TAPE</code> puis <code>RUN"</code> sont tapés pour vous. Le chargement dure aussi longtemps que sur la vraie machine : les bobines tournent tant que le CPC fait tourner le moteur. </p> <p> À la main : <b>Lecture</b> enfonce la touche PLAY du lecteur, puis tapez <code>|TAPE</code>, <code>RUN"</code> et une touche quelconque. <code>|DISC</code> revient au lecteur de disquettes. </p>',
   'help.editor':
-    '<h2>Éditeur BASIC</h2> <p> L\'<a href="#editor">éditeur BASIC</a> transforme un programme écrit dans votre navigateur en disquette. <b>Insérer &amp; lancer</b> la place dans le lecteur A et lance le programme ; <b>Télécharger .dsk</b> enregistre la disquette ; <b>Le taper</b> tape plutôt le listing sur le clavier du CPC. Les lignes sans numéro sont numérotées 10, 20, 30… </p> <p> Depuis un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> construit une disquette à partir de fichiers de votre ordinateur. </p>',
+    '<h2>Éditeur BASIC</h2> <p> L\'<a href="#editor">éditeur BASIC</a> transforme un programme écrit dans votre navigateur en disquette. <b>Insérer &amp; lancer</b> la place dans le lecteur A et lance le programme ; <b>Télécharger .dsk</b> enregistre la disquette ; <b>Le taper</b> tape plutôt le listing sur le clavier du CPC. Les lignes sans numéro sont numérotées 10, 20, 30… </p> <p> La liste à côté du listing montre les programmes BASIC de la disquette du lecteur A : cliquez sur l\'un d\'eux pour l\'ouvrir, qu\'il ait été enregistré en texte (<code>SAVE"NAME",A</code>) ou en jetons (<code>SAVE"NAME"</code>). <b>Enregistrer sur A</b> réécrit le listing en fichier texte, en demandant avant de remplacer un fichier ; <code>RUN"NAME</code> le lance ensuite. <b>Garder dans le navigateur</b> enregistre le listing sous un nom dans ce navigateur, pour l\'ouvrir ou le supprimer plus tard ; <b>Nouveau listing</b> en commence un vide. </p> <p> Depuis un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> construit une disquette à partir de fichiers de votre ordinateur. </p>',
   'help.states':
     "<h2>Sauvegardes d'état</h2> <p> <b>Sauver l'état</b> (<kbd>F2</kbd>) fige toute la machine dans votre navigateur ; <b>Charger l'état</b> (<kbd>F4</kbd>) la restaure, même après avoir fermé la page. <b>Exporter .sna</b> télécharge un instantané que d'autres émulateurs CPC savent ouvrir, et déposer un fichier <code>.sna</code> sur l'écran le reprend. </p>",
   'help.display':

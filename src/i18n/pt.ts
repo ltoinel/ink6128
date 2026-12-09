@@ -77,7 +77,7 @@ export const pt: Translation = {
   'disks.propose':
     '<h2>Proponha o seu jogo</h2> <p> Escreveu um jogo para o CPC 6128 e quer vê-lo nesta prateleira? Fale-nos dele: uma breve descrição, um <code>.dsk</code> que arranque com <code>RUN"</code> e uma imagem para a etiqueta. Trabalho seu, ou que possa partilhar. </p> <a class="button-link" href="https://github.com/ltoinel/ink6128/issues/new?template=game.yml" target="_blank" rel="noopener" >Propor um jogo</a > <p class="disks-note"> Os programadores também podem abrir um pull request com uma pasta <code>disks/&lt;name&gt;/</code>: veja <a href="https://github.com/ltoinel/ink6128#adding-a-game" target="_blank" rel="noopener" >Adicionar um jogo</a > (em inglês). </p>',
   'editor.hint':
-    'Escreva um programa, ponha-o numa disquete e execute-o no CPC. As linhas sem número são numeradas 10, 20, 30…; a listagem fica guardada no seu navegador.',
+    'Escreva um programa ou abra um da disquete da unidade A, depois guarde-o, ponha-o numa disquete ou execute-o no CPC. As linhas sem número são numeradas 10, 20, 30…; a listagem em curso fica guardada no seu navegador.',
   'editor.listing': 'Listagem BASIC',
   'editor.filename': 'Nome do ficheiro',
   'editor.type': 'Escrever',
@@ -86,6 +86,33 @@ export const pt: Translation = {
   'editor.download.title': 'Descarregar um .dsk com este programa',
   'editor.run': 'Inserir e executar',
   'editor.run.title': 'Inserir a disquete na unidade A e executar o programa',
+  'editor.files': 'Ficheiros BASIC',
+  'editor.new': 'Nova listagem',
+  'editor.new.title': 'Começar uma listagem vazia, sem ligação a nenhum ficheiro',
+  'editor.discFiles': 'Unidade A',
+  'editor.browserFiles': 'Neste navegador',
+  'editor.saveBrowser': 'Guardar no navegador',
+  'editor.saveBrowser.title': 'Guardar esta listagem no seu navegador com um nome',
+  'editor.saveDisc': 'Guardar em A',
+  'editor.saveDisc.title': 'Guardar a listagem como ficheiro de texto na disquete da unidade A',
+  'editor.untitled': 'Nova listagem, ainda não guardada',
+  'editor.fromDisc': 'Unidade A: {name}',
+  'editor.fromBrowser': 'Neste navegador: {name}',
+  'editor.changed': '(alterada)',
+  'editor.open': 'Abrir {name}',
+  'editor.delete': 'Apagar {name}',
+  'editor.noDisc': 'Nenhuma disquete na unidade A',
+  'editor.noBasicFile': 'Nenhum ficheiro BASIC nesta disquete',
+  'editor.noSaved': 'Ainda não há listagens guardadas',
+  'editor.writeProtected': 'A disquete da unidade A está protegida contra escrita',
+  'editor.replaceFile': 'Substituir {name} na disquete da unidade A?',
+  'editor.savedToDisc': '{name} guardado na unidade A: escreva {command} para o executar',
+  'editor.saveAs': 'Guardar esta listagem no seu navegador com o nome:',
+  'editor.replaceListing': 'Substituir a listagem «{name}» guardada neste navegador?',
+  'editor.savedInBrowser': '«{name}» guardada neste navegador',
+  'editor.missingListing': '«{name}» já não está guardada neste navegador',
+  'editor.deleteListing': 'Apagar a listagem «{name}» deste navegador?',
+  'editor.discard': 'A listagem tem alterações não guardadas. Descartá-las?',
   'help.toc':
     '<a href="#help-start">Primeiros passos</a> · <a href="#help-keyboard">Teclado</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Disquetes</a> · <a href="#help-tape">Cassetes</a> · <a href="#help-editor">Editor BASIC</a> · <a href="#help-states">Estados guardados</a> · <a href="#help-display">Imagem e som</a> · <a href="#help-debugger">Depurador</a> · <a href="#help-basic">Cábula de BASIC</a> · <a href="#help-trouble">Resolução de problemas</a> · <a href="#help-compare">Outros emuladores</a> · <a href="#help-contact">Contacto</a>',
   'help.topics': 'Tópicos de ajuda',
@@ -100,7 +127,7 @@ export const pt: Translation = {
   'help.tape':
     '<h2>Cassetes</h2> <p> Muitos jogos eram vendidos em cassete. Largue um ficheiro <code>.cdt</code> (ou <code>.tzx</code>) no ecrã, ou use <b>Inserir…</b> no painel Cassete, e depois carregue em <b>Executar</b>: rebobina, prime PLAY e escreve <code>|TAPE</code> e <code>RUN"</code> por si. O carregamento demora tanto como na máquina verdadeira: as bobinas giram enquanto o CPC liga o motor. </p> <p> À mão: <b>Play</b> prime a tecla PLAY do leitor; depois escreva <code>|TAPE</code>, <code>RUN"</code> e uma tecla qualquer. <code>|DISC</code> volta à unidade de disquetes. </p>',
   'help.editor':
-    '<h2>Editor BASIC</h2> <p> O <a href="#editor">editor BASIC</a> transforma um programa escrito no seu navegador numa disquete. <b>Inserir e executar</b> põe-na na unidade A e executa-o; <b>Descarregar .dsk</b> guarda a disquete; <b>Escrever</b> escreve antes a listagem no teclado do CPC. As linhas sem número são numeradas 10, 20, 30… </p> <p> A partir de um terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> cria uma disquete a partir de ficheiros do seu computador. </p>',
+    '<h2>Editor BASIC</h2> <p> O <a href="#editor">editor BASIC</a> transforma um programa escrito no seu navegador numa disquete. <b>Inserir e executar</b> põe-na na unidade A e executa-o; <b>Descarregar .dsk</b> guarda a disquete; <b>Escrever</b> escreve antes a listagem no teclado do CPC. As linhas sem número são numeradas 10, 20, 30… </p> <p> A lista ao lado da listagem mostra os programas BASIC da disquete da unidade A: clique num para o abrir, quer tenha sido guardado como texto (<code>SAVE"NAME",A</code>) quer em tokens (<code>SAVE"NAME"</code>). <b>Guardar em A</b> volta a escrever a listagem como ficheiro de texto, perguntando antes de substituir um ficheiro; depois <code>RUN"NAME</code> executa-a. <b>Guardar no navegador</b> guarda a listagem com um nome neste navegador, para a abrir ou apagar mais tarde; <b>Nova listagem</b> começa uma vazia. </p> <p> A partir de um terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> cria uma disquete a partir de ficheiros do seu computador. </p>',
   'help.states':
     '<h2>Estados guardados</h2> <p> <b>Guardar estado</b> (<kbd>F2</kbd>) congela a máquina inteira no seu navegador; <b>Carregar estado</b> (<kbd>F4</kbd>) recupera-a, mesmo depois de fechar a página. <b>Exportar .sna</b> descarrega um instantâneo que outros emuladores de CPC conseguem abrir, e largar um ficheiro <code>.sna</code> no ecrã retoma-o. </p>',
   'help.display':

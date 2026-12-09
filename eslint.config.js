@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 /**
- * The machine (src/z80, src/cpc, src/disk, src/tape) runs both in the page and in Node:
+ * The machine (src/z80, src/cpc, src/disk, src/tape, src/basic) runs both in the page and in Node:
  * it may use the language's own globals, but none of the browser's or Node's.
  */
 const ALLOWED_IN_CORE = new Set([...Object.keys(globals.es2022), 'TextEncoder', 'TextDecoder', 'console']);
@@ -39,7 +39,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/z80/**', 'src/cpc/**', 'src/disk/**', 'src/tape/**'],
+    files: ['src/z80/**', 'src/cpc/**', 'src/disk/**', 'src/tape/**', 'src/basic/**'],
     rules: {
       'no-restricted-globals': ['error', ...PLATFORM_GLOBALS],
       'no-restricted-imports': [

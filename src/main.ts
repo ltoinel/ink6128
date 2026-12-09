@@ -220,16 +220,25 @@ function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
   });
   bindDiskDrop(emulator, tabs, page.monitor);
   const games = bindDisks(emulator);
-  bindBasicEditor(byId('basic-editor'), {
+  const driveA = emulator.drives[0];
+  const editor = bindBasicEditor(byId('basic-editor'), {
     insert: (disk, name) => {
-      emulator.drives[0].insert(disk, name);
+      driveA.insert(disk, name);
     },
     type: (text) => {
       showView('emulator');
       emulator.typeText(text);
       emulator.focus();
     },
+    disk: () => driveA.disk,
+    written: () => {
+      driveA.written();
+    },
   });
+  // The editor lists the files of drive A: again when the disc changes or the CPC writes to it.
+  driveA.onChange = refreshEditor = () => {
+    if (!byId('view-editor').hidden) editor.refresh();
+  };
   page.overlay.addEventListener('click', () => {
     page.overlay.classList.add('hidden');
     emulator.focus();
@@ -304,6 +313,8 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
 }
 
 const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
+/** Lists the files of drive A in the editor, once it is bound. */
+let refreshEditor = (): void => undefined;
 type View = (typeof VIEWS)[number];
 
 /** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
@@ -316,7 +327,10 @@ function showView(view: View): void {
     if (name === view) link?.setAttribute('aria-current', 'page');
     else link?.removeAttribute('aria-current');
   }
-  if (view === 'editor') byId('basic-editor').querySelector('textarea')?.focus();
+  if (view === 'editor') {
+    refreshEditor();
+    byId('basic-editor').querySelector('textarea')?.focus();
+  }
 }
 
 function bindViews(): void {

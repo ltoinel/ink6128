@@ -321,6 +321,86 @@ kbd {
 .editor-message {
   color: #ff7a7a;
 }
+.editor-message.ok {
+  color: var(--muted);
+}
+.editor-layout {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.editor-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.editor-files h2 {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.editor-files ul {
+  margin: 0;
+  padding: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+  list-style: none;
+}
+.editor-files li {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.editor-files li.current {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.editor-files .editor-open {
+  flex: 1;
+  overflow: hidden;
+  padding: 3px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.editor-files .editor-open:hover {
+  color: var(--accent);
+}
+.editor-files .editor-delete {
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.editor-files .editor-delete:hover {
+  color: #ff7a7a;
+}
+.editor-files .editor-empty {
+  padding: 3px 8px;
+  color: var(--muted);
+  font-style: italic;
+}
+.editor-current {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 .topbar {
   gap: 16px;
 }

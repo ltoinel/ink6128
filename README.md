@@ -48,7 +48,9 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
 - 🛠️ **Z80 assembler**: two passes, labels and local labels, every CPC number notation,
   `INCLUDE` / `INCBIN`, `IF` / `REPT` / `ASSERT`. The games are built with it.
 - ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it, or
-  download the `.dsk`. `npm run mkdisk` does the same from the command line.
+  download the `.dsk`. Open the BASIC files of drive A (tokenised ones are listed as `LIST`
+  shows them), save them back, and keep listings in the browser. `npm run mkdisk` builds
+  discs from the command line.
 - 🐞 **Debugger** (tab under the screen): Z80 disassembler, breakpoints, step into / over,
   registers, flags, stack and memory views.
 - 🔊 **Sound**: AY-3-8912 with three tone channels, noise, all 16 envelope shapes, CPC stereo
@@ -140,7 +142,8 @@ Sound starts on the first click or key press (browsers block audio before that).
   (`RUN"DISC`, `|CPM`…) and its **Run** button types it. `CAT` lists the files.
 - Writes (`SAVE`, formatting) are kept in your browser and restored on the next visit;
   **Save** downloads the modified `.dsk`. Drive B works the same way (`|B` in BASIC).
-- **Your own programs**: the **BASIC editor** screen puts a listing on a disc and runs it.
+- **Your own programs**: the **BASIC editor** screen puts a listing on a disc and runs it,
+  opens and saves the `.BAS` files of drive A, and keeps listings in your browser.
   From the command line:
 
   ```bash
