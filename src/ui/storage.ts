@@ -1,4 +1,7 @@
-/** A tiny key-value store on IndexedDB, to keep discs and save states between visits. */
+/**
+ * A tiny key-value store on IndexedDB, to keep discs, save states and BASIC
+ * listings between visits.
+ */
 
 const DATABASE = 'ink6128';
 const STORE = 'files';
@@ -41,6 +44,8 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
 }
 
 export const storage = {
+  keys: async (): Promise<string[]> =>
+    (await run<IDBValidKey[]>('readonly', (store) => store.getAllKeys())).map(String),
   get: (key: string): Promise<StoredFile | undefined> => run('readonly', (store) => store.get(key)),
   put: (key: string, file: StoredFile): Promise<void> => run('readwrite', (store) => store.put(file, key)),
   remove: (key: string): Promise<void> => run('readwrite', (store) => store.delete(key)),

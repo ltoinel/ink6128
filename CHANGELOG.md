@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pressed (the real CPC 6128 has no key click: an option for the feel of it). The
   **Drive sounds** button turns them off, and the choice is remembered. They play on their
   own gain nodes: the AY output is unchanged.
+- The BASIC editor opens the BASIC programs of the disc in drive A, saved as text or in
+  tokens (shown as LIST shows them), and saves the listing back, asking before it replaces
+  a file. Listings can be kept in the browser under a name, and a new one started. A
+  single **Start** button puts the program on a new disc in drive A and runs it.
 
 ### Changed
 

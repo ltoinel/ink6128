@@ -23,8 +23,15 @@ const LAYOUT = {
   system: { firstSector: 0x41, reservedTracks: 2 },
 } as const;
 
-/** File types of the AMSDOS header. */
-export const FILE_TYPE = { basic: 0, binary: 2 } as const;
+/** File types of the AMSDOS header (bit 0 of the type byte marks a protected file). */
+export const FILE_TYPE = { basic: 0, protectedBasic: 1, binary: 2 } as const;
+/** Offsets in the 128-byte header (the AMSDOS manual's file header layout). */
+const HEADER_TYPE = 18;
+const HEADER_LOAD = 21;
+const HEADER_LENGTH = 24;
+const HEADER_EXEC = 26;
+const HEADER_FILE_LENGTH = 64;
+const HEADER_CHECKSUM = 67;
 
 export interface AmsdosHeader {
   type: number;
@@ -107,19 +114,52 @@ function usedBlocks(dir: Uint8Array): Set<number> {
 export function amsdosHeader(name: string, length: number, header: AmsdosHeader): Uint8Array {
   const bytes = new Uint8Array(HEADER_SIZE);
   bytes.set(directoryName(name), 1);
-  bytes[18] = header.type;
+  bytes[HEADER_TYPE] = header.type;
   const word = (offset: number, value: number): void => {
     bytes[offset] = value & 0xff;
     bytes[offset + 1] = (value >> 8) & 0xff;
   };
-  word(21, header.load);
-  word(24, length);
-  word(26, header.exec ?? 0);
-  word(64, length);
-  let checksum = 0;
-  for (let i = 0; i < 67; i++) checksum += bytes[i];
-  word(67, checksum);
+  word(HEADER_LOAD, header.load);
+  word(HEADER_LENGTH, length);
+  word(HEADER_EXEC, header.exec ?? 0);
+  word(HEADER_FILE_LENGTH, length);
+  word(HEADER_CHECKSUM, headerChecksum(bytes));
   return bytes;
+}
+
+/** The sum of the header's first 67 bytes, which AMSDOS stores after them. */
+function headerChecksum(bytes: Uint8Array): number {
+  let checksum = 0;
+  for (let i = 0; i < HEADER_CHECKSUM; i++) checksum += bytes[i];
+  return checksum & 0xffff;
+}
+
+export interface FileContents {
+  /** The AMSDOS header, absent from ASCII files (SAVE"NAME",A). */
+  header?: AmsdosHeader;
+  /** The data after the header, or the ASCII text up to its end-of-file mark. */
+  data: Uint8Array;
+}
+
+/**
+ * Splits a file read from the disc into its header and its data. As AMSDOS
+ * does, a file has a header when the checksum of its first 128 bytes matches.
+ */
+export function fileContents(file: Uint8Array): FileContents {
+  const word = (offset: number): number => file[offset] | (file[offset + 1] << 8);
+  const hasHeader =
+    file.length >= HEADER_SIZE &&
+    file.subarray(0, HEADER_CHECKSUM).some((byte) => byte !== 0) &&
+    word(HEADER_CHECKSUM) === headerChecksum(file);
+  if (!hasHeader) {
+    const end = file.indexOf(EOF);
+    return { data: file.slice(0, end < 0 ? file.length : end) };
+  }
+  const length = word(HEADER_FILE_LENGTH) | (file[HEADER_FILE_LENGTH + 2] << 16);
+  return {
+    header: { type: file[HEADER_TYPE], load: word(HEADER_LOAD), exec: word(HEADER_EXEC) },
+    data: file.slice(HEADER_SIZE, HEADER_SIZE + length),
+  };
 }
 
 /**

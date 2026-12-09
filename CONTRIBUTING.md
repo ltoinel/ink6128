@@ -33,7 +33,7 @@ npm run zexdoc
 
 ## Guidelines
 
-- **Keep the core DOM-free.** Everything under `src/z80`, `src/cpc`, `src/disk` and `src/tape`
+- **Keep the core DOM-free.** Everything under `src/z80`, `src/cpc`, `src/disk`, `src/tape` and `src/basic`
   must run in Node.js. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`.
 - **Name the hardware.** Prefer named constants (`ST1_END_OF_CYLINDER`, `Reg.VerticalTotal`)
   to magic numbers, and say in a comment which datasheet behaviour a line reproduces.

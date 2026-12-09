@@ -26,6 +26,8 @@ export class DrivePanel {
   private readonly save = debounce(() => {
     void this.persist();
   }, SAVE_DELAY_MS);
+  /** The disc was changed: inserted, ejected or written to. */
+  onChange: (() => void) | undefined;
 
   constructor(
     readonly root: HTMLElement,
@@ -58,6 +60,7 @@ export class DrivePanel {
     this.modifiedBadge.hidden = !modified;
     this.show();
     void this.persist();
+    this.onChange?.();
   }
 
   async insertFile(file: File): Promise<void> {
@@ -69,10 +72,11 @@ export class DrivePanel {
     }
   }
 
-  /** The CPC wrote to the disc: mark it and save it shortly. */
+  /** The CPC (or the BASIC editor) wrote to the disc: mark it and save it shortly. */
   written(): void {
     this.modifiedBadge.hidden = false;
     this.save();
+    this.onChange?.();
   }
 
   /** Puts back the disc this drive held in the previous visit. */

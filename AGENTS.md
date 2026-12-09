@@ -40,6 +40,7 @@ src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, P
                 AY-3-8912, keyboard, video, wait states, snapshots, debugger
 src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
 src/tape/       .CDT/.TZX tapes
+src/basic/      Locomotive BASIC 1.1 detokeniser: a tokenised program as LIST shows it
 src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drives,
                 tape, states, debugger panel, BASIC editor, Disks screen, page
                 translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
@@ -60,7 +61,7 @@ public/         Static files: logo, icons, share image, manifest, service worker
   repository (open or drop them on the page); tests build their own
   discs. The only third-party binaries are the CPC 6128 ROMs in `public/roms/` (Amstrad's
   permission) and ZEXDOC in `tests/fixtures/` (GPL), each with a README; the pre-commit hook refuses any other ROM or image.
-- **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in
+- **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape`, `src/basic` must run in
   Node. Browser code lives in `src/main.ts`, `src/audio.ts` and `src/ui/`. ESLint enforces
   it: no browser or Node global, no `node:` import and no import from the page there.
 - **Test the page's logic.** Decisions in the UI (which file goes where, what a saved

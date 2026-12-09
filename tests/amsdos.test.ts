@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { amsdosHeader, basicSource, deleteFile, FILE_TYPE, readFile, writeFile } from '../src/disk/amsdos';
+import {
+  amsdosHeader,
+  basicSource,
+  deleteFile,
+  FILE_TYPE,
+  fileContents,
+  readFile,
+  writeFile,
+} from '../src/disk/amsdos';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk, serializeDsk } from '../src/disk/dsk-writer';
 import { buildExtendedDsk } from './helpers/dsk-builder';
@@ -76,6 +84,28 @@ describe('AMSDOS file system', () => {
     expect(header[26] | (header[27] << 8)).toBe(0);
     const sum = header.subarray(0, 67).reduce((a, b) => a + b, 0);
     expect(header[67] | (header[68] << 8)).toBe(sum);
+  });
+
+  it('splits a file read back into its header and its data', () => {
+    const disk = createBlankDisk();
+    writeFile(disk, 'X.BIN', Uint8Array.of(1, 2, 3), { type: FILE_TYPE.binary, load: 0x4000, exec: 0x4001 });
+    expect(fileContents(readFile(disk, 'X.BIN') ?? new Uint8Array())).toEqual({
+      header: { type: FILE_TYPE.binary, load: 0x4000, exec: 0x4001 },
+      data: Uint8Array.of(1, 2, 3),
+    });
+  });
+
+  it('reads a file without a valid header as ASCII, up to its end-of-file mark', () => {
+    const disk = createBlankDisk();
+    writeFile(disk, 'A.BAS', basicSource('10 CLS'));
+    expect(fileContents(readFile(disk, 'A.BAS') ?? new Uint8Array())).toEqual({
+      data: Uint8Array.from('10 CLS\r\n', (c) => c.charCodeAt(0)),
+    });
+    // 128 zero bytes have a matching checksum, but are no header.
+    expect(fileContents(new Uint8Array(130)).header).toBeUndefined();
+    const corrupt = amsdosHeader('X.BIN', 1, { type: FILE_TYPE.binary, load: 0 });
+    corrupt[67] ^= 1;
+    expect(fileContents(corrupt).header).toBeUndefined();
   });
 
   it('numbers a listing that has no line numbers, and keeps numbered ones', () => {
