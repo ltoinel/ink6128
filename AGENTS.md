@@ -100,6 +100,8 @@ A disc is a folder `disks/<id>/` laid out as `disks/README.md` describes: `disk.
 `npm run disks` checks the layout and writes them to `public/disks/` (git-ignored), and
 the Disks screen boots them with the command their disc suggests (`RUN"NAME`).
 Discs are original works: never recreate an existing commercial game.
+Before writing a game, read "Making a game" in `disks/README.md` (working loop, pitfalls,
+speed, tests); Claude Code loads it through the project skill `.claude/skills/new-disk`.
 
 ## Issues
 
