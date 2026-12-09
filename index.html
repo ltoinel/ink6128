@@ -21,6 +21,15 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#05071c" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Paints the dark theme before the stylesheet arrives: no white flash on load. -->
+    <style>
+      html {
+        background: #05071c;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="stylesheet" href="/src/style.css" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ink6128" />
     <meta property="og:title" content="Ink6128: Amstrad CPC 6128 emulator in your browser" />

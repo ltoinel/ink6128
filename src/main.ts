@@ -1,4 +1,3 @@
-import './style.css';
 import { AudioOutput } from './audio';
 import { cpc6128, CPU_CLOCK, parseCrtcType, type Cpc, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
 import { bindBasicEditor } from './ui/basic-editor';
