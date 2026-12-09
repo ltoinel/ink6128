@@ -668,41 +668,47 @@
             /></label>
             <span class="editor-message" role="alert"></span>
             <span class="spacer"></span>
+            <!-- Icon-only buttons: their name is in aria-label, their tooltip (name first) in title. -->
             <button
               data-action="save-browser"
               type="button"
-              title="Keep this listing in your browser under a name"
+              aria-label="Keep in browser"
+              data-i18n-aria-label="editor.saveBrowser"
+              title="Keep in browser: this listing, under a name"
               data-i18n-title="editor.saveBrowser.title"
-              data-i18n="editor.saveBrowser"
             >
-              Keep in browser
+              <span class="icon" data-icon="bookmark"></span>
             </button>
             <button
               data-action="save-disc"
               type="button"
-              title="Save the listing as an ASCII file on the disc in drive A"
+              aria-label="Save to drive A"
+              data-i18n-aria-label="editor.saveDisc"
+              title="Save to drive A: the listing as an ASCII file on the disc in drive A"
               data-i18n-title="editor.saveDisc.title"
-              data-i18n="editor.saveDisc"
             >
-              Save to drive A
+              <span class="icon" data-icon="save"></span>
             </button>
             <button
               data-action="download"
               type="button"
-              title="Download a .dsk containing this program"
+              aria-label="Download .dsk"
+              data-i18n-aria-label="editor.download"
+              title="Download .dsk: a disc holding this program"
               data-i18n-title="editor.download.title"
-              data-i18n="editor.download"
             >
-              Download .dsk
+              <span class="icon" data-icon="download"></span>
             </button>
             <button
+              class="primary"
               data-action="insert-run"
               type="button"
-              title="Put the program on a new disc in drive A and run it"
+              aria-label="Start"
+              data-i18n-aria-label="editor.run"
+              title="Start: put the program on a new disc in drive A and run it"
               data-i18n-title="editor.run.title"
-              data-i18n="editor.run"
             >
-              Start
+              <span class="icon" data-icon="play"></span>
             </button>
           </div>
         </section>

@@ -26,6 +26,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The BASIC editor's buttons under the listing show icons instead of text (keep in browser,
+  save to drive A, download .dsk, and Start in the accent colour); their names stay as
+  tooltips and for screen readers.
 - Aurora Rescue looks richer: a raster sky shading from night blue to purple over a
   maroon ground, sprites with two frames of animation, sparks that cool from white to red,
   a smart bomb flash that fades through colours, a screen shake when the ship is hit and
