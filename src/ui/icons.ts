@@ -94,13 +94,27 @@ export function renderIcons(root: ParentNode): void {
   }
 }
 
-/** Changes the icon and the label of a button built as icon + .label. */
-export function setButton(button: HTMLElement, icon: IconName, label: string): void {
+function setIcon(button: HTMLElement, icon: IconName): void {
   const slot = button.querySelector<HTMLElement>('[data-icon]');
   if (slot) {
     slot.dataset.icon = icon;
     slot.innerHTML = svg(icon);
   }
+}
+
+/** Changes the icon and the label of a button built as icon + .label. */
+export function setButton(button: HTMLElement, icon: IconName, label: string): void {
+  setIcon(button, icon);
   const text = button.querySelector('.label');
   if (text) text.textContent = label;
+}
+
+/**
+ * Changes the icon, the accessible name and the tooltip of a button that
+ * shows an icon only. The tooltip is the name unless it says more.
+ */
+export function setIconButton(button: HTMLElement, icon: IconName, name: string, title = name): void {
+  setIcon(button, icon);
+  button.setAttribute('aria-label', name);
+  button.title = title;
 }

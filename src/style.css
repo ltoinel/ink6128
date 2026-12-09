@@ -452,12 +452,6 @@ kbd {
   align-items: center;
   gap: 7px;
 }
-/* Below this width the toolbar's labels no longer fit on one line beside the views and the language. */
-@media (max-width: 1680px) {
-  .actions .label {
-    display: none;
-  }
-}
 /* The header stays on one line: below this width the view links show their
    icon only. Their name stays for screen readers, and as a tooltip. */
 @media (max-width: 1360px) and (min-width: 1001px) {

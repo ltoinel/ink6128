@@ -3,9 +3,10 @@ import type { Psg } from '../cpc/psg';
 import { t } from '../i18n/i18n';
 import type { KeyboardInput } from '../input';
 import { byId } from './dom';
-import { setButton } from './icons';
+import { setIconButton } from './icons';
 import { loadMachineSounds, saveMachineSounds } from './machine-sounds';
 import { FILTERS, type Filter, type Renderer } from './renderer';
+import { pauseFace, soundFace, soundOn } from './toolbar-labels';
 
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
@@ -95,8 +96,9 @@ export class Toolbar {
   }
 
   showPause(): void {
-    const paused = this.host.paused;
-    setButton(this.pauseButton, paused ? 'play' : 'pause', t(paused ? 'toolbar.resume' : 'toolbar.pause'));
+    const face = pauseFace(this.host.paused);
+    const name = t(face.name);
+    setIconButton(this.pauseButton, face.icon, name, `${name} (${face.key})`);
   }
 
   /** Starts audio; must be called from a user gesture (browser autoplay policy). */
@@ -127,11 +129,11 @@ export class Toolbar {
   }
 
   private showSound(): void {
-    const audio = this.devices.audio;
-    const on = audio.running && !audio.muted;
-    this.soundButton.setAttribute('aria-pressed', String(on));
-    const label = this.soundFailed ? 'toolbar.noSound' : on ? 'toolbar.soundOn' : 'toolbar.soundOff';
-    setButton(this.soundButton, on ? 'sound-on' : 'sound-off', t(label));
+    const { running, muted } = this.devices.audio;
+    const state = { running, muted, failed: this.soundFailed };
+    const face = soundFace(state);
+    this.soundButton.setAttribute('aria-pressed', String(soundOn(state)));
+    setIconButton(this.soundButton, face.icon, t(face.name), t(face.title ?? face.name));
   }
 
   /** Turns the disc drive and key click sounds on or off; the AY plays either way. */
@@ -174,6 +176,7 @@ export class Toolbar {
   private showFilter(): void {
     const renderer = this.devices.renderer;
     this.crtOverlay.hidden = renderer.filtered || renderer.filter !== 'crt';
-    setButton(this.filterButton, 'crt', t(`filter.${renderer.filter}`));
+    const name = t('toolbar.filter', { name: t(`filter.${renderer.filter}`) });
+    setIconButton(this.filterButton, 'crt', name);
   }
 }
