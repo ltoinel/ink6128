@@ -1,0 +1,55 @@
+# Aurora Rescue
+
+Under the northern lights of the colony world Aurora, raiders come down from the sky to
+carry the colonists away. Fly the guardian ship round the planet, shoot the raiders
+before they reach the top of the sky with their catch, and bring falling colonists back
+to the ground. A side-scrolling shooter in mode 0, written in Z80 assembly.
+
+An original game in the spirit of the 1980s defender shooters: its own world, ships,
+graphics and music.
+
+## How to play
+
+`RUN"AURORA`, or click the disc on the Disks screen.
+
+| Key               | Action                                       |
+| ----------------- | -------------------------------------------- |
+| Arrows            | Fly; left and right turn the ship round      |
+| `Space` or `Copy` | Fire the laser                               |
+| `B`               | Smart bomb: every raider on screen is gone   |
+| `H`               | Hyperspace: a jump to anywhere on the planet |
+| Joystick          | Flies, fire 1 fires, fire 2 drops a bomb     |
+
+- A raider takes a colonist up to the top of the sky and turns into a fast hunter there.
+- Shoot it on the way up and the colonist falls: catch it, then fly low to set it down.
+  A colonist dropped from too high does not survive the fall.
+- Drifters float along and leave mines behind them.
+- The scanner at the top shows the whole planet, centred on the ship.
+- A wave ends when its raiders are gone: 100 points for each colonist still alive.
+  When every colonist is lost, all the raiders turn into hunters until the colony is
+  settled again, every fourth wave.
+- A ship every 10 000 points.
+
+## Folder
+
+| Path        | What it holds                                                        |
+| ----------- | -------------------------------------------------------------------- |
+| `disk.json` | Title, tagline and label colour on the Disks screen                  |
+| `label.png` | The disc label picture, drawn by `assets/label.ts` from the title    |
+| `build.ts`  | Generates the data, assembles `src/main.asm`, writes the disc        |
+| `src/`      | The Z80 source: game, actors, drawing, screen, text, hardware, music |
+| `assets/`   | Generators: palette, font, sprites, music, title picture, label      |
+| `tools/`    | `play.ts`: a headless play-through with screenshots                  |
+| `build/`    | Generated assembly (`constants.asm`, `data.asm`) and shots, not kept |
+
+The game draws on one screen while the other is shown, 25 times a second. Moving things
+are drawn with XOR over the black sky, and each screen keeps a list of what was drawn on
+it, so it can be erased the same way before the next drawing.
+
+## Commands
+
+```sh
+npx tsx disks/aurora/build.ts          # writes disks/aurora/build/aurora.dsk
+npx tsx disks/aurora/tools/play.ts wait:25 hold:f:0.3 wait:2 shot:game
+npx tsx disks/aurora/assets/label.ts   # redraws label.png after a title change
+```

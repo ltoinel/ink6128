@@ -1,0 +1,331 @@
+; ---- Screen: two buffers, XOR drawing, and what was drawn on each -------------
+;
+; The game draws on one screen (&8000 or &C000) while the other is shown.
+; Moving things are drawn with XOR over the black sky, and each drawing is
+; recorded in that screen's lists: playing a list again erases it all, in
+; any order, leaving the screen as it was (the HUD, a message).
+;
+; Sprite entry: screen address (2), data address (2), bytes drawn on a line,
+; bytes in a sprite line, lines.  Dot entry: screen address (2), byte.
+
+S_ADDR   equ 0
+S_DATA   equ 2
+S_DRAWN  equ 4
+S_WIDTH  equ 5
+S_LINES  equ 6
+S_SIZE   equ 7
+
+; The address of line C on the back screen, in HL. Uses DE.
+line_addr:
+        ld l,c
+        ld h,0
+        add hl,hl
+        ld de,line_table
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld a,(hl)
+        ld hl,back_hi
+        or (hl)
+        ld h,a
+        ld l,e
+        ret
+
+; HL: the same column one line down, on either screen. Uses A.
+next_line:
+        ld a,h
+        add a,8
+        ld h,a
+        and &38
+        ret nz                  ; still in the same character row
+        ld a,h
+        sub &40                 ; back to the first line of the screen's block
+        ld h,a
+        ld a,l
+        add a,80                ; and on to the next character row
+        ld l,a
+        ret nc
+        inc h
+        ret
+
+; Clears both screens.
+clear_screens:
+        ld hl,&8000
+        ld de,&8001
+        ld bc,&7fff
+        ld (hl),0
+        ldir
+        ret
+
+; Empties the lists of both screens (after clear_screens).
+reset_lists:
+        ld hl,0
+        ld (sprites0),hl
+        ld (sprites1),hl
+        ld (dots0),hl
+        ld (dots1),hl
+        jp select_lists
+
+; Points the list pointers at the back screen's lists, empty.
+select_lists:
+        ld a,(back_hi)
+        cp &80
+        ld hl,sprites0
+        ld de,dots0
+        jr z,.set
+        ld hl,sprites1
+        ld de,dots1
+.set:   ld (sprite_list),hl
+        ld (dot_list),de
+        ret
+
+; XORs sprite DE (header: bytes, lines; then the bytes) at screen column B
+; (signed: it may be partly off the left or right edge) and line C, and
+; records it. Uses everything but IY.
+xor_sprite:
+        ld a,(de)
+        ld (spr_w),a            ; bytes in a line
+        inc de
+        ld a,(de)
+        ld (spr_h),a
+        inc de
+        ld a,b
+        bit 7,a
+        jr nz,.left
+        cp 80
+        ret nc                  ; off the right edge
+        ; draw min(width, 80 - x) bytes
+        ld h,a
+        ld a,80
+        sub h
+        ld l,a
+        ld a,(spr_w)
+        cp l
+        jr c,.fits
+        ld a,l
+.fits:  ld (spr_n),a
+        jr .place
+.left:  ; x < 0: skip -x bytes of each line
+        neg
+        ld l,a                  ; bytes skipped
+        ld a,(spr_w)
+        sub l
+        ret z
+        ret c                   ; all of it off the left edge
+        ld (spr_n),a
+        ld a,e
+        add a,l
+        ld e,a
+        adc a,d
+        sub e
+        ld d,a
+        ld b,0
+.place: push de
+        push bc
+        call line_addr
+        pop bc
+        ld a,l
+        add a,b
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        pop de
+        ; record: address, data, drawn, width, lines
+        ld ix,(sprite_list)
+        ld a,(ix+0)
+        cp MAX_SPRITES
+        ret nc                  ; the list is full: not drawn
+        inc (ix+0)
+        push hl
+        ld l,a
+        ld h,0
+        ld b,h
+        ld c,l
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        or a
+        sbc hl,bc               ; entry * 7
+        inc hl
+        inc hl                  ; past the count (a word)
+        ld b,ixh
+        ld c,ixl
+        add hl,bc
+        push hl
+        pop ix
+        pop hl
+        ld (ix+S_ADDR),l
+        ld (ix+S_ADDR+1),h
+        ld (ix+S_DATA),e
+        ld (ix+S_DATA+1),d
+        ld a,(spr_n)
+        ld (ix+S_DRAWN),a
+        ld a,(spr_w)
+        ld (ix+S_WIDTH),a
+        ld a,(spr_h)
+        ld (ix+S_LINES),a
+        ; falls through: draws it
+
+; XORs the sprite entry IX on the screen. Uses A, BC, DE, HL.
+xor_entry:
+        ld l,(ix+S_ADDR)
+        ld h,(ix+S_ADDR+1)
+        ld e,(ix+S_DATA)
+        ld d,(ix+S_DATA+1)
+        ld b,(ix+S_LINES)
+.line:  push bc
+        push hl
+        push de
+        ld b,(ix+S_DRAWN)
+.byte:  ld a,(de)
+        xor (hl)
+        ld (hl),a
+        inc de
+        inc hl
+        djnz .byte
+        pop de
+        ld a,(ix+S_WIDTH)
+        add a,e
+        ld e,a
+        adc a,d
+        sub e
+        ld d,a
+        pop hl
+        call next_line
+        pop bc
+        djnz .line
+        ret
+
+; XORs byte A at screen column B (0-79) and line C, and records it; does
+; nothing when the list is full (a dot not recorded could not be erased).
+; Uses everything but IX and IY.
+xor_dot:
+        ld (dot_byte),a
+        ld a,b
+        cp 80
+        ret nc
+        ld hl,(dot_list)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE: dots in the list
+        ld hl,MAX_DOTS-1
+        or a
+        sbc hl,de
+        ret c                   ; full
+        push de
+        push bc
+        call line_addr
+        pop bc
+        ld a,l
+        add a,b
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a                  ; HL: the screen byte
+        ld a,(dot_byte)
+        xor (hl)
+        ld (hl),a
+        ex de,hl                ; DE: the screen byte
+        pop bc                  ; BC: dots in the list
+        ld hl,(dot_list)
+        inc bc
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        dec hl
+        dec bc
+        push hl                 ; the list
+        ld h,b
+        ld l,c
+        add hl,hl
+        add hl,bc               ; dot * 3
+        pop bc
+        add hl,bc
+        inc hl
+        inc hl                  ; past the count
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
+        ld a,(dot_byte)
+        ld (hl),a
+        ret
+
+; Erases everything the lists of the back screen hold, and empties them.
+erase_back:
+        call select_lists
+        ld ix,(sprite_list)
+        ld a,(ix+0)
+        ld (ix+0),0
+        or a
+        jr z,.dots
+        ld b,a
+        inc ix
+        inc ix
+.sprite:
+        push bc
+        call xor_entry
+        ld de,S_SIZE
+        add ix,de
+        pop bc
+        djnz .sprite
+.dots:  ld hl,(dot_list)
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        xor a
+        ld (hl),a
+        dec hl
+        ld (hl),a
+        inc hl
+        inc hl
+        ld a,b
+        or c
+        ret z
+.dot:   ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,(de)
+        xor (hl)
+        ld (de),a
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,.dot
+        ret
+
+; Shows the back screen once two frames have passed since the last flip
+; (the game runs at 25 updates a second), and draws on the other one next.
+flip:
+        ld a,(last_flip)
+        ld b,a
+.wait:  ld a,(frames)
+        sub b
+        cp 2
+        jr c,.wait
+        ld a,(frames)
+        ld (last_flip),a
+        ld a,(back_hi)
+        call show_screen
+        ld a,(back_hi)
+        xor &40                 ; &80 <-> &C0
+        ld (back_hi),a
+        ret
+
+; Fills lines C to C+B-1 of the back screen with zero (a message erased).
+clear_lines:
+.line:  push bc
+        call line_addr
+        ld d,h
+        ld e,l
+        inc de
+        ld (hl),0
+        ld bc,79
+        ldir
+        pop bc
+        inc c
+        djnz .line
+        ret
