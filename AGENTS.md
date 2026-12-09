@@ -56,7 +56,8 @@ public/         Static files: logo, icons, share image, manifest, service worker
 
 ## Rules
 
-- **Never commit commercial disc images.** `disk/*` is git-ignored; tests build their own
+- **Never commit commercial disc images.** Keep them out of the
+  repository (open or drop them on the page); tests build their own
   discs. The only third-party binaries are the CPC 6128 ROMs in `public/roms/` (Amstrad's
   permission) and ZEXDOC in `tests/fixtures/` (GPL), each with a README; the pre-commit hook refuses any other ROM or image.
 - **Keep the core DOM-free.** `src/z80`, `src/cpc`, `src/disk`, `src/tape` must run in

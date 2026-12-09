@@ -27,7 +27,7 @@ or out of a car; a joystick works too.
 ## Commands
 
 ```sh
-npm run neonheat        # writes disk/neonheat.dsk
+npm run neonheat        # writes disks/neonheat/build/neonheat.dsk
 npm run neonheat:play   # plays it headless, screenshots in disks/neonheat/build/shots
 npx tsx disks/neonheat/assets/label.ts    # redraws label.png after a title change
 npx tsx disks/neonheat/assets/preview.ts  # PNG previews of the city and the sprites

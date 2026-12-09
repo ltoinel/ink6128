@@ -7,7 +7,7 @@ export default defineConfig({
     testTimeout: 60_000,
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts', 'scripts/disk-server.ts'],
+      include: ['src/**/*.ts'],
       // Browser-only glue (canvas, buttons, Web Audio, IndexedDB): exercised in a real browser,
       // not in Node. The DOM-free modules of src/ui (file kinds, game list, saved discs,
       // shortcuts, debounce) are counted; a new file of src/ui is counted unless listed here.

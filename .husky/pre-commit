@@ -8,7 +8,7 @@ blocked=$(git diff --cached --name-only --diff-filter=ACR |
 if [ -n "$blocked" ]; then
   echo "✖ These files look like disc, tape or ROM images and are not committed:"
   echo "$blocked" | sed 's/^/    /'
-  echo "  Keep your own images in disk/ (ignored by git)."
+  echo "  Keep your own images out of the repository: open or drop them on the page."
   exit 1
 fi
 
