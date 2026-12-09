@@ -43,6 +43,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The page no longer flashes white while it loads: the stylesheet is linked in the head
+  instead of being injected by the script, and the dark background is painted before it.
 - Fullscreen showed a black screen on high-density displays (Retina): the canvas grew
   every frame until WebGL gave up. It is now sized from the display.
 - Disc bytes come at the disk's rate even when the CPU takes each one a little late: fast
