@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The emulator screen is no taller than the window leaves room for: on a tablet or a
   laptop, the status bar and the drive panel, with its Insert button, show without
   scrolling.
+- The top bar stays on one line as the window narrows: the toolbar shows its icons only
+  first, then the view links, which keep their names as tooltips and for screen readers.
+  Below 1000px it lays out on three lines, as on phones.
 
 ### Removed
 

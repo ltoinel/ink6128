@@ -79,11 +79,11 @@ main {
 /*
  * The emulator view is as wide as the page allows, but its monitor no taller
  * than the window leaves room for: the status bar, the drive tabs and drive A
- * then show without scrolling. The room is the top bar (two lines on a
- * tablet), the padding and the panels under the screen.
+ * then show without scrolling. The room is the top bar (three lines below
+ * 1000px), the padding and the panels under the screen.
  */
 :root {
-  --monitor-room: 300px;
+  --monitor-room: 260px;
 }
 #view-emulator {
   width: min(100%, max(480px, calc((100dvh - var(--monitor-room)) * 768 / 544)));
@@ -431,6 +431,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
   padding: 7px 14px;
   border-radius: 999px;
   color: var(--muted);
@@ -455,6 +456,26 @@ kbd {
 @media (max-width: 1680px) {
   .actions .label {
     display: none;
+  }
+}
+/* The header stays on one line: below this width the view links show their
+   icon only. Their name stays for screen readers, and as a tooltip. */
+@media (max-width: 1360px) and (min-width: 1001px) {
+  .views a {
+    position: relative;
+    padding: 7px 12px;
+  }
+  .views .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 1001px) {
+  .actions {
+    flex-wrap: nowrap;
   }
 }
 .drive-icon {
@@ -1102,9 +1123,12 @@ kbd {
   text-align: center;
 }
 
-/* Phones and narrow windows: the brand and the language on the first line,
+/* Phones, tablets in portrait and narrow windows: the brand and the language on the first line,
    then the screens, then the machine buttons, each across the whole width. */
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  :root {
+    --monitor-room: 360px;
+  }
   .topbar {
     flex-wrap: wrap;
     gap: 10px;
