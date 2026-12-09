@@ -88,6 +88,10 @@
     <title>Ink6128: Amstrad CPC 6128 emulator in your browser</title>
   </head>
   <body>
+    <a class="skip-link" href="#main" data-i18n="page.skip">Skip to the main content</a>
+    <!-- The status bar's messages are announced from here, whichever screen is shown (the status
+         bar is on the emulator screen only); the speed readout is not announced. -->
+    <p id="status-announcer" class="visually-hidden" role="status"></p>
     <noscript>
       <p class="noscript">
         Ink6128 is an Amstrad CPC 6128 emulator that runs in your browser: please turn on JavaScript to use
@@ -184,7 +188,7 @@
       </nav>
     </header>
 
-    <main>
+    <main id="main" tabindex="-1">
       <div class="view" id="view-emulator">
         <h1 class="visually-hidden" data-i18n="page.heading">
           Ink6128, an Amstrad CPC 6128 emulator in your browser
@@ -195,12 +199,18 @@
             width="768"
             height="272"
             tabindex="0"
+            role="application"
             aria-label="CPC screen"
             data-i18n-aria-label="screen.label"
+            aria-describedby="screen-help"
           ></canvas>
+          <p id="screen-help" class="visually-hidden" data-i18n="screen.help">
+            Keys typed here go to the CPC. Tab moves on to the next control, F12 pauses or resumes, and the
+            Help screen lists every key.
+          </p>
           <div class="crt" id="crt" aria-hidden="true" hidden></div>
           <div class="overlay" id="overlay">
-            <p id="overlay-text">Loading ROMs…</p>
+            <p id="overlay-text" aria-live="polite">Loading ROMs…</p>
           </div>
         </section>
 
@@ -249,11 +259,11 @@
             <span class="tab-icon" data-icon="bug"></span><span data-i18n="debugger.tab">Debugger</span>
           </button>
         </div>
-        <section class="drives" aria-live="polite">
+        <section class="drives">
           <div class="drive" data-drive="0" data-panel="drive-a" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label" data-i18n="drive.a">Drive A</span>
-            <span class="drive-name">No disc</span>
+            <span class="drive-name" aria-live="polite">No disc</span>
             <span
               class="drive-modified"
               hidden
@@ -317,7 +327,7 @@
           <div class="drive" data-drive="1" data-panel="drive-b" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label" data-i18n="drive.b">Drive B</span>
-            <span class="drive-name">No disc</span>
+            <span class="drive-name" aria-live="polite">No disc</span>
             <span
               class="drive-modified"
               hidden
@@ -381,7 +391,7 @@
           <div class="drive" id="tape" data-panel="tape" role="tabpanel">
             <span class="drive-icon" data-icon="tape"></span>
             <span class="drive-label" data-i18n="tape.tab">Tape</span>
-            <span class="drive-name">No tape</span>
+            <span class="drive-name" aria-live="polite">No tape</span>
             <progress
               max="1"
               value="0"
@@ -471,14 +481,7 @@
           </div>
         </section>
 
-        <section
-          class="debugger"
-          id="debugger"
-          data-panel="debugger"
-          role="tabpanel"
-          aria-label="Debugger"
-          data-i18n-aria-label="debugger.tab"
-        >
+        <section class="debugger" id="debugger" data-panel="debugger" role="tabpanel">
           <div class="debugger-bar">
             <span class="drive-icon" data-icon="bug"></span>
             <span class="drive-label" data-i18n="debugger.tab">Debugger</span>
@@ -790,6 +793,10 @@
                 <tr>
                   <td><kbd>Ctrl</kbd></td>
                   <td>CONTROL</td>
+                </tr>
+                <tr>
+                  <td><kbd>Tab</kbd></td>
+                  <td>Moves to the next control of the page (the CPC's TAB key is not mapped)</td>
                 </tr>
                 <tr>
                   <td>Arrows</td>

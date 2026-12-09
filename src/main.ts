@@ -334,11 +334,34 @@ function showView(view: View): void {
 
 function bindViews(): void {
   const fromHash = (): View => VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? 'emulator';
+  let shown = fromHash();
   window.addEventListener('hashchange', () => {
-    showView(fromHash());
+    const view = fromHash();
+    showView(view);
     document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    // A screen chosen from the top bar: the focus goes to it, so that the keyboard
+    // and screen reader carry on from there (the editor already focuses its listing).
+    if (view !== shown && location.hash === `#${view}` && view !== 'editor') focusView(view);
+    shown = view;
   });
-  showView(fromHash());
+  showView(shown);
+  // The skip link goes to the main content without changing the screen (#main is no screen).
+  document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    byId('main').focus();
+  });
+}
+
+/** Gives the focus to a screen: the CPC screen itself, or the heading of the others. */
+function focusView(view: View): void {
+  if (view === 'emulator') {
+    byId('screen').focus();
+    return;
+  }
+  const heading = byId(`view-${view}`).querySelector<HTMLElement>('h1');
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
 }
 
 /** Installs the service worker (production only): the page then works offline and installs as an app. */

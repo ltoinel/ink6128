@@ -73,7 +73,12 @@ const LOCALES: Readonly<Record<Language, string>> = {
 
 /** Picks the language at start-up and fills the language menu. */
 export function bindLanguage(select: HTMLSelectElement): void {
-  for (const [code, name] of Object.entries(LANGUAGES)) select.add(new Option(name, code));
+  for (const [code, name] of Object.entries(LANGUAGES)) {
+    // Each language's name is written in that language (WCAG 3.1.2, language of parts).
+    const option = new Option(name, code);
+    option.lang = code;
+    select.add(option);
+  }
   const language = pickLanguage(
     location.search,
     localStorage.getItem(STORAGE_KEY),

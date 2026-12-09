@@ -58,23 +58,26 @@ export class Toolbar {
   }
 
   private bind(): void {
-    this.pauseButton.addEventListener('click', () => {
+    this.pauseButton.addEventListener('click', (event) => {
       this.host.togglePause();
+      this.backToScreen(event);
     });
-    byId('btn-reset').addEventListener('click', () => {
+    byId('btn-reset').addEventListener('click', (event) => {
       this.host.reset();
+      this.backToScreen(event);
     });
     byId('btn-fullscreen').addEventListener('click', () => {
       this.devices.monitor.requestFullscreen().catch((error: unknown) => {
         console.warn('Fullscreen refused', error);
       });
     });
-    this.soundButton.addEventListener('click', () => {
+    this.soundButton.addEventListener('click', (event) => {
       this.toggleMute();
+      this.backToScreen(event);
     });
-    this.machineSoundsButton.addEventListener('click', () => {
+    this.machineSoundsButton.addEventListener('click', (event) => {
       this.toggleMachineSounds();
-      this.devices.screen.focus();
+      this.backToScreen(event);
     });
     // Browsers only start audio after a user gesture: use the first one.
     for (const type of ['pointerdown', 'keydown'] as const) {
@@ -86,13 +89,23 @@ export class Toolbar {
         { once: true },
       );
     }
-    this.joystickButton.addEventListener('click', () => {
+    this.joystickButton.addEventListener('click', (event) => {
       this.joystickButton.setAttribute('aria-pressed', String(this.toggleJoystick()));
-      this.devices.screen.focus();
+      this.backToScreen(event);
     });
-    this.filterButton.addEventListener('click', () => {
+    this.filterButton.addEventListener('click', (event) => {
       this.nextFilter();
+      this.backToScreen(event);
     });
+  }
+
+  /**
+   * After a mouse click the CPC screen takes the focus back, so that typing
+   * goes on reaching the CPC. Pressed from the keyboard (no pointer, detail 0),
+   * the button keeps the focus: the keyboard user stays where they are.
+   */
+  private backToScreen(event: MouseEvent): void {
+    if (event.detail > 0) this.devices.screen.focus();
   }
 
   showPause(): void {

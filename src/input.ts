@@ -68,11 +68,12 @@ export class KeyboardInput {
 
   /**
    * Listens to keyboard events on a DOM target, and releases keys when focus
-   * is lost. Typing in a text field of the page is left to that field.
+   * is lost. The keys the page needs (see pageKeepsKey) are left to it.
    */
   attach(target: EventTarget): void {
     target.addEventListener('keydown', (e) => {
-      if (!isTextField(e.target)) this.keyDown(e as KeyboardEvent);
+      const event = e as KeyboardEvent;
+      if (!pageKeepsKey(e.target, event.code)) this.keyDown(event);
     });
     target.addEventListener('keyup', (e) => {
       this.keyUp(e as KeyboardEvent);
@@ -236,10 +237,41 @@ function isShift(code: string): boolean {
 
 /** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
 /** A form field or editable element: its keys belong to the page, not to the CPC. */
-function isTextField(target: EventTarget | null): boolean {
-  const element = target as { tagName?: string; isContentEditable?: boolean } | null;
-  if (!element?.tagName) return false;
-  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName) || element.isContentEditable === true;
+/** What the routing needs to know of the element a key was typed on. */
+interface KeyTarget {
+  readonly tagName?: string;
+  readonly isContentEditable?: boolean;
+  getAttribute?(name: string): string | null;
+}
+
+/** Text fields take every key typed in them. */
+const TEXT_FIELDS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+/** With the focus on the CPC screen (the canvas), or on nothing, keys go to the CPC. */
+const CPC_TARGETS: ReadonlySet<string> = new Set(['CANVAS', 'BODY', 'HTML']);
+/** The keys that press a focused button or follow a focused link. */
+const ACTIVATION_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter', 'Space']);
+/** The keys that move along a tab bar (WAI-ARIA Authoring Practices, tabs pattern). */
+const TAB_BAR_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
+/**
+ * Whether a key belongs to the page rather than to the CPC.
+ *
+ * Tab always moves the focus, so that the keyboard is never trapped in the
+ * CPC screen (WCAG 2.1.2); the CPC's TAB key is left unmapped. A text field
+ * keeps every key; a button or a link keeps the keys that press it, a tab
+ * those that move along its tab bar (WCAG 2.1.1). Every other key goes to the
+ * CPC, and every key typed on the CPC screen: a game still plays after a click
+ * on a button of the page.
+ */
+export function pageKeepsKey(target: EventTarget | null, code: string): boolean {
+  if (code === 'Tab') return true;
+  const element = target as KeyTarget | null;
+  const tag = element?.tagName;
+  if (!tag) return false;
+  if (TEXT_FIELDS.has(tag) || element.isContentEditable === true) return true;
+  if (CPC_TARGETS.has(tag)) return false;
+  if (ACTIVATION_KEYS.has(code)) return true;
+  return TAB_BAR_KEYS.has(code) && element.getAttribute?.('role') === 'tab';
 }
 
 function isHostShortcut(event: KeyEventLike): boolean {

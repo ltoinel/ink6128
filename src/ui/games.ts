@@ -52,14 +52,18 @@ function label(game: GameListing, base: string): HTMLElement {
     size,
   );
   const text = make('span', 'label-text');
-  text.append(make('span', 'label-machine', 'CPC 6128 · DISC'), make('span', 'label-title', game.title));
+  const machine = make('span', 'label-machine', 'CPC 6128 · DISC');
+  text.append(machine, make('span', 'label-title', game.title));
   const picture = make('img', 'label-picture');
   picture.src = `${base}${game.label}`;
   picture.alt = '';
   picture.loading = 'lazy';
   const body = make('span', 'label-body');
   body.append(text, picture);
-  paper.append(head, body, make('span', 'label-foot', 'SIDE A · INSERT THIS WAY UP · RUNS BY ITSELF'));
+  const foot = make('span', 'label-foot', 'SIDE A · INSERT THIS WAY UP · RUNS BY ITSELF');
+  // What is printed round the title is decoration: the link is named by the game's title alone.
+  for (const decoration of [head, machine, foot]) decoration.setAttribute('aria-hidden', 'true');
+  paper.append(head, body, foot);
   return paper;
 }
 
