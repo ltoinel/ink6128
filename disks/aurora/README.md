@@ -30,6 +30,21 @@ graphics and music.
   settled again, every fourth wave.
 - A ship every 10 000 points.
 
+## How it looks
+
+- **Raster sky.** The interrupt, six times a frame, sets the colour of pen 0 for the band
+  of lines below it: black behind the HUD, then night blue, purple behind the hills and a
+  maroon ground. Where two bands meet, their colours alternate line by line. Sprites are
+  drawn in XOR over pen 0, so they need no change.
+- **Hills.** Drawn by a routine of their own, not through the dot list: each screen keeps
+  the camera it drew them with and draws them again there to erase them.
+- **Animation.** Every sprite has two frames: the ship's flame flickers, the raiders'
+  tendrils sway, the hunters spin, the drifters pulse and the colonists walk.
+- **Effects.** Sparks cool from white through their colour to red, the smart bomb's
+  flash fades through pink and mauve, the screen shakes when the ship is hit (the
+  horizontal sync moves, CRTC R2, so the sky's bands stay in place), and on the title the
+  aurora's greens turn round so that the light runs up the curtains.
+
 ## Folder
 
 | Path        | What it holds                                                        |

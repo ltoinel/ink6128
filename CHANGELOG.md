@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Aurora Rescue looks richer: a raster sky shading from night blue to purple over a
+  maroon ground, sprites with two frames of animation, sparks that cool from white to red,
+  a smart bomb flash that fades through colours, a screen shake when the ship is hit and
+  a shimmering aurora on the title. It still runs at 25 updates a second.
 - The bundled programs live in `disks/<id>/`, all laid out the same way: `disk.json`
   (title, tagline, label colour), `label.png` (the picture on the disc label), `build.ts`,
   `README.md` and `src/`. `npm run disks` (formerly `npm run games`) checks the layout and

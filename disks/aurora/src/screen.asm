@@ -59,6 +59,9 @@ clear_screens:
 
 ; Empties the lists of both screens (after clear_screens).
 reset_lists:
+        ld hl,NO_TERRAIN
+        ld (terrain_cam0),hl
+        ld (terrain_cam1),hl
         ld hl,0
         ld (sprites0),hl
         ld (sprites1),hl
@@ -252,8 +255,15 @@ xor_dot:
         ld (hl),a
         ret
 
-; Erases everything the lists of the back screen hold, and empties them.
+; Erases everything the lists of the back screen hold, and empties them,
+; and the hills it shows.
 erase_back:
+        call terrain_camera
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld (ix+1),NO_TERRAIN >> 8
+        bit 7,h
+        call z,terrain_xor      ; NO_TERRAIN: none drawn
         call select_lists
         ld ix,(sprite_list)
         ld a,(ix+0)
@@ -310,9 +320,32 @@ flip:
         ld (last_flip),a
         ld a,(back_hi)
         call show_screen
+        call shake_screen
         ld a,(back_hi)
         xor &40                 ; &80 <-> &C0
         ld (back_hi),a
+        ret
+
+; While (shake) counts down, moves the picture a character left and right on
+; each flip by moving the horizontal sync (CRTC R2): the vertical timing,
+; and with it the raster sky, stays as it is.
+shake_screen:
+        ld a,(shake)
+        or a
+        ret z
+        dec a
+        ld (shake),a
+        ld e,HSYNC_POS
+        jr z,.set               ; the last one puts it back
+        and 1
+        add a,a
+        dec a                   ; -1 or +1
+        add a,e
+        ld e,a
+.set:   ld bc,&bc02             ; CRTC: select R2,
+        out (c),c
+        inc b
+        out (c),e               ; then write it
         ret
 
 ; Fills lines C to C+B-1 of the back screen with zero (a message erased).

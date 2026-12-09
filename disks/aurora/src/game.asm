@@ -9,6 +9,10 @@
 title:
         call stop_music
         ld sp,&0100
+        xor a
+        ld (raster_on),a
+        ld (sky_flash),a
+        ld (shake),a
         call black_palette
         ; the title picture, kept in bank 4, back on the screen at &C000
         ld a,RAM_TITLE
@@ -49,9 +53,56 @@ title:
         call draw_text
         ld a,MUSIC_TITLE
         call play_music
-        call wait_fire
+        xor a
+        ld (shimmer),a
+.release:
+        call wait_frame
+        call read_input
+        ld a,(input)
+        and INPUT_FIRE
+        jr nz,.release          ; fire still held from the last game
+.press: call wait_frame
+        call shimmer_tick
+        call read_input
+        ld a,(input_pressed)
+        and INPUT_FIRE
+        jr z,.press
         call stop_music
+        call set_palette        ; the greens back as they were
         jp new_game
+
+; The aurora shimmers on the title: every few frames its three greens turn
+; round one step (shimmer_colours holds them twice, so three in a row from
+; any step).
+shimmer_tick:
+        ld a,(frames)
+        and SHIMMER_EVERY - 1
+        ret nz
+        ld a,(shimmer)
+        inc a
+        cp 3
+        jr c,.step
+        xor a
+.step:  ld (shimmer),a
+        ld e,a
+        ld d,0
+        ld hl,shimmer_colours
+        add hl,de
+        ld bc,&7f00 + PEN_GREEN ; Gate Array: select the pen, then its colour
+        out (c),c
+        ld a,(hl)
+        out (c),a
+        inc hl
+        ld c,PEN_SEA_GREEN
+        out (c),c
+        ld a,(hl)
+        out (c),a
+        inc hl
+        ld c,PEN_BRIGHT_GREEN
+        out (c),c
+        ld a,(hl)
+        out (c),a
+        ret
 
 ; ---- A game -----------------------------------------------------------------------
 
@@ -74,6 +125,8 @@ new_game:
         call draw_frame
         call new_colonists
         call next_wave
+        ld a,1
+        ld (raster_on),a
         ; shows the empty screen at &C000 while drawing on &8000
         ld a,&c0
         call show_screen
@@ -552,6 +605,8 @@ kill_ship:
         ret nz
         ld a,SHIP_DEATH
         ld (ship_dead),a
+        ld a,SHAKE_TIME
+        ld (shake),a
         ld hl,lives
         dec (hl)
         ld a,1
