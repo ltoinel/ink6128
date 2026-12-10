@@ -65,6 +65,19 @@ export const en = {
   'editor.missingListing': '"{name}" is no longer kept in this browser',
   'editor.deleteListing': 'Delete the listing "{name}" from this browser?',
   'editor.discard': 'The listing has changes that are not saved. Drop them?',
+  // The featureList of the page's structured data (scripts/structured-data.ts), in this order.
+  'schema.feature.cpc': 'Amstrad CPC 6128 with 128 KB of memory and Locomotive BASIC 1.1',
+  'schema.feature.discs': 'Reads and writes .dsk disc images, standard and extended',
+  'schema.feature.tapes': 'Loads .cdt and .tzx tapes at the speed of the real machine',
+  'schema.feature.states': 'Save states, and .sna snapshots that other emulators open',
+  'schema.feature.input': 'Keyboard in any layout, joystick on the arrow keys, and gamepads',
+  'schema.feature.display': 'CRT, sharp and smooth display filters',
+  'schema.feature.crtc': 'CRTC types 0 to 4',
+  'schema.feature.editor': 'BASIC editor that puts a listing on a disc and runs it',
+  'schema.feature.debugger': 'Z80 debugger with breakpoints, disassembly and a memory dump',
+  'schema.feature.games': 'Original games to play and share with a link',
+  'schema.feature.offline': 'Works offline as an installable app (PWA)',
+  'schema.feature.languages': 'In English, French, Spanish, German, Italian and Portuguese',
 } as const;
 
 export type MessageKey = keyof typeof en;

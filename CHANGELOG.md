@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- AI answer engines can read and cite the site (#68): the build writes `/llms.txt` (a
+  summary with links, in the llms.txt format) and `/llms-full.txt` (the whole English help,
+  the discs, the features, the licence and the version) from the page's own texts, and checks
+  that their links exist. Each language page carries `WebApplication` data with the version,
+  the date and the features, and `FAQPage` data, in its language. `robots.txt` names the main
+  AI crawlers as welcome and points to `llms.txt`; every page links it in its head.
+- The help starts with the key facts in short sentences (CPC 6128 with BASIC 1.1, .dsk,
+  .cdt and .tzx, CRTC types, offline as an app, free and MIT licensed), has a section of
+  frequently asked questions, and the BASIC cheat sheet an introduction, in six languages.
+
+### Changed
+
+- The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
+  crawlers, not for playing offline.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

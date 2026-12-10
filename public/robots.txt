@@ -1,4 +1,21 @@
+# Ink6128 welcomes search engines and AI answer engines alike.
+# The site in Markdown, for language models (https://llmstxt.org/):
+# https://ink6128.com/llms.txt, and the full text: https://ink6128.com/llms-full.txt
+
 User-agent: *
+Allow: /
+
+# AI crawlers, named so that none of them has to guess.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://ink6128.com/sitemap.xml
