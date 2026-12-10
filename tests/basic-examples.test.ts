@@ -58,7 +58,8 @@ describe('the examples on the CPC 6128', () => {
 
   beforeAll(() => {
     snapshot = bootedCpc();
-  });
+    // Booting the firmware takes a while under coverage.
+  }, 60_000);
 
   it('sees a BASIC error, whatever the mode', () => {
     const run = runBasic('10 MODE 2:INK 1,0:PRINT "x"\n20 GOTO 100\n', {
