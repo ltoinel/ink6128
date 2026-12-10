@@ -112,6 +112,8 @@ export const es: Translation = {
   'editor.missingListing': '«{name}» ya no está guardado en este navegador',
   'editor.deleteListing': '¿Borrar el listado «{name}» de este navegador?',
   'editor.discard': 'El listado tiene cambios sin guardar. ¿Descartarlos?',
+  'editor.draftNotKept':
+    'Este navegador no puede guardar tu borrador: guárdalo en la unidad A o descárgalo antes de salir.',
   'help.toc':
     '<a href="#help-start">Primeros pasos</a> · <a href="#help-keyboard">Teclado</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Discos</a> · <a href="#help-tape">Casetes</a> · <a href="#help-editor">Editor BASIC</a> · <a href="#help-states">Estados guardados</a> · <a href="#help-display">Imagen y sonido</a> · <a href="#help-debugger">Depurador</a> · <a href="#help-basic">Chuleta de BASIC</a> · <a href="#help-trouble">Solución de problemas</a> · <a href="#help-compare">Otros emuladores</a> · <a href="#help-contact">Contacto</a>',
   'help.topics': 'Temas de ayuda',

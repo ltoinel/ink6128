@@ -112,6 +112,8 @@ export const it: Translation = {
   'editor.missingListing': '«{name}» non è più conservato in questo browser',
   'editor.deleteListing': 'Eliminare il listato «{name}» da questo browser?',
   'editor.discard': 'Il listato ha modifiche non salvate. Scartarle?',
+  'editor.draftNotKept':
+    "Questo browser non può conservare la tua bozza: salvala nell'unità A o scaricala prima di uscire.",
   'help.toc':
     '<a href="#help-start">Per iniziare</a> · <a href="#help-keyboard">Tastiera</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Dischi</a> · <a href="#help-tape">Cassette</a> · <a href="#help-editor">Editor BASIC</a> · <a href="#help-states">Salvataggi di stato</a> · <a href="#help-display">Video e audio</a> · <a href="#help-debugger">Debugger</a> · <a href="#help-basic">Promemoria BASIC</a> · <a href="#help-trouble">Risoluzione dei problemi</a> · <a href="#help-compare">Altri emulatori</a> · <a href="#help-contact">Contatti</a>',
   'help.topics': "Argomenti dell'aiuto",

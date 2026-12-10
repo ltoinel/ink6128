@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The page starts when the browser blocks site storage: the language, the tab, the
+  display filter, the sounds and the BASIC editor's draft are then kept for the visit only.
+  When the browser refuses to keep the draft (blocked or full), the editor says so.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

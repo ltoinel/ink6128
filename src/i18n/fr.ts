@@ -114,6 +114,8 @@ export const fr: Translation = {
   'editor.missingListing': "« {name} » n'est plus gardé dans ce navigateur",
   'editor.deleteListing': 'Supprimer le listing « {name} » de ce navigateur ?',
   'editor.discard': 'Le listing a des modifications non enregistrées. Les abandonner ?',
+  'editor.draftNotKept':
+    'Ce navigateur ne peut pas garder votre brouillon : enregistrez-le dans le lecteur A ou téléchargez-le avant de partir.',
   'help.toc':
     '<a href="#help-start">Premiers pas</a> · <a href="#help-keyboard">Clavier</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Disquettes</a> · <a href="#help-tape">Cassettes</a> · <a href="#help-editor">Éditeur BASIC</a> · <a href="#help-states">Sauvegardes d\'état</a> · <a href="#help-display">Affichage &amp; son</a> · <a href="#help-debugger">Débogueur</a> · <a href="#help-basic">Aide-mémoire BASIC</a> · <a href="#help-trouble">Dépannage</a> · <a href="#help-compare">Autres émulateurs</a> · <a href="#help-contact">Contact</a>',
   'help.topics': "Rubriques d'aide",
