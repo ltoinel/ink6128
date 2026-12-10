@@ -82,7 +82,7 @@ const cells = (row: Element): Element[] =>
 
 function tableMarkdown(table: Element, base: string): string {
   const rows = findAll(table, (element) => element.tag === 'tr');
-  const cell = (c: Element): string => inlineMarkdown(c.children, base).replace(/\|/g, '\\|');
+  const cell = (c: Element): string => inlineMarkdown(c.children, base).replace(/[\\|]/g, '\\$&');
   const first = rows.at(0);
   if (first && cells(first).every((c) => c.tag === 'th')) {
     const line = (row: Element): string => `| ${cells(row).map(cell).join(' | ')} |`;

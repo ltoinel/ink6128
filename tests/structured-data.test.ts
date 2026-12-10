@@ -26,16 +26,21 @@ function jsonLd(page: string): { app: Json; faq: Json } {
   return { app: app, faq: faq };
 }
 
+/** The text of some HTML: tags removed until none is left (one pass can leave a tag made of the pieces of two). */
+function stripTags(html: string): string {
+  let text = html;
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
+  return text;
+}
+
 /** The questions and answers as a reader sees them in the help's FAQ text (h3, then its paragraph). */
 function visibleFaq(faqHtml: string): { question: string; answer: string }[] {
   return [...faqHtml.matchAll(/<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)].map(([, question, answer]) => ({
     question: decodeEntities(question.replace(/\s+/g, ' ').trim()),
-    answer: decodeEntities(
-      answer
-        .replace(/<[^>]+>/g, '')
-        .replace(/\s+/g, ' ')
-        .trim(),
-    ),
+    answer: decodeEntities(stripTags(answer).replace(/\s+/g, ' ').trim()),
   }));
 }
 
