@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Added
 
 - `disks/README.md` has a guide to making a game (working loop, pitfalls, speed, tests),
@@ -23,7 +25,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   tokens (shown as LIST shows them), and saves the listing back, asking before it replaces
   a file. Listings can be kept in the browser under a name, and a new one started. A
   single **Start** button puts the program on a new disc in drive A and runs it.
-
 - Accessibility for visually impaired and keyboard users (WCAG 2.2 AA for the page's own
   interface): a skip link, a visible focus ring on every control and on the CPC screen,
   the tab bar under the screen with Home and End, the focus moved to the screen chosen in
@@ -162,6 +163,7 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ltoinel/ink6128/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/ltoinel/ink6128/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ltoinel/ink6128/releases/tag/v1.0.0
