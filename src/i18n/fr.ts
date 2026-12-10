@@ -174,6 +174,9 @@ export const fr: Translation = {
   'flash.stateSaved': 'État sauvegardé',
   'flash.stateRestored': 'État restauré',
   'flash.loaded': '{name} chargé',
+  'file.refused': "{name} n'a pas été ouvert : {reason}",
+  'file.unknown':
+    "{name} n'a pas été ouvert : ce n'est ni une disquette (.dsk), ni une cassette (.cdt, .tzx), ni un instantané (.sna)",
   'drive.empty': 'Pas de disquette',
   'tape.empty': 'Pas de cassette',
   'tape.play': 'Lecture',

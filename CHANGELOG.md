@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A file that cannot be read (a picture, an archive, a damaged .dsk or .cdt) no longer
+  ejects the disc in the drive or the tape in the deck, nor deletes the disc saved in the
+  browser: it is refused, and the status bar says why. Files other than .dsk, .cdt, .tzx
+  and .sna are refused before they reach a drive.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

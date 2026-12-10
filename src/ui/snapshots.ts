@@ -65,7 +65,8 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
         loadSnapshot(cpc, new Uint8Array(await file.arrayBuffer()));
         notify(t('flash.loaded', { name: file.name }));
       } catch (error) {
-        report(error);
+        // loadSnapshot checks the file before it touches the machine: the CPC runs on.
+        notify(t('file.refused', { name: file.name, reason: errorText(error) }));
       }
     },
   };

@@ -1,7 +1,8 @@
 import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { parseTzx } from '../tape/tzx';
-import { bindFileInput, child, errorText, onActions } from './dom';
+import { bindFileInput, child, onActions } from './dom';
+import { openMedium } from './file-kind';
 import { setButton } from './icons';
 
 /** Typed by Run: switch the firmware to tape, load the first program, then "any key". */
@@ -18,6 +19,8 @@ export class TapePanel {
     private readonly root: HTMLElement,
     private readonly cpc: Cpc,
     private readonly type: (text: string) => void,
+    /** Shows a short message in the status bar. */
+    private readonly notify: (text: string) => void,
   ) {
     this.nameText = child(root, '.drive-name');
     this.progressBar = child(root, 'progress', HTMLProgressElement);
@@ -27,14 +30,15 @@ export class TapePanel {
     this.show();
   }
 
+  /** Inserts a .cdt or .tzx file; one that cannot be read leaves the tape in the deck. */
   async insertFile(file: File): Promise<void> {
-    try {
-      this.cpc.tape.insert(parseTzx(new Uint8Array(await file.arrayBuffer())));
-      this.name = file.name;
-    } catch (error) {
-      this.cpc.tape.insert(undefined);
-      this.name = `${file.name}: ${errorText(error)}`;
+    const opened = await openMedium(file, parseTzx);
+    if ('refused' in opened) {
+      this.notify(t('file.refused', { name: file.name, reason: opened.refused }));
+      return;
     }
+    this.cpc.tape.insert(opened.medium);
+    this.name = file.name;
     this.show();
   }
 

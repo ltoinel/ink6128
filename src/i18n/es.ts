@@ -173,6 +173,9 @@ export const es: Translation = {
   'flash.stateSaved': 'Estado guardado',
   'flash.stateRestored': 'Estado restaurado',
   'flash.loaded': '{name} cargado',
+  'file.refused': '{name} no se ha abierto: {reason}',
+  'file.unknown':
+    '{name} no se ha abierto: no es un disco (.dsk), una cinta (.cdt, .tzx) ni una instantánea (.sna)',
   'drive.empty': 'Sin disco',
   'tape.empty': 'Sin cinta',
   'tape.play': 'Reproducir',
