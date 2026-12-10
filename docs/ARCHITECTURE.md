@@ -49,7 +49,8 @@ src/
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
-│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              ┘
+│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
+│   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
@@ -73,6 +74,8 @@ scripts/
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
+├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
+│                         a file of it is saved, and the page boots it again
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
 ```
 

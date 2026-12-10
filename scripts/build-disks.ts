@@ -2,7 +2,11 @@
  * Builds every disc of disks/ for the emulator page: its .dsk and its label
  * picture go to public/disks/, listed in public/disks/index.json.
  *
- * Usage: npm run disks [-- --out public/disks]
+ * Usage: npm run disks [-- --out public/disks] [--only <id>]
+ *
+ * --only builds that disc alone (the others are left as they are, its entry in
+ * index.json is updated) and prints a failure as one line, "error: <message>", for the dev server
+ * (scripts/disk-watch.ts), which runs it each time a disc's file changes.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,6 +26,7 @@ import {
 } from '../disks/lib/manifest';
 import { pngSize } from '../disks/lib/png';
 import type { GameListing } from '../src/ui/game-list';
+import { BUILD_ERROR_PREFIX } from './disk-watch';
 
 export const DISKS = 'disks';
 
@@ -70,12 +75,16 @@ export async function loadDisks(root = DISKS): Promise<Map<string, DiskFolder>> 
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { out: { type: 'string', default: 'public/disks' } } });
+  const { values } = parseArgs({
+    options: { out: { type: 'string', default: 'public/disks' }, only: { type: 'string' } },
+  });
+  const { only } = values;
   // Files are rewritten in place, so that a running dev server keeps serving the folder.
   mkdirSync(values.out, { recursive: true });
   const stale = new Set(readdirSync(values.out));
   const listing: GameListing[] = [];
-  for (const [id, disk] of await loadDisks()) {
+  const disks = only === undefined ? await loadDisks() : new Map([[only, await loadDisk(DISKS, only)]]);
+  for (const [id, disk] of disks) {
     writeFileSync(join(values.out, `${id}.dsk`), disk.disk());
     writeFileSync(join(values.out, `${id}.png`), disk.label);
     stale.delete(`${id}.dsk`);
@@ -90,9 +99,29 @@ async function main(): Promise<void> {
     });
     console.log(`${values.out}/${id}.dsk: ${disk.title}`);
   }
-  writeFileSync(join(values.out, 'index.json'), `${JSON.stringify(listing, null, 2)}\n`);
+  const index = join(values.out, 'index.json');
+  if (only !== undefined) {
+    // One disc rebuilt: the other discs stay as they are, its entry in the list is updated
+    // (a new disc made while the dev server runs joins the list).
+    const others = existsSync(index)
+      ? (JSON.parse(readFileSync(index, 'utf8')) as GameListing[]).filter((game) => game.id !== only)
+      : [];
+    listing.push(...others);
+    listing.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+  writeFileSync(index, `${JSON.stringify(listing, null, 2)}\n`);
+  if (only !== undefined) return;
   stale.delete('index.json');
   for (const name of stale) rmSync(join(values.out, name), { force: true });
 }
 
-if (process.argv[1]?.endsWith('build-disks.ts')) await main();
+if (process.argv[1]?.endsWith('build-disks.ts')) {
+  await main().catch((error: unknown) => {
+    // For the dev server: the message alone, on one line (an assembler error names file and line).
+    if (process.argv.includes('--only')) {
+      console.error(`${BUILD_ERROR_PREFIX}${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
+    throw error;
+  });
+}

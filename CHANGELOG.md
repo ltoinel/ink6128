@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
+  boots it again if it is the disc running; a build error shows under the screen with its
+  file and line, and the machine carries on. Nothing of it is in the built site.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

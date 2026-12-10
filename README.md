@@ -194,6 +194,11 @@ itself before `npm run dev` and `npm run build`, so the deployed page carries th
 `public/disks/` is not committed. The page starts a disc with the command it suggests
 (`RUN"NAME` for the first BASIC program), so a disc that starts with `RUN"` needs nothing more.
 
+While `npm run dev` runs, saving a file of `disks/<id>/` (but `build/`) rebuilds that disc,
+and the page boots it again if it is the disc running; a change in `disks/lib/` rebuilds
+them all. A build error, such as an assembler error with its file and line, shows under
+the screen and the machine carries on.
+
 Neon Heat also has `npm run neonheat` (builds `disks/neonheat/build/neonheat.dsk`) and
 `npm run neonheat:play` (plays it headless: screenshots, and an autopilot that completes the
 missions with the keys only).
