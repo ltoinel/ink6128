@@ -360,6 +360,20 @@ kbd {
   margin-top: 8px;
   font-size: 0.9rem;
 }
+/* Icon-only buttons; Start, the main action, in the accent colour. */
+.editor-bar button {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+}
+.editor-bar button.primary {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.editor-bar button.primary:hover {
+  border-color: var(--text);
+}
 .editor-bar .spacer {
   flex: 1;
 }

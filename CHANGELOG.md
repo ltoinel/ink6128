@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `disks/README.md` has a guide to making a game (working loop, pitfalls, speed, tests),
+  and Claude Code a project skill, `new-disk`, that follows it.
 - `npm run new-disk -- <id> [--asm]` creates a new disc folder that already builds and
   runs: a BASIC program, or Z80 assembly with its BASIC loader.
 - Aurora Rescue, a new game on the Disks screen: an original side-scrolling shooter in
@@ -31,6 +33,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The BASIC editor's buttons under the listing show icons instead of text (keep in browser,
+  save to drive A, download .dsk, and Start in the accent colour); their names stay as
+  tooltips and for screen readers.
 - Aurora Rescue looks richer: a raster sky shading from night blue to purple over a
   maroon ground, sprites with two frames of animation, sparks that cool from white to red,
   a smart bomb flash that fades through colours, a screen shake when the ship is hit and
