@@ -347,8 +347,9 @@ kbd {
   border-radius: 12px;
   background: #00006e;
   color: #ffff40;
+  /* A whole number of pixels per line: the gutter's marks (.editor-mark) stay in line over 1000 lines. */
   font:
-    1rem/1.45 ui-monospace,
+    1rem/24px ui-monospace,
     monospace;
   resize: vertical;
 }
@@ -385,6 +386,70 @@ kbd {
   background: transparent;
   color: var(--text);
   font-family: ui-monospace, monospace;
+}
+/* The listing and its gutter: the marks sit beside the lines the syntax check finds wrong.
+   The text area does not wrap, so its rows are the lines; both share font and line height. */
+.editor-code {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+}
+.editor-gutter {
+  position: relative;
+  overflow: hidden;
+  /* The text area's border and padding, so that the marks line up with the rows. */
+  padding-top: 15px;
+  font:
+    1rem/24px ui-monospace,
+    monospace;
+}
+.editor-marks {
+  position: relative;
+}
+.editor-mark {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  cursor: default;
+}
+.editor-mark.error,
+.editor-problem.error .editor-problem-icon {
+  color: #ff7a7a;
+}
+.editor-mark.warning,
+.editor-problem.warning .editor-problem-icon {
+  color: #ffc14d;
+}
+.editor-check {
+  margin: 6px 0 0;
+  color: #ff7a7a;
+  font-size: 0.85rem;
+}
+.editor-check.ok {
+  color: var(--muted);
+}
+.editor-problems {
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 10rem;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.editor-problem {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.editor-problem:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .editor-message {
   color: #ff7a7a;

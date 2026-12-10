@@ -653,15 +653,26 @@
             </nav>
             <div class="editor-main">
               <p class="editor-current" aria-live="polite"></p>
-              <textarea
-                spellcheck="false"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                rows="24"
-                aria-label="BASIC listing"
-                data-i18n-aria-label="editor.listing"
-              ></textarea>
+              <!-- The gutter marks the lines the syntax check finds wrong; the list below says why. -->
+              <div class="editor-code">
+                <div class="editor-gutter" aria-hidden="true"><div class="editor-marks"></div></div>
+                <textarea
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  wrap="off"
+                  rows="24"
+                  aria-label="BASIC listing"
+                  data-i18n-aria-label="editor.listing"
+                ></textarea>
+              </div>
+              <p class="editor-check" role="status"></p>
+              <ul
+                class="editor-problems"
+                aria-label="Syntax problems"
+                data-i18n-aria-label="editor.problems"
+              ></ul>
             </div>
           </div>
           <div class="editor-bar">
@@ -893,6 +904,12 @@
               The <a href="#editor">BASIC editor</a> turns a program written in your browser into a disc.
               <b>Start</b> puts it on a new disc in drive A and runs it; <b>Download .dsk</b> saves that disc.
               Lines without numbers are numbered 10, 20, 30…
+            </p>
+            <p>
+              While you type, the editor checks the listing as BASIC 1.1 would: a mark beside a line and the
+              list under the listing point out unknown commands, wrong arguments, missing brackets, a
+              <code>GOTO</code> to a line that does not exist or a <code>FOR</code> without <code>NEXT</code>.
+              Click a problem to go to it. The check never stops you from saving or running the program.
             </p>
             <p>
               The list beside the listing shows the BASIC programs of the disc in drive A: click one to open

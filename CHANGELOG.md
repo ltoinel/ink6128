@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The BASIC editor checks the listing while you type, as the BASIC 1.1 ROM would read it:
+  unknown or misspelt commands (and keywords glued to a name, `FORI=1TO10`), wrong numbers
+  or types of arguments, missing brackets and operands, a `GOTO`, `GOSUB`, `THEN`, `ELSE`,
+  `RESTORE` or `RUN` to a line that does not exist, unmatched `FOR`/`NEXT` and
+  `WHILE`/`WEND`, duplicate and missing line numbers. A mark beside the line and a list
+  under the listing say what and where; the list moves the cursor to the problem, and the
+  count is announced to screen readers. The check never blocks saving or running (#65).
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
