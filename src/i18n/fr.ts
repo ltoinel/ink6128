@@ -92,6 +92,7 @@ export const fr: Translation = {
   'editor.new.title': 'Commencer un listing vide, lié à aucun fichier',
   'editor.discFiles': 'Lecteur A',
   'editor.browserFiles': 'Dans ce navigateur',
+  'editor.examples': 'Exemples',
   'editor.saveBrowser': 'Garder dans le navigateur',
   'editor.saveBrowser.title': 'Garder dans le navigateur : ce listing, sous un nom',
   'editor.saveDisc': 'Enregistrer sur A',
@@ -114,6 +115,9 @@ export const fr: Translation = {
   'editor.missingListing': "« {name} » n'est plus gardé dans ce navigateur",
   'editor.deleteListing': 'Supprimer le listing « {name} » de ce navigateur ?',
   'editor.discard': 'Le listing a des modifications non enregistrées. Les abandonner ?',
+  'editor.fromExample': 'Exemple : {name}',
+  'editor.noExamples': 'Aucun exemple',
+  'editor.examplesError': "Les exemples n'ont pas pu être chargés",
   'help.toc':
     '<a href="#help-start">Premiers pas</a> · <a href="#help-keyboard">Clavier</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Disquettes</a> · <a href="#help-tape">Cassettes</a> · <a href="#help-editor">Éditeur BASIC</a> · <a href="#help-states">Sauvegardes d\'état</a> · <a href="#help-display">Affichage &amp; son</a> · <a href="#help-debugger">Débogueur</a> · <a href="#help-basic">Aide-mémoire BASIC</a> · <a href="#help-trouble">Dépannage</a> · <a href="#help-compare">Autres émulateurs</a> · <a href="#help-contact">Contact</a>',
   'help.topics': "Rubriques d'aide",
@@ -128,7 +132,7 @@ export const fr: Translation = {
   'help.tape':
     '<h2>Cassettes</h2> <p> De nombreux jeux étaient vendus sur cassette. Déposez un fichier <code>.cdt</code> (ou <code>.tzx</code>) sur l\'écran, ou utilisez <b>Insérer…</b> dans le panneau Cassette, puis appuyez sur <b>Lancer</b> : la bande est rembobinée, PLAY est enfoncé et <code>|TAPE</code> puis <code>RUN"</code> sont tapés pour vous. Le chargement dure aussi longtemps que sur la vraie machine : les bobines tournent tant que le CPC fait tourner le moteur. </p> <p> À la main : <b>Lecture</b> enfonce la touche PLAY du lecteur, puis tapez <code>|TAPE</code>, <code>RUN"</code> et une touche quelconque. <code>|DISC</code> revient au lecteur de disquettes. </p>',
   'help.editor':
-    '<h2>Éditeur BASIC</h2> <p> L\'<a href="#editor">éditeur BASIC</a> transforme un programme écrit dans votre navigateur en disquette. <b>Lancer</b> le place sur une nouvelle disquette dans le lecteur A et le lance ; <b>Télécharger .dsk</b> enregistre cette disquette. Les lignes sans numéro sont numérotées 10, 20, 30… </p> <p> La liste à côté du listing montre les programmes BASIC de la disquette du lecteur A : cliquez sur l\'un d\'eux pour l\'ouvrir, qu\'il ait été enregistré en texte (<code>SAVE"NAME",A</code>) ou en jetons (<code>SAVE"NAME"</code>). <b>Enregistrer sur A</b> réécrit le listing en fichier texte, en demandant avant de remplacer un fichier ; <code>RUN"NAME</code> le lance ensuite. <b>Garder dans le navigateur</b> enregistre le listing sous un nom dans ce navigateur, pour l\'ouvrir ou le supprimer plus tard ; <b>Nouveau listing</b> en commence un vide. </p> <p> Depuis un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> construit une disquette à partir de fichiers de votre ordinateur. </p>',
+    "<h2>Éditeur BASIC</h2> <p> L'<a href=\"#editor\">éditeur BASIC</a> transforme un programme écrit dans votre navigateur en disquette. <b>Lancer</b> le place sur une nouvelle disquette dans le lecteur A et le lance ; <b>Télécharger .dsk</b> enregistre cette disquette. Les lignes sans numéro sont numérotées 10, 20, 30… </p> <p> La liste à côté du listing montre les programmes BASIC de la disquette du lecteur A : cliquez sur l'un d'eux pour l'ouvrir, qu'il ait été enregistré en texte (<code>SAVE\"NAME\",A</code>) ou en jetons (<code>SAVE\"NAME\"</code>). <b>Enregistrer sur A</b> réécrit le listing en fichier texte, en demandant avant de remplacer un fichier ; <code>RUN\"NAME</code> le lance ensuite. <b>Garder dans le navigateur</b> enregistre le listing sous un nom dans ce navigateur, pour l'ouvrir ou le supprimer plus tard ; <b>Nouveau listing</b> en commence un vide. </p> <p> <b>Exemples</b> propose de courts programmes pour apprendre, des premières couleurs aux petits jeux : cliquez sur l'un d'eux pour l'ouvrir, le lire, le modifier, puis <b>Lancer</b>. </p> <p> Depuis un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> construit une disquette à partir de fichiers de votre ordinateur. </p>",
   'help.states':
     "<h2>Sauvegardes d'état</h2> <p> <b>Sauver l'état</b> (<kbd>F2</kbd>) fige toute la machine dans votre navigateur ; <b>Charger l'état</b> (<kbd>F4</kbd>) la restaure, même après avoir fermé la page. <b>Exporter .sna</b> télécharge un instantané que d'autres émulateurs CPC savent ouvrir, et déposer un fichier <code>.sna</code> sur l'écran le reprend. </p>",
   'help.display':

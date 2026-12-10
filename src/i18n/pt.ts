@@ -90,6 +90,7 @@ export const pt: Translation = {
   'editor.new.title': 'Começar uma listagem vazia, sem ligação a nenhum ficheiro',
   'editor.discFiles': 'Unidade A',
   'editor.browserFiles': 'Neste navegador',
+  'editor.examples': 'Exemplos',
   'editor.saveBrowser': 'Guardar no navegador',
   'editor.saveBrowser.title': 'Guardar no navegador: esta listagem, com um nome',
   'editor.saveDisc': 'Guardar em A',
@@ -112,6 +113,9 @@ export const pt: Translation = {
   'editor.missingListing': '«{name}» já não está guardada neste navegador',
   'editor.deleteListing': 'Apagar a listagem «{name}» deste navegador?',
   'editor.discard': 'A listagem tem alterações não guardadas. Descartá-las?',
+  'editor.fromExample': 'Exemplo: {name}',
+  'editor.noExamples': 'Nenhum exemplo',
+  'editor.examplesError': 'Não foi possível carregar os exemplos',
   'help.toc':
     '<a href="#help-start">Primeiros passos</a> · <a href="#help-keyboard">Teclado</a> · <a href="#help-joystick">Joystick</a> · <a href="#help-discs">Disquetes</a> · <a href="#help-tape">Cassetes</a> · <a href="#help-editor">Editor BASIC</a> · <a href="#help-states">Estados guardados</a> · <a href="#help-display">Imagem e som</a> · <a href="#help-debugger">Depurador</a> · <a href="#help-basic">Cábula de BASIC</a> · <a href="#help-trouble">Resolução de problemas</a> · <a href="#help-compare">Outros emuladores</a> · <a href="#help-contact">Contacto</a>',
   'help.topics': 'Tópicos de ajuda',
@@ -126,7 +130,7 @@ export const pt: Translation = {
   'help.tape':
     '<h2>Cassetes</h2> <p> Muitos jogos eram vendidos em cassete. Largue um ficheiro <code>.cdt</code> (ou <code>.tzx</code>) no ecrã, ou use <b>Inserir…</b> no painel Cassete, e depois carregue em <b>Executar</b>: rebobina, prime PLAY e escreve <code>|TAPE</code> e <code>RUN"</code> por si. O carregamento demora tanto como na máquina verdadeira: as bobinas giram enquanto o CPC liga o motor. </p> <p> À mão: <b>Play</b> prime a tecla PLAY do leitor; depois escreva <code>|TAPE</code>, <code>RUN"</code> e uma tecla qualquer. <code>|DISC</code> volta à unidade de disquetes. </p>',
   'help.editor':
-    '<h2>Editor BASIC</h2> <p> O <a href="#editor">editor BASIC</a> transforma um programa escrito no seu navegador numa disquete. <b>Iniciar</b> põe-no numa disquete nova na unidade A e executa-o; <b>Descarregar .dsk</b> guarda essa disquete. As linhas sem número são numeradas 10, 20, 30… </p> <p> A lista ao lado da listagem mostra os programas BASIC da disquete da unidade A: clique num para o abrir, quer tenha sido guardado como texto (<code>SAVE"NAME",A</code>) quer em tokens (<code>SAVE"NAME"</code>). <b>Guardar em A</b> volta a escrever a listagem como ficheiro de texto, perguntando antes de substituir um ficheiro; depois <code>RUN"NAME</code> executa-a. <b>Guardar no navegador</b> guarda a listagem com um nome neste navegador, para a abrir ou apagar mais tarde; <b>Nova listagem</b> começa uma vazia. </p> <p> A partir de um terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> cria uma disquete a partir de ficheiros do seu computador. </p>',
+    '<h2>Editor BASIC</h2> <p> O <a href="#editor">editor BASIC</a> transforma um programa escrito no seu navegador numa disquete. <b>Iniciar</b> põe-no numa disquete nova na unidade A e executa-o; <b>Descarregar .dsk</b> guarda essa disquete. As linhas sem número são numeradas 10, 20, 30… </p> <p> A lista ao lado da listagem mostra os programas BASIC da disquete da unidade A: clique num para o abrir, quer tenha sido guardado como texto (<code>SAVE"NAME",A</code>) quer em tokens (<code>SAVE"NAME"</code>). <b>Guardar em A</b> volta a escrever a listagem como ficheiro de texto, perguntando antes de substituir um ficheiro; depois <code>RUN"NAME</code> executa-a. <b>Guardar no navegador</b> guarda a listagem com um nome neste navegador, para a abrir ou apagar mais tarde; <b>Nova listagem</b> começa uma vazia. </p> <p> <b>Exemplos</b> mostra programas curtos para aprender, das primeiras cores a pequenos jogos: clique num para o abrir, ler e alterar, e depois <b>Iniciar</b>. </p> <p> A partir de um terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> cria uma disquete a partir de ficheiros do seu computador. </p>',
   'help.states':
     '<h2>Estados guardados</h2> <p> <b>Guardar estado</b> (<kbd>F2</kbd>) congela a máquina inteira no seu navegador; <b>Carregar estado</b> (<kbd>F4</kbd>) recupera-a, mesmo depois de fechar a página. <b>Exportar .sna</b> descarrega um instantâneo que outros emuladores de CPC conseguem abrir, e largar um ficheiro <code>.sna</code> no ecrã retoma-o. </p>',
   'help.display':

@@ -111,6 +111,7 @@ game of the Disks screen.
 | `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries (see below) |
 | `npm run disks`    | Build every disc of `disks/` for the Disks screen           |
 | `npm run new-disk` | Create a new disc folder in `disks/` (see below)            |
+| `npm run basic`    | Publish the BASIC examples of `basic/` for the editor       |
 | `npm run neonheat` | Build Neon Heat into `disks/neonheat/build/neonheat.dsk`    |
 
 ### Keyboard
@@ -197,6 +198,15 @@ itself before `npm run dev` and `npm run build`, so the deployed page carries th
 Neon Heat also has `npm run neonheat` (builds `disks/neonheat/build/neonheat.dsk`) and
 `npm run neonheat:play` (plays it headless: screenshots, and an autopilot that completes the
 missions with the keys only).
+
+## BASIC examples
+
+The top-level `basic/` folder holds short Locomotive BASIC programs to learn from, from
+text and colours to small games, each under 100 lines and commented. The BASIC editor lists
+them under **Examples**: open one, read it, change it and press **Start**.
+`npm run basic` copies them into `public/basic/` with an `index.json` (it runs by itself
+before `npm run dev` and `npm run build`), and `tests/basic-examples.test.ts` runs every one
+on the emulated CPC. [basic/README.md](basic/README.md) lists them and says how to add one.
 
 ## Roadmap
 

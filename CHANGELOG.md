@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- 18 BASIC examples to learn from, in a new `basic/` folder: text and colours, the screen
+  modes, graphics, animation, sound, keyboard and joystick, timers, DATA and subroutines,
+  and three small games (Guess the Number, Snake, Meteor Dodge). The BASIC editor lists them
+  under **Examples**: one click opens one (asking first if the listing has unsaved changes),
+  and **Start** runs it. `npm run basic` publishes them, and a test runs every one on the
+  emulated CPC 6128 and fails on any BASIC error (#67).
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
