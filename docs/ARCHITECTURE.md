@@ -33,7 +33,8 @@ src/
 ├── tape/
 │   ├── tzx.ts            .CDT / .TZX parser → pulse durations
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
-├── input.ts              Browser keyboard events → CPC matrix (DOM-free, unit tested)
+├── input.ts              Browser keyboard events → CPC matrix, and which keys stay
+│                         with the page (DOM-free, unit tested)
 ├── joystick.ts           Joystick keys and gamepad → CPC joystick
 ├── audio.ts              Web Audio output (AudioWorklet), machine sounds, browser only
 ├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
@@ -47,7 +48,8 @@ src/
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
-│   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      ┘
+│   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
+│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │

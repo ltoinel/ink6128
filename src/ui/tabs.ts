@@ -3,6 +3,8 @@
  * states, debugger). The choice is remembered; a tab shows a light when its
  * panel has something loaded.
  */
+import { tabAfterKey } from './tab-keys';
+
 const TAB_KEY = 'ink6128-tab';
 
 export class Tabs {
@@ -17,9 +19,14 @@ export class Tabs {
       tab.addEventListener('click', () => {
         this.select(tab.dataset.tab ?? fallback);
       });
-      const panel = this.panel(tab.dataset.tab ?? '');
+      const name = tab.dataset.tab ?? '';
+      const panel = this.panel(name);
       if (!panel) continue;
-      tab.setAttribute('aria-controls', panel.id || '');
+      // The tabs pattern: each tab controls its panel, which is named by its tab.
+      tab.id ||= `tab-${name}`;
+      panel.id ||= `panel-${name}`;
+      tab.setAttribute('aria-controls', panel.id);
+      panel.setAttribute('aria-labelledby', tab.id);
       // The light follows the panel's "loaded" state.
       const sync = (): void => {
         tab.classList.toggle('loaded', panel.classList.contains('loaded'));
@@ -28,12 +35,12 @@ export class Tabs {
       sync();
     }
     bar.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
       const shown = this.tabs.filter((t) => !t.hidden);
       const index = shown.findIndex((t) => t.dataset.tab === this.selected);
-      const next = shown[(index + step + shown.length) % shown.length];
+      const to = tabAfterKey(event.key, index, shown.length);
+      if (to === undefined) return;
+      event.preventDefault();
+      const next = shown[to];
       this.select(next.dataset.tab ?? fallback);
       next.focus();
     });

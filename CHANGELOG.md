@@ -24,6 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a file. Listings can be kept in the browser under a name, and a new one started. A
   single **Start** button puts the program on a new disc in drive A and runs it.
 
+- Accessibility for visually impaired and keyboard users (WCAG 2.2 AA for the page's own
+  interface): a skip link, a visible focus ring on every control and on the CPC screen,
+  the tab bar under the screen with Home and End, the focus moved to the screen chosen in
+  the top bar, status messages announced to screen readers from any screen, the CPC screen
+  described as taking the keys, stronger borders on text fields, reduced motion and
+  Windows high contrast respected.
+
 ### Changed
 
 - The BASIC editor's buttons under the listing show icons instead of text (keep in browser,
@@ -55,6 +62,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The page could not be used from the keyboard: the CPC took Tab, Enter and Space whatever
+  had the focus. Tab now always moves the focus (the CPC's TAB key is no longer mapped),
+  and Enter and Space press the focused button; every key typed on the CPC screen still
+  goes to the CPC, and a mouse click on a toolbar button gives the focus back to it.
 - The page no longer flashes white while it loads: the stylesheet is linked in the head
   instead of being injected by the script, and the dark background is painted before it.
 - Fullscreen showed a black screen on high-density displays (Retina): the canvas grew

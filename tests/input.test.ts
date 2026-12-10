@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CpcKey, KeyboardMatrix } from '../src/cpc/keyboard';
-import { KeyboardInput, type KeyEventLike } from '../src/input';
+import { KeyboardInput, pageKeepsKey, type KeyEventLike } from '../src/input';
 
 interface TestEvent extends KeyEventLike {
   prevented: boolean;
@@ -205,6 +205,45 @@ describe('KeyboardInput', () => {
       expect(isDown(CpcKey.A)).toBe(false);
       expect(preventDefault).not.toHaveBeenCalled();
     }
+  });
+
+  it('leaves Tab, and the keys that press a focused control, to the page', () => {
+    const typeOn = (target: object, code: string, key: string): boolean => {
+      const element = Object.assign(new EventTarget(), target);
+      input.attach(element);
+      const preventDefault = vi.fn();
+      element.dispatchEvent(Object.assign(new Event('keydown'), { code, key, preventDefault }));
+      return preventDefault.mock.calls.length > 0;
+    };
+    const button = { tagName: 'BUTTON', getAttribute: () => null };
+    const tab = { tagName: 'BUTTON', getAttribute: (name: string) => (name === 'role' ? 'tab' : null) };
+    const canvas = { tagName: 'CANVAS' };
+    // Tab moves the focus wherever it is, the CPC screen included: no keyboard trap.
+    expect(typeOn(button, 'Tab', 'Tab')).toBe(false);
+    expect(typeOn(canvas, 'Tab', 'Tab')).toBe(false);
+    expect(isDown(CpcKey.Tab)).toBe(false);
+    // Enter and Space press a focused button or link.
+    expect(typeOn(button, 'Enter', 'Enter')).toBe(false);
+    expect(typeOn({ tagName: 'A' }, 'Space', ' ')).toBe(false);
+    expect(isDown(CpcKey.Return)).toBe(false);
+    expect(isDown(CpcKey.Space)).toBe(false);
+    // The arrows move along a tab bar, but drive the CPC from any other button.
+    expect(typeOn(tab, 'ArrowRight', 'ArrowRight')).toBe(false);
+    expect(isDown(CpcKey.CursorRight)).toBe(false);
+    expect(typeOn(button, 'ArrowLeft', 'ArrowLeft')).toBe(true);
+    expect(isDown(CpcKey.CursorLeft)).toBe(true);
+    // On the CPC screen, or with nothing focused, every other key goes to the CPC.
+    expect(typeOn(canvas, 'Enter', 'Enter')).toBe(true);
+    expect(isDown(CpcKey.Return)).toBe(true);
+    expect(typeOn({ tagName: 'BODY' }, 'Space', ' ')).toBe(true);
+  });
+
+  it('leaves every key to an editable element', () => {
+    expect(
+      pageKeepsKey(Object.assign(new EventTarget(), { tagName: 'DIV', isContentEditable: true }), 'KeyA'),
+    ).toBe(true);
+    expect(pageKeepsKey(Object.assign(new EventTarget(), { tagName: 'SELECT' }), 'ArrowDown')).toBe(true);
+    expect(pageKeepsKey(null, 'KeyA')).toBe(false);
   });
 
   it('drives joystick 0 with the arrows and X/Z in joystick mode', () => {
