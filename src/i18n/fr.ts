@@ -178,6 +178,8 @@ export const fr: Translation = {
   'file.unknown':
     "{name} n'a pas été ouvert : ce n'est ni une disquette (.dsk), ni une cassette (.cdt, .tzx), ni un instantané (.sna)",
   'drive.empty': 'Pas de disquette',
+  'drive.notKept':
+    "Lecteur {drive} : ce navigateur n'a pas pu garder la disquette. Téléchargez-la pour garder vos modifications.",
   'tape.empty': 'Pas de cassette',
   'tape.play': 'Lecture',
   'tape.stop': 'Stop',

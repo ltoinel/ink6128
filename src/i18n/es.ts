@@ -177,6 +177,8 @@ export const es: Translation = {
   'file.unknown':
     '{name} no se ha abierto: no es un disco (.dsk), una cinta (.cdt, .tzx) ni una instantánea (.sna)',
   'drive.empty': 'Sin disco',
+  'drive.notKept':
+    'Unidad {drive}: este navegador no ha podido guardar el disco. Descárgalo para conservar tus cambios.',
   'tape.empty': 'Sin cinta',
   'tape.play': 'Reproducir',
   'tape.stop': 'Parar',

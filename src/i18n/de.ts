@@ -178,6 +178,8 @@ export const de: Translation = {
   'file.unknown':
     '{name} wurde nicht geöffnet: keine Diskette (.dsk), keine Kassette (.cdt, .tzx) und kein Snapshot (.sna)',
   'drive.empty': 'Keine Diskette',
+  'drive.notKept':
+    'Laufwerk {drive}: Dieser Browser konnte die Diskette nicht speichern. Lade sie herunter, um deine Änderungen zu behalten.',
   'tape.empty': 'Keine Kassette',
   'tape.play': 'Play',
   'tape.stop': 'Stopp',
