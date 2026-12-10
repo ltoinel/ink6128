@@ -194,9 +194,13 @@ itself before `npm run dev` and `npm run build`, so the deployed page carries th
 `public/disks/` is not committed. The page starts a disc with the command it suggests
 (`RUN"NAME` for the first BASIC program), so a disc that starts with `RUN"` needs nothing more.
 
+`npm run play -- <id> wait:20 hold:space:0.2 shot:start` plays a disc headless: it builds and
+boots it as the page does, follows the actions and writes the screenshots to
+`disks/<id>/build/shots/` (`disks/README.md` lists the actions and `--profile`).
+
 Neon Heat also has `npm run neonheat` (builds `disks/neonheat/build/neonheat.dsk`) and
-`npm run neonheat:play` (plays it headless: screenshots, and an autopilot that completes the
-missions with the keys only).
+`npm run neonheat:play` (`npm run play -- neonheat`, with an autopilot, `auto:`, that
+completes the missions with the keys only).
 
 ## Roadmap
 

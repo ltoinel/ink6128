@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildDisc } from '../disks/lib/load';
 import { parseManifest } from '../disks/lib/manifest';
 import { LABEL_HEIGHT, LABEL_WIDTH, pngSize } from '../disks/lib/png';
 import { diskIds, loadDisk, loadDisks } from '../scripts/build-disks';
@@ -198,6 +199,8 @@ describe('npm run new-disk', () => {
     const bytes = disk.disk();
     expect(listFiles(parseDsk(bytes))).toEqual(['HELLO.BAS']);
     expect(run(bytes)).toContain('Hello CPC');
+    // a disc without assembled code has no symbols, and no player extension
+    expect(await buildDisc('hello', root)).toEqual({ disk: bytes, symbols: new Map(), extension: {} });
   }, 60_000);
 
   it('makes a Z80 assembly disc, with its BASIC loader, that runs', async () => {
@@ -208,6 +211,12 @@ describe('npm run new-disk', () => {
     const screen = run(bytes);
     expect(screen).toContain('Hello Z80');
     expect(screen).toContain('Press a key');
+    // its build gives the program's labels to the headless player and the tests
+    const built = await buildDisc('hello-asm', root);
+    expect(built.disk).toEqual(bytes);
+    expect(built.symbols.get('START')).toBe(0x4000);
+    expect(built.symbols.get('TXT_OUTPUT')).toBe(0xbb5a);
+    expect([...(built.labels ?? [])].sort()).toEqual(['MESSAGE', 'START', 'START.DONE', 'START.NEXT']);
   }, 60_000);
 
   it('refuses a bad name or a folder that exists', () => {
@@ -226,6 +235,8 @@ describe('npm run new-disk', () => {
     writeFileSync(file('label.png'), readFileSync('disks/neonheat/label.png'));
     writeFileSync(file('build.ts'), 'export const nothing = 1;\n');
     await expect(loadDisk(root, 'broken')).rejects.toThrow('exports no build()');
+    await expect(buildDisc('broken', root)).rejects.toThrow('exports no build()');
+    await expect(buildDisc('missing', root)).rejects.toThrow('No disc missing');
     await expect(loadDisk(root, 'Bad')).rejects.toThrow('lower case');
   });
 });

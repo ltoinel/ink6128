@@ -137,16 +137,23 @@ message:
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assembleFile, dataDisc, readText } from '../lib/disc';
+import type { DiskWithSymbols } from '../lib/manifest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, 'src');
 
-export function build(): Uint8Array {
+/** The disc and the program's labels: npm run play and the tests name variables with them. */
+export function buildWithSymbols(): DiskWithSymbols {
   const program = assembleFile(join(SRC, 'main.asm'), [SRC]);
-  return dataDisc([
+  const disk = dataDisc([
     { name: '${name}.BAS', basic: readText(HERE, 'src/loader.bas') },
     { name: '${name}.BIN', binary: program.code, load: program.origin },
   ]);
+  return { disk, symbols: program.symbols, labels: program.labels };
+}
+
+export function build(): Uint8Array {
+  return buildWithSymbols().disk;
 }
 `,
   };

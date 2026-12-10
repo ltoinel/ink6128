@@ -62,14 +62,16 @@ src/
 └── main.ts               Views, frame loop, wiring (browser only)
 disks/                    One folder per disc, one layout (disks/README.md)
 ├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
-│                         assembling), png.ts (pictures in CPC colours)
-└── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
+│                         assembling), png.ts (pictures in CPC colours), player.ts (the
+│                         headless player and profiler), load.ts (a disc by its id)
+└── neonheat/             Neon Heat: Z80 sources, asset generators, build and autopilot
 scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
 ├── new-disk.ts           Creates a disc folder with the standard layout (npm run new-disk)
 ├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
 ├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
+├── play.ts               Plays a disc headless: actions, shots, profile (npm run play)
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)

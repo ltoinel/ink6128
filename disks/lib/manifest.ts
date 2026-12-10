@@ -8,7 +8,8 @@
  *   src/        the sources: BASIC listings (.bas), Z80 assembly (.asm)
  *
  * and, when it needs them, assets/ (generators of graphics, music, data) and
- * tools/ (scripts for its author, such as a headless play-through).
+ * tools/ (scripts for its author; tools/player.ts gives the headless player,
+ * disks/lib/player.ts, the game's own keys and actions).
  * scripts/build-disks.ts builds them all into public/disks/;
  * scripts/new-disk.ts creates a new one.
  */
@@ -18,6 +19,8 @@ export const LABEL_FILE = 'label.png';
 export const BUILD_FILE = 'build.ts';
 export const README_FILE = 'README.md';
 export const SOURCE_DIR = 'src';
+/** Optional: the game's keys and actions for the headless player (a PlayerExtension). */
+export const PLAYER_FILE = 'tools/player.ts';
 
 /** Folders of disks/ that are not discs. */
 export const SHARED_DIR = 'lib';
@@ -34,10 +37,25 @@ export interface DiskManifest {
   labelColour: string;
 }
 
+/** An assembled disc and its assembler's symbols. */
+export interface DiskWithSymbols {
+  /** The .dsk bytes, as build() returns them. */
+  disk: Uint8Array;
+  /** Labels and constants (upper case), for the headless player and the tests. */
+  symbols: ReadonlyMap<string, number>;
+  /** Which symbols are labels rather than EQU constants: the profiler's routines. */
+  labels?: ReadonlySet<string>;
+}
+
 /** What build.ts exports. */
 export interface DiskBuild {
   /** The disc image (.dsk bytes). Its BASIC loader is what the page runs. */
   build(): Uint8Array;
+  /**
+   * Optional, for a disc with assembled code: the same disc and its symbols,
+   * so that the headless player and the tests can name the game's variables.
+   */
+  buildWithSymbols?(): DiskWithSymbols;
 }
 
 /** A CSS colour as disk.json may give it: #rgb or #rrggbb. */
