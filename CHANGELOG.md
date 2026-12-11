@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The BASIC editor checks the listing while you type, as the BASIC 1.1 ROM would read it:
+  unknown or misspelt commands (and keywords glued to a name, `FORI=1TO10`), wrong numbers
+  or types of arguments, missing brackets and operands, a `GOTO`, `GOSUB`, `THEN`, `ELSE`,
+  `RESTORE` or `RUN` to a line that does not exist, unmatched `FOR`/`NEXT` and
+  `WHILE`/`WEND`, duplicate and missing line numbers. A mark beside the line and a list
+  under the listing say what and where; the list moves the cursor to the problem, and the
+  count is announced to screen readers. The check never blocks saving or running (#65).
 - AI answer engines can read and cite the site (#68): the build writes `/llms.txt` (a
   summary with links, in the llms.txt format) and `/llms-full.txt` (the whole English help,
   the discs, the features, the licence and the version) from the page's own texts, and checks

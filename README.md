@@ -49,8 +49,8 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   `INCLUDE` / `INCBIN`, `IF` / `REPT` / `ASSERT`. The games are built with it.
 - ✍️ **BASIC editor**: write a program in the browser, put it on a disc and run it, or
   download the `.dsk`. Open the BASIC files of drive A (tokenised ones are listed as `LIST`
-  shows them), save them back, and keep listings in the browser. `npm run mkdisk` builds
-  discs from the command line.
+  shows them), save them back, and keep listings in the browser. Syntax errors are marked
+  while you type. `npm run mkdisk` builds discs from the command line.
 - 🐞 **Debugger** (tab under the screen): Z80 disassembler, breakpoints, step into / over,
   registers, flags, stack and memory views.
 - 🔊 **Sound**: AY-3-8912 with three tone channels, noise, all 16 envelope shapes, CPC stereo

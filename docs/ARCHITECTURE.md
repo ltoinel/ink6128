@@ -29,6 +29,7 @@ src/
 │   └── fdc.ts            µPD765 floppy disc controller
 ├── basic/
 │   ├── detokenize.ts     Tokenised Locomotive BASIC 1.1 → the listing LIST shows
+│   ├── syntax.ts         Syntax check of a listing, as the BASIC 1.1 ROM reads it
 │   └── listing.ts        A BASIC file of the disc (tokens or ASCII) as text
 ├── tape/
 │   ├── tzx.ts            .CDT / .TZX parser → pulse durations
@@ -48,6 +49,7 @@ src/
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
+│   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
 │   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
 │   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘

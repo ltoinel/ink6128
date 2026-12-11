@@ -40,7 +40,8 @@ src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, P
                 AY-3-8912, keyboard, video, wait states, snapshots, debugger
 src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
 src/tape/       .CDT/.TZX tapes
-src/basic/      Locomotive BASIC 1.1 detokeniser: a tokenised program as LIST shows it
+src/basic/      Locomotive BASIC 1.1: detokeniser (a tokenised program as LIST shows it),
+                syntax check of a listing (the editor's marks)
 src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drives,
                 tape, states, debugger panel, BASIC editor, Disks screen, page
                 translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
