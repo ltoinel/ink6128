@@ -124,9 +124,24 @@ One feature per issue, label `enhancement` (`bug` for a defect). The branch and 
 request deliver one issue; the pull request says `Closes #<number>`, and its commits refer
 to the issue. A decision taken during the work is added to the issue.
 
+An issue's title starts with its template's prefix, then says what the issue is about in
+sentence case, without a final full stop: `[Feature] Live syntax check of the BASIC
+listing`, `[Bug] Dropping an unreadable file ejects drive A's disc`, `[Game] Bloblins`.
+Use `[Feature]` for a feature or a change, `[Bug]` for a defect, `[Game]` for a disc.
+
 ## Git and pull requests
 
 - Branch from `main`, one topic per pull request, imperative commit subjects with the why
   in the body. CI (`.github/workflows/ci.yml`) runs `npm run check`; CodeQL also scans.
+- A branch is named after its issue: `feature/<number>-<topic>`, `fix/<number>-<topic>`,
+  `docs/<number>-<topic>`.
+- A pull request's title follows [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>(<optional scope>): <imperative summary>`, in lower case after the colon and
+  without a final full stop, for example `feat(editor): check the BASIC listing while it is
+typed` or `fix(drives): keep the disc when a dropped file cannot be read`. The types are
+  `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` and `chore` (a release is
+  `chore: release 1.2.0`). Pull requests are squash merged, so the title becomes the commit
+  subject on `main`. The body follows `.github/pull_request_template.md` and says
+  `Closes #<number>`.
 - TypeScript stays below 6.1 until typescript-eslint supports TypeScript 7 (see
   `.github/dependabot.yml`).
