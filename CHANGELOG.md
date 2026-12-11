@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- AI answer engines can read and cite the site (#68): the build writes `/llms.txt` (a
+  summary with links, in the llms.txt format) and `/llms-full.txt` (the whole English help,
+  the discs, the features, the licence and the version) from the page's own texts, and checks
+  that their links exist. Each language page carries `WebApplication` data with the version,
+  the date and the features, and `FAQPage` data, in its language. `robots.txt` names the main
+  AI crawlers as welcome and points to `llms.txt`; every page links it in its head.
+- The help starts with the key facts in short sentences (CPC 6128 with BASIC 1.1, .dsk,
+  .cdt and .tzx, CRTC types, offline as an app, free and MIT licensed), has a section of
+  frequently asked questions, and the BASIC cheat sheet an introduction, in six languages.
 - `npm run play -- <id> actions...` plays any disc headless, for its author: it builds the
   disc, boots it with the command the disc suggests, follows a script of waits, keys,
   screenshots (to `disks/<id>/build/shots/`) and reads or writes of the program's variables
@@ -19,6 +28,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
   boots it again if it is the disc running; a build error shows under the screen with its
   file and line, and the machine carries on. Nothing of it is in the built site.
+
+### Changed
+
+- The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
+  crawlers, not for playing offline.
 
 ## [1.1.0] - 2026-12-10
 

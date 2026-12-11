@@ -76,6 +76,9 @@ scripts/
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
+├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
+├── llms.ts               Vite plugin: /llms.txt and /llms-full.txt, the help in Markdown
+├── html-tree.ts          A small HTML reader for the scripts (no DOM)
 ├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
 │                         a file of it is saved, and the page boots it again
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
