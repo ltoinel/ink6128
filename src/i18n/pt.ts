@@ -222,6 +222,8 @@ export const pt: Translation = {
   'file.unknown':
     '{name} não foi aberto: não é um disquete (.dsk), uma cassete (.cdt, .tzx) nem um snapshot (.sna)',
   'drive.empty': 'Sem disquete',
+  'drive.notKept':
+    'Unidade {drive}: este navegador não conseguiu guardar a disquete. Descarregue-a para manter as alterações.',
   'tape.empty': 'Sem cassete',
   'tape.play': 'Play',
   'tape.stop': 'Stop',

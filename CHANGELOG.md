@@ -56,6 +56,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The page starts when the browser blocks site storage: the language, the tab, the
   display filter, the sounds and the BASIC editor's draft are then kept for the visit only.
   When the browser refuses to keep the draft (blocked or full), the editor says so.
+- A disc the browser refuses to keep (storage full, private browsing) is no longer lost
+  without a word: the status bar says so and suggests downloading it. Saves to IndexedDB
+  only count once their transaction has completed, and a disc written just before the
+  tab is closed or hidden is saved at once instead of after the usual one second delay.
 
 ## [1.1.0] - 2026-12-10
 

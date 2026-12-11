@@ -85,6 +85,11 @@ export class DrivePanel {
     this.onChange?.();
   }
 
+  /** Saves at once a disc write still waiting for its delay: the page is going away. */
+  flushSave(): void {
+    this.save.flush();
+  }
+
   /** Puts back the disc this drive held in the previous visit. */
   async restore(): Promise<boolean> {
     const saved = await restoreSavedDisc(storage, storageKey(this.drive));
@@ -101,7 +106,9 @@ export class DrivePanel {
         await storage.put(key, { name: this.name, bytes: serializeDsk(disk), modified: this.modified });
       else await storage.remove(key);
     } catch (error) {
+      // Quota exceeded, private browsing, storage blocked: the disc only lives in this page now.
       console.warn('Could not keep the disc in the browser', error);
+      if (disk) this.notify(t('drive.notKept', { drive: DRIVE_LETTERS[this.drive] }));
     }
   }
 
@@ -155,5 +162,15 @@ export function createDrives(
   cpc.fdc.onWrite = (drive) => {
     panels[drive].written();
   };
+  // A SAVE just before the tab is closed or hidden must not wait for the delay. The page
+  // may never come back after it is hidden (mobile browsers discard it), and pagehide is
+  // the last event a closing page reliably gets.
+  const flush = (): void => {
+    for (const panel of panels) panel.flushSave();
+  };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
   return panels;
 }

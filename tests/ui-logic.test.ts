@@ -78,6 +78,21 @@ describe('debounce', () => {
     vi.advanceTimersByTime(1000);
     expect(action).toHaveBeenCalledTimes(2);
   });
+
+  it('runs a pending call at once when flushed, and only that one', () => {
+    vi.useFakeTimers();
+    const action = vi.fn();
+    const call = debounce(action, 1000);
+    call.flush();
+    expect(action).not.toHaveBeenCalled();
+    call();
+    vi.advanceTimersByTime(300);
+    call.flush();
+    expect(action).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(2000);
+    call.flush();
+    expect(action).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the disc a drive kept between visits', () => {

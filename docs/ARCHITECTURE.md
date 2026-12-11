@@ -45,7 +45,8 @@ src/
 │   ├── game-list.ts      disks/index.json (validated), shared links, game start   │ unit tested
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
-│   ├── debounce.ts       Batches the saves of disc writes                         │
+│   ├── debounce.ts       Batches disc saves, flushed when the page goes           │
+│   ├── idb-store.ts      The IndexedDB store: settles when the transaction does   │
 │   ├── safe-storage.ts   localStorage that never throws: memory when blocked      │
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │

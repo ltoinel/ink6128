@@ -223,6 +223,8 @@ export const it: Translation = {
   'file.unknown':
     '{name} non è stato aperto: non è un disco (.dsk), una cassetta (.cdt, .tzx) né uno snapshot (.sna)',
   'drive.empty': 'Nessun disco',
+  'drive.notKept':
+    'Unità {drive}: questo browser non ha potuto conservare il disco. Scaricalo per non perdere le modifiche.',
   'tape.empty': 'Nessuna cassetta',
   'tape.play': 'Play',
   'tape.stop': 'Stop',
