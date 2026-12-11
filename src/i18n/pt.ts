@@ -113,6 +113,8 @@ export const pt: Translation = {
   'editor.missingListing': '«{name}» já não está guardada neste navegador',
   'editor.deleteListing': 'Apagar a listagem «{name}» deste navegador?',
   'editor.discard': 'A listagem tem alterações não guardadas. Descartá-las?',
+  'editor.draftNotKept':
+    'Este navegador não consegue guardar o seu rascunho: grave-o na unidade A ou descarregue-o antes de sair.',
   'editor.fromExample': 'Exemplo: {name}',
   'editor.noExamples': 'Nenhum exemplo',
   'editor.examplesError': 'Não foi possível carregar os exemplos',

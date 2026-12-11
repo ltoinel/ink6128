@@ -6,6 +6,7 @@ import { byId } from './dom';
 import { setIconButton } from './icons';
 import { loadMachineSounds, saveMachineSounds } from './machine-sounds';
 import { FILTERS, type Filter, type Renderer } from './renderer';
+import { settings } from './safe-storage';
 import { pauseFace, soundFace, soundOn } from './toolbar-labels';
 
 /** The display filter is remembered between visits. */
@@ -47,9 +48,9 @@ export class Toolbar {
     private readonly host: ToolbarHost,
   ) {
     // ?filter=sharp in the URL overrides the remembered choice.
-    const saved = new URLSearchParams(location.search).get('filter') ?? localStorage.getItem(FILTER_KEY);
+    const saved = new URLSearchParams(location.search).get('filter') ?? settings.getItem(FILTER_KEY);
     devices.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
-    devices.audio.machineSounds = loadMachineSounds(localStorage);
+    devices.audio.machineSounds = loadMachineSounds(settings);
     this.showPause();
     this.showSound();
     this.showMachineSounds();
@@ -153,7 +154,7 @@ export class Toolbar {
   private toggleMachineSounds(): void {
     const audio = this.devices.audio;
     audio.machineSounds = !audio.machineSounds;
-    saveMachineSounds(localStorage, audio.machineSounds);
+    saveMachineSounds(settings, audio.machineSounds);
     this.showMachineSounds();
     this.host.flash(t(audio.machineSounds ? 'flash.machineSoundsOn' : 'flash.machineSoundsOff'));
   }
@@ -177,7 +178,7 @@ export class Toolbar {
     const filters = this.filters();
     const next: Filter = filters[(filters.indexOf(renderer.filter) + 1) % filters.length];
     renderer.filter = next;
-    localStorage.setItem(FILTER_KEY, next);
+    settings.setItem(FILTER_KEY, next);
     this.showFilter();
   }
 

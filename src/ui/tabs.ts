@@ -3,6 +3,7 @@
  * states, debugger). The choice is remembered; a tab shows a light when its
  * panel has something loaded.
  */
+import { settings } from './safe-storage';
 import { tabAfterKey } from './tab-keys';
 
 const TAB_KEY = 'ink6128-tab';
@@ -44,7 +45,7 @@ export class Tabs {
       this.select(next.dataset.tab ?? fallback);
       next.focus();
     });
-    const saved = localStorage.getItem(TAB_KEY);
+    const saved = settings.getItem(TAB_KEY);
     this.select(this.tabs.some((t) => t.dataset.tab === saved) && saved ? saved : fallback, false);
   }
 
@@ -67,7 +68,7 @@ export class Tabs {
       const panel = this.panel(tab.dataset.tab ?? '');
       if (panel) panel.hidden = !active;
     }
-    if (remember) localStorage.setItem(TAB_KEY, name);
+    if (remember) settings.setItem(TAB_KEY, name);
     this.onSelect?.(name);
   }
 

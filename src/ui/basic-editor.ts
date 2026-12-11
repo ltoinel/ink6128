@@ -20,6 +20,7 @@ import { checkListing, type Diagnostic } from '../basic/syntax';
 import { debounce } from './debounce';
 import { child, errorText, onActions } from './dom';
 import { listingName, SavedListings } from './saved-listings';
+import { settings } from './safe-storage';
 import { download, storage } from './storage';
 import { CHECK_DELAY_MS, describe, lineMarks, MAX_LISTED, selection, summary } from './syntax-check';
 
@@ -104,11 +105,12 @@ class EditorPanel {
     this.marks = child(root, '.editor-marks');
     this.checkStatus = child(root, '.editor-check');
     this.problems = child(root, '.editor-problems');
-    this.state = readEditorState(localStorage.getItem(STATE_KEY));
-    this.source.value = localStorage.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
+    this.state = readEditorState(settings.getItem(STATE_KEY));
+    this.source.value = settings.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
     this.nameInput.value = this.state.filename;
     this.source.addEventListener('input', () => {
-      localStorage.setItem(DRAFT_KEY, this.source.value);
+      // Storage blocked or full: the draft lasts this visit only, and the editor says so.
+      if (!settings.setItem(DRAFT_KEY, this.source.value)) this.say(t('editor.draftNotKept'), false);
       this.update({ changed: true });
       this.checkSoon();
     });
@@ -269,7 +271,7 @@ class EditorPanel {
     this.source.value = text;
     this.source.scrollTop = 0;
     this.check();
-    localStorage.setItem(DRAFT_KEY, text);
+    settings.setItem(DRAFT_KEY, text);
     this.update({ source, changed: false });
     this.say('');
     this.source.focus();
@@ -277,7 +279,7 @@ class EditorPanel {
 
   private update(change: Partial<EditorState>): void {
     this.state = { ...this.state, ...change };
-    localStorage.setItem(STATE_KEY, JSON.stringify(this.state));
+    settings.setItem(STATE_KEY, JSON.stringify(this.state));
     this.showSource();
   }
 

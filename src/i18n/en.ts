@@ -70,6 +70,8 @@ export const en = {
   'editor.missingListing': '"{name}" is no longer kept in this browser',
   'editor.deleteListing': 'Delete the listing "{name}" from this browser?',
   'editor.discard': 'The listing has changes that are not saved. Drop them?',
+  'editor.draftNotKept':
+    'This browser cannot keep your draft: save it to drive A or download it before you leave.',
   'editor.fromExample': 'Example: {name}',
   'editor.noExamples': 'No example here',
   'editor.examplesError': 'The examples could not be loaded',

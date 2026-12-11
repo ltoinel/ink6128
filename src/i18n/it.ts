@@ -113,6 +113,8 @@ export const it: Translation = {
   'editor.missingListing': '«{name}» non è più conservato in questo browser',
   'editor.deleteListing': 'Eliminare il listato «{name}» da questo browser?',
   'editor.discard': 'Il listato ha modifiche non salvate. Scartarle?',
+  'editor.draftNotKept':
+    "Questo browser non può conservare la tua bozza: salvala nell'unità A o scaricala prima di uscire.",
   'editor.fromExample': 'Esempio: {name}',
   'editor.noExamples': 'Nessun esempio',
   'editor.examplesError': 'Impossibile caricare gli esempi',

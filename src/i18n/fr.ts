@@ -115,6 +115,8 @@ export const fr: Translation = {
   'editor.missingListing': "« {name} » n'est plus gardé dans ce navigateur",
   'editor.deleteListing': 'Supprimer le listing « {name} » de ce navigateur ?',
   'editor.discard': 'Le listing a des modifications non enregistrées. Les abandonner ?',
+  'editor.draftNotKept':
+    'Ce navigateur ne peut pas garder votre brouillon : enregistrez-le dans le lecteur A ou téléchargez-le avant de partir.',
   'editor.fromExample': 'Exemple : {name}',
   'editor.noExamples': 'Aucun exemple',
   'editor.examplesError': "Les exemples n'ont pas pu être chargés",
