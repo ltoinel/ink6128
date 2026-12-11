@@ -28,6 +28,8 @@ User-facing docs are in [README.md](README.md), internals in
 | `npm run disks`         | Build `disks/*` into `public/disks/` (dsk, label png, index)  |
 | `npm run new-disk`      | Create `disks/<id>/` with the standard layout (`--asm`)       |
 | `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
+| `npm run basic`         | Copy `basic/*.bas` into `public/basic/` with an index         |
+| `npm run play`          | Play a disc headless: `-- <id> actions...`, shots, profile    |
 | `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
 
 The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 %.
@@ -40,19 +42,22 @@ src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, P
                 AY-3-8912, keyboard, video, wait states, snapshots, debugger
 src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
 src/tape/       .CDT/.TZX tapes
-src/basic/      Locomotive BASIC 1.1 detokeniser: a tokenised program as LIST shows it
+src/basic/      Locomotive BASIC 1.1: detokeniser (a tokenised program as LIST shows it),
+                syntax check of a listing (the editor's marks)
 src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drives,
                 tape, states, debugger panel, BASIC editor, Disks screen, page
                 translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
 src/i18n/       Translations (en.ts holds the code's English; fr/es/de/it/pt)
 src/main.ts     The frame loop, and wires the machine and the panels to the page
 disks/<id>/     One folder per disc, standard layout (disks/README.md); disks/lib shared
+basic/          BASIC examples for the editor (basic/README.md); published to public/basic
 scripts/        CLI tools (ROM check, mkdisk, game build, page texts); roms.ts
                 reads the ROMs into a CPC 6128 for scripts and tests
 tests/          Vitest suites; tests/helpers builds the discs tests need; tests/fixtures
                 holds ZEXDOC (GPL, with its source and licence)
 public/         Static files: logo, icons, share image, manifest, service worker,
-                robots, sitemap; roms/ holds the CPC 6128 ROMs; disks/ is built
+                robots, sitemap; roms/ holds the CPC 6128 ROMs; disks/ and basic/
+                are built
 ```
 
 ## Rules

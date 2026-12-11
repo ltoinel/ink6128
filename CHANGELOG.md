@@ -5,6 +5,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- 18 BASIC examples to learn from, in a new `basic/` folder: text and colours, the screen
+  modes, graphics, animation, sound, keyboard and joystick, timers, DATA and subroutines,
+  and three small games (Guess the Number, Snake, Meteor Dodge). The BASIC editor lists them
+  under **Examples**: one click opens one (asking first if the listing has unsaved changes),
+  and **Start** runs it. `npm run basic` publishes them, and a test runs every one on the
+  emulated CPC 6128 and fails on any BASIC error (#67).
+- The BASIC editor checks the listing while you type, as the BASIC 1.1 ROM would read it:
+  unknown or misspelt commands (and keywords glued to a name, `FORI=1TO10`), wrong numbers
+  or types of arguments, missing brackets and operands, a `GOTO`, `GOSUB`, `THEN`, `ELSE`,
+  `RESTORE` or `RUN` to a line that does not exist, unmatched `FOR`/`NEXT` and
+  `WHILE`/`WEND`, duplicate and missing line numbers. A mark beside the line and a list
+  under the listing say what and where; the list moves the cursor to the problem, and the
+  count is announced to screen readers. The check never blocks saving or running (#65).
+- AI answer engines can read and cite the site (#68): the build writes `/llms.txt` (a
+  summary with links, in the llms.txt format) and `/llms-full.txt` (the whole English help,
+  the discs, the features, the licence and the version) from the page's own texts, and checks
+  that their links exist. Each language page carries `WebApplication` data with the version,
+  the date and the features, and `FAQPage` data, in its language. `robots.txt` names the main
+  AI crawlers as welcome and points to `llms.txt`; every page links it in its head.
+- The help starts with the key facts in short sentences (CPC 6128 with BASIC 1.1, .dsk,
+  .cdt and .tzx, CRTC types, offline as an app, free and MIT licensed), has a section of
+  frequently asked questions, and the BASIC cheat sheet an introduction, in six languages.
+- `npm run play -- <id> actions...` plays any disc headless, for its author: it builds the
+  disc, boots it with the command the disc suggests, follows a script of waits, keys,
+  screenshots (to `disks/<id>/build/shots/`) and reads or writes of the program's variables
+  by label. `--profile <routine>` prints the share of time spent in that routine and the
+  routines that take the most time. A disc's `build.ts` may export `buildWithSymbols()`
+  for the labels, and its `tools/player.ts` its own keys and actions. It replaces Aurora's
+  and Neon Heat's own `tools/play.ts`; `npm run neonheat:play` runs it for Neon Heat.
+- `bootDisc(id)` in `tests/helpers` boots a disc for a test and returns the machine, its
+  symbols and an input helper; Aurora Rescue's tests use it.
+- `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
+  boots it again if it is the disc running; a build error shows under the screen with its
+  file and line, and the machine carries on. Nothing of it is in the built site.
+
+### Changed
+
+- The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
+  crawlers, not for playing offline.
+
 ### Fixed
 
 - A file that cannot be read (a picture, an archive, a damaged .dsk or .cdt) no longer

@@ -28,6 +28,11 @@ export interface AsmResult {
   /** For each address, whether a byte was emitted there. */
   written: Uint8Array;
   symbols: Map<string, number>;
+  /**
+   * The names of `symbols` that are labels (addresses in the code), not EQU
+   * constants: a profiler maps the program counter to the label before it.
+   */
+  labels: Set<string>;
 }
 
 export class AsmError extends Error {
@@ -357,6 +362,7 @@ class Assembler {
   readonly memory = new Uint8Array(0x10000);
   readonly written = new Uint8Array(0x10000);
   readonly symbols = new Map<string, number>();
+  readonly labels = new Set<string>();
   private readonly pass: Pass = { pc: 0, final: false, changed: false };
   private global = '';
   private current: Line = { text: '', file: '', line: 0 };
@@ -389,7 +395,14 @@ class Assembler {
       start ??= a;
       end = a;
     }
-    return { memory: this.memory, written: this.written, start, end, symbols: this.symbols };
+    return {
+      memory: this.memory,
+      written: this.written,
+      start,
+      end,
+      symbols: this.symbols,
+      labels: this.labels,
+    };
   }
 
   /** Reads the INCLUDEd files and unrolls REPT blocks, keeping track of positions. */
@@ -511,6 +524,7 @@ class Assembler {
     const key = this.qualify(name);
     if (this.definedThisPass.has(key)) throw new Error(`Symbol ${name} is defined twice`);
     this.definedThisPass.add(key);
+    if (scope) this.labels.add(key);
     const old = this.symbols.get(key);
     if (old !== value) {
       if (old !== undefined && this.pass.final) throw new Error(`Symbol ${name} has two values`);

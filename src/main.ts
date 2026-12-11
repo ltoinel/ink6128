@@ -6,6 +6,7 @@ import { createRenderer, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindGames } from './ui/games';
 import { launchGame, sharedGame, type GameHost, type GameListing } from './ui/game-list';
+import { DISC_BUILT_EVENT, DISC_FAILED_EVENT, discTitle, rebootsAfterBuild } from './ui/disc-reload';
 import { fileKind } from './ui/file-kind';
 import { siteRoot, t } from './i18n/i18n';
 import { bindLanguage } from './ui/translate-page';
@@ -263,6 +264,9 @@ function bindTabs(emulator: Emulator): Tabs {
   return tabs;
 }
 
+/** The game last started from the Disks screen or a shared link. */
+let startedGame: GameListing | undefined;
+
 /** What the Disks screen and shared links do with a game: insert it, restart, show the emulator. */
 function gameHost(emulator: Emulator): GameHost {
   return {
@@ -276,7 +280,41 @@ function gameHost(emulator: Emulator): GameHost {
     flash: (text) => {
       emulator.flash(text);
     },
+    started: (game) => {
+      startedGame = game;
+    },
   };
+}
+
+/**
+ * npm run dev only (scripts/disk-watch.ts): a disc of disks/ was rebuilt after
+ * a save. The game running from it starts again; a failed build is shown under
+ * the screen until the disc builds, and the machine carries on.
+ */
+function bindDiscRebuilds(
+  hot: NonNullable<ImportMeta['hot']>,
+  emulator: Emulator,
+  games: readonly GameListing[],
+): void {
+  const notice = document.createElement('p');
+  notice.setAttribute('role', 'alert');
+  notice.style.cssText = 'color: #ff7a7a; font-family: monospace; white-space: pre-wrap';
+  hot.on(DISC_BUILT_EVENT, ({ id }) => {
+    if (notice.dataset.disc === id) notice.remove();
+    const game = startedGame;
+    if (game && rebootsAfterBuild(id, game, emulator.drives[0].fileName)) {
+      launchGame(game, gameHost(emulator), undefined, 'no-cache').catch((error: unknown) => {
+        emulator.flash(`${game.title}: ${errorText(error)}`);
+      });
+    } else {
+      emulator.flash(t('games.rebuilt', { title: discTitle(id, games) }));
+    }
+  });
+  hot.on(DISC_FAILED_EVENT, ({ id, message }) => {
+    notice.textContent = t('games.buildFailed', { title: discTitle(id, games), error: message });
+    notice.dataset.disc = id;
+    document.querySelector('.statusbar')?.after(notice);
+  });
 }
 
 /** The Disks screen: the discs built next to the page (npm run disks), started in one click. */
@@ -414,6 +452,7 @@ async function main(): Promise<void> {
     page.overlay.classList.add('hidden');
   }, 1500);
   emulator.start();
+  if (import.meta.hot) bindDiscRebuilds(import.meta.hot, emulator, await games);
   // A shared link (?disk=neonheat) starts that game straight away.
   const shared = sharedGame(await games, location.search);
   if (shared) {

@@ -3,5 +3,7 @@ dist
 coverage
 disks/*/build
 public/disks
+public/basic
+basic/build
 .claude/*
 !.claude/skills/
