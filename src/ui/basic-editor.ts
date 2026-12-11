@@ -15,6 +15,7 @@ import {
   type EditorSource,
   type EditorState,
 } from './basic-files';
+import { exampleDiscName, loadExample, loadExampleList, type ExampleListing } from './basic-examples';
 import { checkListing, type Diagnostic } from '../basic/syntax';
 import { debounce } from './debounce';
 import { child, errorText, onActions } from './dom';
@@ -28,6 +29,12 @@ const MARK_ICONS = { error: '✖', warning: '▲' } as const;
 /** The listing in progress and where it comes from are kept in the browser between visits. */
 const DRAFT_KEY = 'ink6128-basic-draft';
 const STATE_KEY = 'ink6128-basic-state';
+/** What the line above the listing says it comes from. */
+const SOURCE_LABEL = {
+  disc: 'editor.fromDisc',
+  browser: 'editor.fromBrowser',
+  example: 'editor.fromExample',
+} as const;
 /** The line height of the text area and of its gutter, in pixels (src/style.css). */
 const LINE_HEIGHT_PX = 24;
 const DEFAULT_LISTING = `10 MODE 1: INK 0,1: INK 1,24
@@ -72,6 +79,7 @@ class EditorPanel {
   private readonly current: HTMLElement;
   private readonly discList: HTMLElement;
   private readonly savedList: HTMLElement;
+  private readonly exampleList: HTMLElement;
   private readonly listings = new SavedListings(storage);
   private readonly marks: HTMLElement;
   private readonly checkStatus: HTMLElement;
@@ -92,6 +100,7 @@ class EditorPanel {
     this.current = child(root, '.editor-current');
     this.discList = child(root, '.editor-disc-files');
     this.savedList = child(root, '.editor-saved');
+    this.exampleList = child(root, '.editor-examples');
     this.marks = child(root, '.editor-marks');
     this.checkStatus = child(root, '.editor-check');
     this.problems = child(root, '.editor-problems');
@@ -119,6 +128,7 @@ class EditorPanel {
     this.bindActions();
     this.showSource();
     this.refresh();
+    void this.listExamples();
     this.check();
   }
 
@@ -274,9 +284,7 @@ class EditorPanel {
   private showSource(): void {
     const { source, changed } = this.state;
     const where =
-      source === undefined
-        ? t('editor.untitled')
-        : t(source.kind === 'disc' ? 'editor.fromDisc' : 'editor.fromBrowser', { name: source.name });
+      source === undefined ? t('editor.untitled') : t(SOURCE_LABEL[source.kind], { name: source.name });
     this.current.textContent = changed && source ? `${where} ${t('editor.changed')}` : where;
     this.root.querySelectorAll<HTMLElement>('[data-source]').forEach((item) => {
       item.classList.toggle('current', item.dataset.source === sourceId(source));
@@ -320,6 +328,38 @@ class EditorPanel {
       return item;
     });
     this.showSource();
+  }
+
+  /** The examples of basic/ (issue #67), listed by their title. */
+  private async listExamples(): Promise<void> {
+    let examples: ExampleListing[];
+    try {
+      examples = await loadExampleList();
+    } catch (error) {
+      console.warn('Could not read the BASIC examples', error);
+      fillList(this.exampleList, [], t('editor.examplesError'), () => document.createElement('li'));
+      return;
+    }
+    fillList(this.exampleList, examples, t('editor.noExamples'), (example) => {
+      return listItem(example.title, sourceId({ kind: 'example', name: example.title }), () => {
+        void this.openExample(example);
+      });
+    });
+    this.showSource();
+  }
+
+  /** An example replaces the listing (once unsaved changes may go), named for the CPC's disc. */
+  private async openExample(example: ExampleListing): Promise<void> {
+    if (!this.mayDiscard()) return;
+    try {
+      this.load(await loadExample(example.file), { kind: 'example', name: example.title });
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
+    const file = exampleDiscName(example.file);
+    this.nameInput.value = file;
+    this.update({ filename: file });
   }
 
   /** Checks the listing, marks its lines and lists the problems. */
@@ -396,12 +436,7 @@ function sourceId(source: EditorSource | undefined): string {
 }
 
 /** Fills a list with one item per entry, or a line saying it is empty. */
-function fillList(
-  list: HTMLElement,
-  entries: string[],
-  empty: string,
-  item: (entry: string) => HTMLElement,
-): void {
+function fillList<T>(list: HTMLElement, entries: T[], empty: string, item: (entry: T) => HTMLElement): void {
   if (entries.length === 0) {
     const none = document.createElement('li');
     none.className = 'editor-empty';

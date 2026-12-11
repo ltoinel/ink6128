@@ -90,6 +90,7 @@ export const es: Translation = {
   'editor.new.title': 'Empezar un listado vacío, sin vínculo con ningún archivo',
   'editor.discFiles': 'Unidad A',
   'editor.browserFiles': 'En este navegador',
+  'editor.examples': 'Ejemplos',
   'editor.saveBrowser': 'Guardar en el navegador',
   'editor.saveBrowser.title': 'Guardar en el navegador: este listado, con un nombre',
   'editor.saveDisc': 'Guardar en A',
@@ -112,6 +113,9 @@ export const es: Translation = {
   'editor.missingListing': '«{name}» ya no está guardado en este navegador',
   'editor.deleteListing': '¿Borrar el listado «{name}» de este navegador?',
   'editor.discard': 'El listado tiene cambios sin guardar. ¿Descartarlos?',
+  'editor.fromExample': 'Ejemplo: {name}',
+  'editor.noExamples': 'Ningún ejemplo',
+  'editor.examplesError': 'No se pudieron cargar los ejemplos',
   'editor.check.ok': 'Ningún error de sintaxis',
   'editor.check.count': 'Errores: {errors}, avisos: {warnings}',
   'editor.check.more': '{count} más sin mostrar',
@@ -165,7 +169,7 @@ export const es: Translation = {
   'help.tape':
     '<h2>Casetes</h2> <p> Muchos juegos se vendían en cinta. Suelta un archivo <code>.cdt</code> (o <code>.tzx</code>) sobre la pantalla, o usa <b>Insertar…</b> en el panel Cinta, y luego pulsa <b>Ejecutar</b>: rebobina, pulsa PLAY y escribe <code>|TAPE</code> y <code>RUN"</code> por ti. La carga tarda lo mismo que en la máquina real: las bobinas giran mientras el CPC acciona el motor. </p> <p> A mano: <b>Reproducir</b> pulsa la tecla PLAY del lector; después escribe <code>|TAPE</code>, <code>RUN"</code> y pulsa cualquier tecla. <code>|DISC</code> vuelve a la unidad de disco. </p>',
   'help.editor':
-    '<h2>Editor BASIC</h2> <p> El <a href="#editor">editor BASIC</a> convierte en un disco un programa escrito en tu navegador. <b>Ejecutar</b> lo pone en un disco nuevo en la unidad A y lo ejecuta; <b>Descargar .dsk</b> guarda ese disco. Las líneas sin número se numeran 10, 20, 30… </p> <p> Mientras escribes, el editor comprueba el listado como lo haría el BASIC 1.1: una marca junto a una línea y la lista bajo el listado señalan comandos desconocidos, argumentos incorrectos, paréntesis que faltan, un <code>GOTO</code> a una línea que no existe o un <code>FOR</code> sin <code>NEXT</code>. Haz clic en un problema para ir a él. La comprobación nunca te impide guardar o ejecutar el programa. </p> <p> La lista junto al listado muestra los programas BASIC del disco de la unidad A: haz clic en uno para abrirlo, tanto si se guardó como texto (<code>SAVE"NAME",A</code>) como en tokens (<code>SAVE"NAME"</code>). <b>Guardar en A</b> vuelve a escribir el listado como archivo de texto, preguntando antes de sustituir un archivo; luego <code>RUN"NAME</code> lo ejecuta. <b>Guardar en el navegador</b> guarda el listado con un nombre en este navegador, para abrirlo o borrarlo más tarde; <b>Nuevo listado</b> empieza uno vacío. </p> <p> Desde un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partir de archivos de tu ordenador. </p>',
+    '<h2>Editor BASIC</h2> <p> El <a href="#editor">editor BASIC</a> convierte en un disco un programa escrito en tu navegador. <b>Ejecutar</b> lo pone en un disco nuevo en la unidad A y lo ejecuta; <b>Descargar .dsk</b> guarda ese disco. Las líneas sin número se numeran 10, 20, 30… </p> <p> Mientras escribes, el editor comprueba el listado como lo haría el BASIC 1.1: una marca junto a una línea y la lista bajo el listado señalan comandos desconocidos, argumentos incorrectos, paréntesis que faltan, un <code>GOTO</code> a una línea que no existe o un <code>FOR</code> sin <code>NEXT</code>. Haz clic en un problema para ir a él. La comprobación nunca te impide guardar o ejecutar el programa. </p> <p> La lista junto al listado muestra los programas BASIC del disco de la unidad A: haz clic en uno para abrirlo, tanto si se guardó como texto (<code>SAVE"NAME",A</code>) como en tokens (<code>SAVE"NAME"</code>). <b>Guardar en A</b> vuelve a escribir el listado como archivo de texto, preguntando antes de sustituir un archivo; luego <code>RUN"NAME</code> lo ejecuta. <b>Guardar en el navegador</b> guarda el listado con un nombre en este navegador, para abrirlo o borrarlo más tarde; <b>Nuevo listado</b> empieza uno vacío. </p> <p> <b>Ejemplos</b> ofrece programas cortos para aprender, desde los primeros colores hasta pequeños juegos: haz clic en uno para abrirlo, leerlo y cambiarlo, y luego <b>Ejecutar</b>. </p> <p> Desde un terminal, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partir de archivos de tu ordenador. </p>',
   'help.states':
     '<h2>Estados guardados</h2> <p> <b>Guardar estado</b> (<kbd>F2</kbd>) congela toda la máquina en tu navegador; <b>Cargar estado</b> (<kbd>F4</kbd>) la recupera, incluso después de cerrar la página. <b>Exportar .sna</b> descarga una instantánea que otros emuladores de CPC pueden abrir, y al soltar un archivo <code>.sna</code> sobre la pantalla se reanuda. </p>',
   'help.display':

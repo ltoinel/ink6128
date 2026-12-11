@@ -90,6 +90,7 @@ export const it: Translation = {
   'editor.new.title': 'Inizia un listato vuoto, non collegato ad alcun file',
   'editor.discFiles': 'Unità A',
   'editor.browserFiles': 'In questo browser',
+  'editor.examples': 'Esempi',
   'editor.saveBrowser': 'Conserva nel browser',
   'editor.saveBrowser.title': 'Conserva nel browser: questo listato, con un nome',
   'editor.saveDisc': 'Salva su A',
@@ -112,6 +113,9 @@ export const it: Translation = {
   'editor.missingListing': '«{name}» non è più conservato in questo browser',
   'editor.deleteListing': 'Eliminare il listato «{name}» da questo browser?',
   'editor.discard': 'Il listato ha modifiche non salvate. Scartarle?',
+  'editor.fromExample': 'Esempio: {name}',
+  'editor.noExamples': 'Nessun esempio',
+  'editor.examplesError': 'Impossibile caricare gli esempi',
   'editor.check.ok': 'Nessun errore di sintassi',
   'editor.check.count': 'Errori: {errors}, avvisi: {warnings}',
   'editor.check.more': 'altri {count} non elencati',
@@ -166,7 +170,7 @@ export const it: Translation = {
   'help.tape':
     '<h2>Cassette</h2> <p> Molti giochi erano venduti su cassetta. Trascina un file <code>.cdt</code> (o <code>.tzx</code>) sullo schermo, oppure usa <b>Inserisci…</b> nel pannello Cassetta, poi premi <b>Avvia</b>: riavvolge, preme PLAY e digita <code>|TAPE</code> e <code>RUN"</code> per te. Il caricamento dura quanto sulla macchina vera: le bobine girano mentre il CPC aziona il motore. </p> <p> A mano: <b>Play</b> preme il tasto PLAY del registratore, poi digita <code>|TAPE</code>, <code>RUN"</code> e un tasto qualsiasi. <code>|DISC</code> torna all\'unità disco. </p>',
   'help.editor':
-    '<h2>Editor BASIC</h2> <p> L\'<a href="#editor">editor BASIC</a> trasforma un programma scritto nel tuo browser in un disco. <b>Avvia</b> lo mette su un nuovo disco nell\'unità A e lo esegue; <b>Scarica .dsk</b> salva quel disco. Le righe senza numero vengono numerate 10, 20, 30… </p> <p> Mentre scrivi, l\'editor controlla il listato come farebbe il BASIC 1.1: un segno accanto a una riga e l\'elenco sotto il listato indicano comandi sconosciuti, argomenti sbagliati, parentesi mancanti, un <code>GOTO</code> verso una riga che non esiste o un <code>FOR</code> senza <code>NEXT</code>. Fai clic su un problema per raggiungerlo. Il controllo non ti impedisce mai di salvare o avviare il programma. </p> <p> L\'elenco accanto al listato mostra i programmi BASIC del disco nell\'unità A: fai clic su uno per aprirlo, che sia stato salvato come testo (<code>SAVE"NAME",A</code>) o in token (<code>SAVE"NAME"</code>). <b>Salva su A</b> riscrive il listato come file di testo, chiedendo prima di sostituire un file; poi <code>RUN"NAME</code> lo esegue. <b>Conserva nel browser</b> salva il listato con un nome in questo browser, per aprirlo o eliminarlo più tardi; <b>Nuovo listato</b> ne inizia uno vuoto. </p> <p> Da un terminale, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partire da file sul tuo computer. </p>',
+    '<h2>Editor BASIC</h2> <p> L\'<a href="#editor">editor BASIC</a> trasforma un programma scritto nel tuo browser in un disco. <b>Avvia</b> lo mette su un nuovo disco nell\'unità A e lo esegue; <b>Scarica .dsk</b> salva quel disco. Le righe senza numero vengono numerate 10, 20, 30… </p> <p> Mentre scrivi, l\'editor controlla il listato come farebbe il BASIC 1.1: un segno accanto a una riga e l\'elenco sotto il listato indicano comandi sconosciuti, argomenti sbagliati, parentesi mancanti, un <code>GOTO</code> verso una riga che non esiste o un <code>FOR</code> senza <code>NEXT</code>. Fai clic su un problema per raggiungerlo. Il controllo non ti impedisce mai di salvare o avviare il programma. </p> <p> L\'elenco accanto al listato mostra i programmi BASIC del disco nell\'unità A: fai clic su uno per aprirlo, che sia stato salvato come testo (<code>SAVE"NAME",A</code>) o in token (<code>SAVE"NAME"</code>). <b>Salva su A</b> riscrive il listato come file di testo, chiedendo prima di sostituire un file; poi <code>RUN"NAME</code> lo esegue. <b>Conserva nel browser</b> salva il listato con un nome in questo browser, per aprirlo o eliminarlo più tardi; <b>Nuovo listato</b> ne inizia uno vuoto. </p> <p> <b>Esempi</b> propone brevi programmi per imparare, dai primi colori a piccoli giochi: fai clic su uno per aprirlo, leggerlo e modificarlo, poi <b>Avvia</b>. </p> <p> Da un terminale, <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> crea un disco a partire da file sul tuo computer. </p>',
   'help.states':
     "<h2>Salvataggi di stato</h2> <p> <b>Salva stato</b> (<kbd>F2</kbd>) congela l'intera macchina nel tuo browser; <b>Carica stato</b> (<kbd>F4</kbd>) la ripristina, anche dopo aver chiuso la pagina. <b>Esporta .sna</b> scarica uno snapshot che altri emulatori CPC possono aprire, e trascinando un file <code>.sna</code> sullo schermo lo si riprende. </p>",
   'help.display':
