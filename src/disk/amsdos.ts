@@ -235,7 +235,13 @@ export function readFile(disk: DiskImage, name: string): Uint8Array | undefined 
 }
 
 const LINE_NUMBER = /^\s*\d+/;
-const AUTO_NUMBER_STEP = 10;
+/** The step between the numbers given to a listing without line numbers. */
+export const AUTO_NUMBER_STEP = 10;
+
+/** A listing none of whose lines starts with a number is numbered 10, 20, 30… (see basicSource). */
+export function isAutoNumbered(lines: readonly string[]): boolean {
+  return !lines.some((line) => LINE_NUMBER.test(line));
+}
 
 /**
  * BASIC source as an ASCII file, with CR LF line endings. A listing without
@@ -246,7 +252,7 @@ export function basicSource(text: string): Uint8Array {
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter((line) => line.trim().length > 0);
-  if (!lines.some((line) => LINE_NUMBER.test(line))) {
+  if (isAutoNumbered(lines)) {
     lines = lines.map((line, i) => `${(i + 1) * AUTO_NUMBER_STEP} ${line.trim()}`);
   }
   return Uint8Array.from(`${lines.join('\r\n')}\r\n`, (c) => c.charCodeAt(0) & 0xff);

@@ -19,16 +19,16 @@ User-facing docs are in [README.md](README.md), internals in
 
 ## Commands
 
-| Command                 | Use                                                           |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run dev`           | Dev server (fetches the ROMs and builds the games first)      |
-| `npm run check`         | Format, lint, types, tests with coverage (CI also builds)     |
-| `npm test`              | Tests only                                                    |
-| `npm run zexdoc`        | Z80 instruction exerciser, run after any change to `src/z80/` |
-| `npm run disks`         | Build `disks/*` into `public/disks/` (dsk, label png, index)  |
-| `npm run new-disk`      | Create `disks/<id>/` with the standard layout (`--asm`)       |
-| `npm run mkdisk`        | Build a `.dsk` from BASIC listings and binaries               |
-| `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
+| Command            | Use                                                           |
+| ------------------ | ------------------------------------------------------------- |
+| `npm run dev`      | Dev server (fetches the ROMs and builds the games first)      |
+| `npm run check`    | Format, lint, types, tests with coverage (CI also builds)     |
+| `npm test`         | Tests only                                                    |
+| `npm run zexdoc`   | Z80 instruction exerciser, run after any change to `src/z80/` |
+| `npm run disks`    | Build `disks/*` into `public/disks/` (dsk, label png, index)  |
+| `npm run new-disk` | Create `disks/<id>/` with the standard layout (`--asm`)       |
+| `npm run mkdisk`   | Build a `.dsk` from BASIC listings and binaries               |
+| `npm run play`     | Play a disc headless: `-- <id> actions...`, shots, profile    |
 
 The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 %.
 
@@ -40,7 +40,8 @@ src/cpc/        The machine: memory and banking, CRTC (types 0-4), Gate Array, P
                 AY-3-8912, keyboard, video, wait states, snapshots, debugger
 src/disk/       .DSK parsing and writing, uPD765 FDC, AMSDOS helpers
 src/tape/       .CDT/.TZX tapes
-src/basic/      Locomotive BASIC 1.1 detokeniser: a tokenised program as LIST shows it
+src/basic/      Locomotive BASIC 1.1: detokeniser (a tokenised program as LIST shows it),
+                syntax check of a listing (the editor's marks)
 src/ui/         Browser UI: renderer (WebGL filters), toolbar, status bar, drives,
                 tape, states, debugger panel, BASIC editor, Disks screen, page
                 translation, keyboard shortcuts (shortcuts.ts), DOM helpers (dom.ts)
