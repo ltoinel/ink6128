@@ -46,6 +46,7 @@ src/
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
 │   ├── debounce.ts       Batches the saves of disc writes                         │
+│   ├── safe-storage.ts   localStorage that never throws: memory when blocked      │
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │

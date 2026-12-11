@@ -15,6 +15,7 @@ import {
   useLanguage,
   type Language,
 } from '../i18n/i18n';
+import { settings } from './safe-storage';
 
 const STORAGE_KEY = 'ink6128-lang';
 /** The marker attribute, and the attribute it translates ('' for the content). */
@@ -81,7 +82,7 @@ export function bindLanguage(select: HTMLSelectElement): void {
   }
   const language = pickLanguage(
     location.search,
-    localStorage.getItem(STORAGE_KEY),
+    settings.getItem(STORAGE_KEY),
     navigator.languages,
     location.pathname,
   );
@@ -93,7 +94,7 @@ export function bindLanguage(select: HTMLSelectElement): void {
     const chosen = Object.keys(LANGUAGES).find((code) => code === select.value) as Language | undefined;
     if (!chosen) return;
     // Each language has its own page (/fr/…): go there, so the address can be shared and indexed.
-    localStorage.setItem(STORAGE_KEY, chosen);
+    settings.setItem(STORAGE_KEY, chosen);
     location.assign(languageHref(chosen, location.pathname, location.search, location.hash));
   });
 }

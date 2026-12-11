@@ -113,6 +113,8 @@ export const es: Translation = {
   'editor.missingListing': '«{name}» ya no está guardado en este navegador',
   'editor.deleteListing': '¿Borrar el listado «{name}» de este navegador?',
   'editor.discard': 'El listado tiene cambios sin guardar. ¿Descartarlos?',
+  'editor.draftNotKept':
+    'Este navegador no puede guardar tu borrador: guárdalo en la unidad A o descárgalo antes de salir.',
   'editor.fromExample': 'Ejemplo: {name}',
   'editor.noExamples': 'Ningún ejemplo',
   'editor.examplesError': 'No se pudieron cargar los ejemplos',

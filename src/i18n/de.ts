@@ -117,6 +117,8 @@ export const de: Translation = {
   'editor.missingListing': '„{name}“ ist nicht mehr in diesem Browser',
   'editor.deleteListing': 'Das Listing „{name}“ aus diesem Browser löschen?',
   'editor.discard': 'Das Listing hat ungespeicherte Änderungen. Verwerfen?',
+  'editor.draftNotKept':
+    'Dieser Browser kann deinen Entwurf nicht behalten: Speichere ihn in Laufwerk A oder lade ihn herunter, bevor du gehst.',
   'editor.fromExample': 'Beispiel: {name}',
   'editor.noExamples': 'Keine Beispiele',
   'editor.examplesError': 'Die Beispiele konnten nicht geladen werden',
