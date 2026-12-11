@@ -17,6 +17,8 @@
     <link rel="alternate" hreflang="it" href="https://ink6128.com/it/" />
     <link rel="alternate" hreflang="pt" href="https://ink6128.com/pt/" />
     <link rel="alternate" hreflang="x-default" href="https://ink6128.com/" />
+    <!-- The site in Markdown for language models and answer engines (llmstxt.org), written by the build. -->
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Ink6128 in Markdown (llms.txt)" />
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -82,7 +84,8 @@
           "email": "contact@ink6128.com",
           "url": "https://ink6128.com/"
         },
-        "codeRepository": "https://github.com/ltoinel/ink6128"
+        "codeRepository": "https://github.com/ltoinel/ink6128",
+        "sameAs": ["https://github.com/ltoinel/ink6128"]
       }
     </script>
     <title>Ink6128: Amstrad CPC 6128 emulator in your browser</title>
@@ -655,15 +658,26 @@
             </nav>
             <div class="editor-main">
               <p class="editor-current" aria-live="polite"></p>
-              <textarea
-                spellcheck="false"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                rows="24"
-                aria-label="BASIC listing"
-                data-i18n-aria-label="editor.listing"
-              ></textarea>
+              <!-- The gutter marks the lines the syntax check finds wrong; the list below says why. -->
+              <div class="editor-code">
+                <div class="editor-gutter" aria-hidden="true"><div class="editor-marks"></div></div>
+                <textarea
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  wrap="off"
+                  rows="24"
+                  aria-label="BASIC listing"
+                  data-i18n-aria-label="editor.listing"
+                ></textarea>
+              </div>
+              <p class="editor-check" role="status"></p>
+              <ul
+                class="editor-problems"
+                aria-label="Syntax problems"
+                data-i18n-aria-label="editor.problems"
+              ></ul>
             </div>
           </div>
           <div class="editor-bar">
@@ -722,6 +736,12 @@
       <div class="view" id="view-help" hidden>
         <article class="help-page">
           <h1 data-i18n="nav.help">Help</h1>
+          <p class="help-facts" data-i18n="help.facts">
+            Ink6128 is a free Amstrad CPC 6128 emulator that runs in a web browser. It boots into Locomotive
+            BASIC 1.1, with the 128 KB of memory of the real machine. It reads <code>.dsk</code> discs, and
+            <code>.cdt</code> and <code>.tzx</code> tapes. It emulates the CRTC video controllers of types 0
+            to 4. Installed as an app (PWA), it works offline. It is open source, under the MIT licence.
+          </p>
           <nav
             class="help-toc"
             aria-label="Help topics"
@@ -733,7 +753,8 @@
             <a href="#help-tape">Cassettes</a> · <a href="#help-editor">BASIC editor</a> ·
             <a href="#help-states">Save states</a> · <a href="#help-display">Display &amp; sound</a> ·
             <a href="#help-debugger">Debugger</a> · <a href="#help-basic">BASIC cheat sheet</a> ·
-            <a href="#help-trouble">Troubleshooting</a> · <a href="#help-compare">Other emulators</a> ·
+            <a href="#help-faq">Questions</a> · <a href="#help-trouble">Troubleshooting</a> ·
+            <a href="#help-compare">Other emulators</a> ·
             <a href="#help-contact">Contact</a>
           </nav>
 
@@ -897,6 +918,12 @@
               Lines without numbers are numbered 10, 20, 30…
             </p>
             <p>
+              While you type, the editor checks the listing as BASIC 1.1 would: a mark beside a line and the
+              list under the listing point out unknown commands, wrong arguments, missing brackets, a
+              <code>GOTO</code> to a line that does not exist or a <code>FOR</code> without <code>NEXT</code>.
+              Click a problem to go to it. The check never stops you from saving or running the program.
+            </p>
+            <p>
               The list beside the listing shows the BASIC programs of the disc in drive A: click one to open
               it, whether it was saved as text (<code>SAVE"NAME",A</code>) or in tokens
               (<code>SAVE"NAME"</code>). <b>Save to drive A</b> writes the listing back as a text file, after
@@ -990,6 +1017,10 @@
 
           <section id="help-basic" data-i18n="help.basic">
             <h2>BASIC cheat sheet</h2>
+            <p>
+              The Locomotive BASIC commands used most often. Type them on the CPC screen and press
+              <kbd>Enter</kbd>.
+            </p>
             <table>
               <tbody>
                 <tr>
@@ -1040,6 +1071,57 @@
                 </tr>
               </tbody>
             </table>
+          </section>
+
+          <section id="help-faq" data-i18n="help.faq">
+            <h2>Frequently asked questions</h2>
+            <h3>Is Ink6128 free?</h3>
+            <p>
+              Yes. Ink6128 is free to use, with no account to create and nothing to install, and its source
+              code is open under the MIT licence.
+            </p>
+            <h3>Do I need to find the CPC ROMs?</h3>
+            <p>
+              No. The CPC 6128 firmware, with Locomotive BASIC 1.1 and AMSDOS, comes with Ink6128: Amstrad
+              allows its distribution with emulators.
+            </p>
+            <h3>How do I load a .dsk game?</h3>
+            <p>
+              Drop the <code>.dsk</code> file on the screen, or use <b>Insert…</b> in the drive A panel, then
+              press <b>Run</b>. You can also type <code>CAT</code> to list the files and <code>RUN"name</code>
+              to start one.
+            </p>
+            <h3>Does it work offline?</h3>
+            <p>
+              Yes. Install Ink6128 as an app from your browser's menu: the page, the ROMs and the games you
+              have opened are kept on your device, and the emulator starts without a network.
+            </p>
+            <h3>Which games can I play?</h3>
+            <p>
+              The <b>Disks</b> screen holds original games made for Ink6128, free to play and to share with a
+              link. Any other game works from its <code>.dsk</code>, <code>.cdt</code> or
+              <code>.tzx</code> file, and the <b>Disks</b> screen lists sites where many free CPC games and
+              demos can be found.
+            </p>
+            <h3>How does my keyboard map to the CPC's?</h3>
+            <p>
+              Type naturally: characters are translated to the CPC layout, whatever your keyboard.
+              <kbd>Enter</kbd> is RETURN, <kbd>Backspace</kbd> is DEL, <kbd>Alt</kbd> is COPY, and the numeric
+              keypad gives the function keys. The <a href="#help-keyboard">Keyboard</a> section has the full
+              table.
+            </p>
+            <h3>How do I type a BASIC program?</h3>
+            <p>
+              Click the CPC screen and type it line by line, each line starting with its number, then
+              <code>RUN</code>. <kbd>Ctrl</kbd>+<kbd>V</kbd> types a whole listing copied from elsewhere. For
+              longer programs the <a href="#editor">BASIC editor</a> is easier: write the program there and
+              press <b>Start</b>.
+            </p>
+            <h3>Does it emulate the CPC 464, the 664 or the 6128 Plus?</h3>
+            <p>
+              Not yet: Ink6128 emulates the CPC 6128 only. The 6128 runs most of the software written for the
+              464 and the 664.
+            </p>
           </section>
 
           <section id="help-trouble" data-i18n="help.trouble">
