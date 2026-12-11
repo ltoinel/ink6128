@@ -49,7 +49,8 @@ src/
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
-│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              ┘
+│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
+│   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
 │   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
@@ -62,20 +63,24 @@ src/
 └── main.ts               Views, frame loop, wiring (browser only)
 disks/                    One folder per disc, one layout (disks/README.md)
 ├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
-│                         assembling), png.ts (pictures in CPC colours)
-└── neonheat/             Neon Heat: Z80 sources, asset generators, build and headless play
+│                         assembling), png.ts (pictures in CPC colours), player.ts (the
+│                         headless player and profiler), load.ts (a disc by its id)
+└── neonheat/             Neon Heat: Z80 sources, asset generators, build and autopilot
 scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
 ├── new-disk.ts           Creates a disc folder with the standard layout (npm run new-disk)
 ├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
 ├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
+├── play.ts               Plays a disc headless: actions, shots, profile (npm run play)
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 ├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
 ├── llms.ts               Vite plugin: /llms.txt and /llms-full.txt, the help in Markdown
 ├── html-tree.ts          A small HTML reader for the scripts (no DOM)
+├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
+│                         a file of it is saved, and the page boots it again
 └── zex.ts                Runs ZEXDOC under a minimal CP/M stub
 ```
 

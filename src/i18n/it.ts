@@ -204,4 +204,6 @@ export const it: Translation = {
   'schema.feature.games': 'Giochi originali da giocare e condividere con un link',
   'schema.feature.offline': 'Funziona offline come app installabile (PWA)',
   'schema.feature.languages': 'In italiano, inglese, francese, spagnolo, tedesco e portoghese',
+  'games.rebuilt': '{title} ricostruito',
+  'games.buildFailed': '{title} non si costruisce: {error}',
 };

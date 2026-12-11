@@ -50,6 +50,8 @@ export interface GameHost {
   /** Restarts the CPC, then types this command once BASIC is ready. */
   boot(command: string): void;
   flash(text: string): void;
+  /** The game was put in drive A and is starting. */
+  started?(game: GameListing): void;
 }
 
 function isListing(entry: unknown): entry is GameListing {
@@ -83,9 +85,14 @@ export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
   }
 }
 
-/** Loads a game's disc and starts it. */
-export async function launchGame(game: GameListing, host: GameHost, base = gamesUrl()): Promise<void> {
-  const response = await fetch(`${base}${game.disk}`);
+/** Loads a game's disc and starts it; `cache: 'no-cache'` fetches a disc that was just rebuilt. */
+export async function launchGame(
+  game: GameListing,
+  host: GameHost,
+  base = gamesUrl(),
+  cache: RequestCache = 'default',
+): Promise<void> {
+  const response = await fetch(`${base}${game.disk}`, { cache });
   if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
   const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
   const command = autostartCommand(disk);
@@ -93,4 +100,5 @@ export async function launchGame(game: GameListing, host: GameHost, base = games
   host.insert(disk, game.disk);
   host.boot(command);
   host.flash(t('games.loading', { title: game.title }));
+  host.started?.(game);
 }

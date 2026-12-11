@@ -47,6 +47,11 @@ describe('Memory', () => {
     expect([memory.read(0), memory.read(0xc000)]).toEqual([0xaa, 0x00]);
     memory.setRomEnabled(false, true);
     expect([memory.read(0), memory.read(0xc000)]).toEqual([0x00, 0xbb]);
+    expect([memory.readsRam(0x0100), memory.readsRam(0x4000), memory.readsRam(0xc000)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it('selects an expansion ROM, falling back to BASIC for an empty slot', () => {

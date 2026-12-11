@@ -48,6 +48,11 @@ export class DrivePanel {
     this.show();
   }
 
+  /** The name of the disc in the drive ('' when empty). */
+  get fileName(): string {
+    return this.name;
+  }
+
   get disk(): DiskImage | undefined {
     return this.cpc.fdc.disk(this.drive);
   }

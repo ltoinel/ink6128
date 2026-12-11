@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import { FIRMWARE_TO_HARDWARE } from '../lib/png';
 import { assemble } from '../../src/z80/asm';
 import { dataDisc } from '../lib/disc';
+import type { DiskWithSymbols } from '../lib/manifest';
 import { FIRST_CHAR, fontBinary, LAST_CHAR } from './assets/font';
 import { MUSIC_CONSTANTS, musicAsm } from './assets/music';
 import { GATE_ARRAY_COLOURS, mode0Byte, PEN, PEN_NAMES, PENS } from './assets/palette';
@@ -148,6 +149,7 @@ export interface GameBuild {
   title: Uint8Array;
   loader: string;
   symbols: Map<string, number>;
+  labels: Set<string>;
 }
 
 export function buildGame(): GameBuild {
@@ -169,6 +171,7 @@ export function buildGame(): GameBuild {
     title: titleScreen(),
     loader: loader(),
     symbols: result.symbols,
+    labels: result.labels,
   };
 }
 
@@ -179,6 +182,12 @@ export function build(game: GameBuild = buildGame()): Uint8Array {
     { name: 'TITLE.SCR', binary: game.title, load: 0x4000 },
     { name: 'AURORA.BIN', binary: game.code, load: LOAD, exec: LOAD },
   ]);
+}
+
+/** The disc and the symbols of its code, for the headless player and the tests. */
+export function buildWithSymbols(): DiskWithSymbols {
+  const game = buildGame();
+  return { disk: build(game), symbols: game.symbols, labels: game.labels };
 }
 
 function main(): void {

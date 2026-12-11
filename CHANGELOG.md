@@ -16,6 +16,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The help starts with the key facts in short sentences (CPC 6128 with BASIC 1.1, .dsk,
   .cdt and .tzx, CRTC types, offline as an app, free and MIT licensed), has a section of
   frequently asked questions, and the BASIC cheat sheet an introduction, in six languages.
+- `npm run play -- <id> actions...` plays any disc headless, for its author: it builds the
+  disc, boots it with the command the disc suggests, follows a script of waits, keys,
+  screenshots (to `disks/<id>/build/shots/`) and reads or writes of the program's variables
+  by label. `--profile <routine>` prints the share of time spent in that routine and the
+  routines that take the most time. A disc's `build.ts` may export `buildWithSymbols()`
+  for the labels, and its `tools/player.ts` its own keys and actions. It replaces Aurora's
+  and Neon Heat's own `tools/play.ts`; `npm run neonheat:play` runs it for Neon Heat.
+- `bootDisc(id)` in `tests/helpers` boots a disc for a test and returns the machine, its
+  symbols and an input helper; Aurora Rescue's tests use it.
+- `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
+  boots it again if it is the disc running; a build error shows under the screen with its
+  file and line, and the machine carries on. Nothing of it is in the built site.
 
 ### Changed
 
