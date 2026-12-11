@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Issues and pull requests are named the GitHub way: an issue's title starts with its
+  template's prefix (`[Feature]`, `[Bug]`, `[Game]`), a pull request's follows Conventional
+  Commits (`feat(editor): ...`), Dependabot's too, and a pull request template says what to
+  fill in (#87).
+
 ## [1.2.0] - 2026-12-11
 
 ### Added
