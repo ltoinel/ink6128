@@ -5,9 +5,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDisks } from '../scripts/build-disks';
 import { scaffoldDisk } from '../scripts/new-disk';
 import { nodeCpc6128, readRoms } from '../scripts/roms';
+import { runBasic } from '../scripts/run-basic';
 import { FUNCTION_NAMES, KEYWORD_NAMES } from '../src/basic/detokenize';
 import { checkListing, SYNTAX_MESSAGES, type Diagnostic } from '../src/basic/syntax';
 import { CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
+import { saveSnapshot } from '../src/cpc/snapshot';
 import { parseDsk } from '../src/disk/dsk';
 import { en } from '../src/i18n/en';
 import { KeyboardInput } from '../src/input';
@@ -371,6 +373,12 @@ describe('BASIC syntax check against the BASIC 1.1 ROM', () => {
   });
 
   it('runs a valid listing of the corpus to its end', () => {
-    expect(run(RUNNABLE[5])).toBe(ERROR_CODES.none);
+    // Loaded from a disc rather than typed: typing 700 characters takes minutes under coverage.
+    // Loading an ASCII listing and running it take a few seconds of the CPC's time.
+    const listing = RUNNABLE[5];
+    const run = runBasic(listing, { file: 'corpus.bas', steps: [{ wait: 10 }], snapshot: saveSnapshot(cpc) });
+    expect(run.errors).toEqual([]);
+    expect(run.ended).toBe(true);
+    expect(checkListing(listing)).toEqual([]);
   });
 });

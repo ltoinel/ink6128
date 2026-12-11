@@ -69,6 +69,9 @@ export const en = {
   'editor.discard': 'The listing has changes that are not saved. Drop them?',
   'editor.draftNotKept':
     'This browser cannot keep your draft: save it to drive A or download it before you leave.',
+  'editor.fromExample': 'Example: {name}',
+  'editor.noExamples': 'No example here',
+  'editor.examplesError': 'The examples could not be loaded',
   'editor.check.ok': 'No syntax error found',
   'editor.check.count': 'Errors: {errors}, warnings: {warnings}',
   'editor.check.more': '{count} more not listed',
