@@ -31,7 +31,7 @@ disks/<id>/
 ├── README.md     What it is, how to play, how it is made           required
 ├── src/          The sources: BASIC (.bas), Z80 assembly (.asm)    required
 ├── assets/       Generators of graphics, music, maps, texts        when needed
-├── tools/        Scripts for the author (headless play, previews)  when needed
+├── tools/        Scripts for the author (previews), player.ts      when needed
 └── build/        Generated files, ignored by git                   when needed
 ```
 
@@ -67,7 +67,15 @@ export function build(): Uint8Array; // the .dsk bytes
 ```
 
 The page starts the disc with the command the disc suggests: `RUN"` and its first BASIC
-file (or `DISC`). `disks/lib/disc.ts` has what most discs need: `dataDisc()` writes the files
+file (or `DISC`). A disc with assembled code also exports `buildWithSymbols()`, which
+returns the same disc with the assembler's `symbols` and `labels` (the `--asm` template
+does): the headless player and the tests then name the program's variables and routines.
+
+```ts
+export function buildWithSymbols(): DiskWithSymbols; // { disk, symbols, labels }
+```
+
+`disks/lib/disc.ts` has what most discs need: `dataDisc()` writes the files
 (BASIC listings as ASCII, binaries with their load and run addresses), `assembleFile()`
 assembles Z80 code with the project's assembler, `readText()` reads a source.
 
@@ -81,14 +89,41 @@ machine over. `disks/aurora` is the most complete example to copy from.
 1. `npm run new-disk -- <id> --asm`, then open an issue for the disc (see AGENTS.md).
 2. Build alone while writing: `npx tsx disks/<id>/build.ts` assembles and writes
    `disks/<id>/build/<id>.dsk`; assembler errors give the file and line.
-3. Play it headless: copy `disks/aurora/tools/play.ts`. It boots the disc in a CPC 6128 in
-   Node and follows a script of actions (`wait:2 hold:f:0.5 shot:title peek:lives
-set:shake:6`), writing screenshots to `build/shots/`. Look at the pictures rather than
-   guessing: it is much faster than the browser for checking a change.
+3. Play it headless with `npm run play -- <id> actions...` (below). Look at the pictures
+   rather than guessing: it is much faster than the browser for checking a change.
 4. Play it in the page: `npm run dev`, then the Disks screen. While the dev server runs,
    each save of a file of the disc rebuilds it and the page boots it again; an assembler
    error shows under the screen with its file and line.
 5. Measure the speed (below), write the tests (below), then the pull request.
+
+### The headless player
+
+```sh
+npm run play -- <id> [--profile ROUTINE] [--top N] [--out DIR] action...
+npm run play -- aurora wait:25 hold:f:0.3 wait:2 shot:game peek:lives set:shake:6
+```
+
+It builds the disc with its `build.ts`, boots a CPC 6128 in Node with the command the disc
+suggests (as the Disks screen does), runs the actions in turn and writes the screenshots to
+`disks/<id>/build/shots/`. A mistake in the script stops it before anything runs.
+
+| Action                      | What it does                                          |
+| --------------------------- | ----------------------------------------------------- |
+| `wait:SECONDS`              | Lets the machine run                                  |
+| `hold:KEYS:SECONDS`         | Holds keys down, lets them go, then runs 0.1 s        |
+| `press:KEYS` `release:KEYS` | The keys stay down between the two                    |
+| `shot:NAME`                 | The screen as `NAME.png`                              |
+| `peek:WHERE[:COUNT]`        | Prints bytes of RAM                                   |
+| `set:WHERE:VALUE`           | Writes a byte of RAM (`VALUE` in decimal or `&hex`)   |
+| `profile`                   | Starts the profile again from here (with `--profile`) |
+
+`KEYS` are joined with `+`: `u d l r f` are the cursor keys and the space bar (`rf` is right
+and fire), and any CPC key goes by its name (`space`, `return`, `esc`, `shift`, `up`, `fire1`)
+or its letter or digit. `WHERE` is a label of the program, `&hex`, or `label+offset`.
+
+A game's own keys and actions go in `tools/player.ts`, which exports `keys` (names for
+`KEYS`) and `actions` (functions of the player and the words after the action's name). Neon
+Heat's adds `auto:SECONDS[:MISSION]` (an autopilot), `seek:SECONDS` and `tp:SX:SY:X:Y`.
 
 ### Pitfalls
 
@@ -106,11 +141,18 @@ set:shake:6`), writing screenshots to `build/shots/`. Look at the pictures rathe
 ### Speed
 
 A double-buffered game that flips every 2 frames runs at 25 updates a second only if an
-update fits in 40 ms. Measure it headless: step the Z80 for a few seconds of play and count
-the time the program spends waiting in its flip routine. Aurora keeps 18 % of each update
-free with a full screen. Profile by routine (the label under the program counter) before
-optimising: in Aurora 80 dots of hills through the generic dot list cost a fifth of the
-time, and a routine of their own won it back.
+update fits in 40 ms. Measure it headless: `--profile` steps the Z80 through the run and
+prints the share of time spent in a routine, the one that waits for the flip, and the
+routines that take the most time (each address counts for the global label before it).
+`profile` in the script leaves the loading out:
+
+```sh
+npm run play -- aurora --profile flip wait:25 hold:f:0.3 wait:2 profile hold:rf:5
+```
+
+Aurora keeps 18 % of each update free with a full screen. Profile before optimising: in
+Aurora 80 dots of hills through the generic dot list cost a fifth of the time, and a
+routine of their own won it back.
 
 ### Tests
 
@@ -118,7 +160,9 @@ Each game has `tests/<id>.test.ts`:
 
 - the generators (maps, tables, music) give what the game expects;
 - boot from the disc, start a game, play with random input for some seconds, then check that
-  the code and data are intact and that updates kept their pace;
+  the code and data are intact and that updates kept their pace. `bootDisc('<id>')` of
+  `tests/helpers/boot-disc.ts` boots it as the page does and returns the machine, the
+  symbols and the input (`hold`, `press`, `run`, `until`), as `tests/aurora.test.ts` uses it;
 - a test for each bug found, on the routine itself when it can be called alone.
 
 Keep a test under a minute even under coverage: CI runs them all.
@@ -126,4 +170,5 @@ Keep a test under a minute even under coverage: CI runs them all.
 ## lib/
 
 Shared by the discs: `manifest.ts` (the layout and `disk.json`), `disc.ts` (building a disc),
-`png.ts` (pictures in CPC colours).
+`png.ts` (pictures in CPC colours), `player.ts` (the headless player and its profiler) and
+`load.ts` (builds a disc by its id, for the player and the tests).
