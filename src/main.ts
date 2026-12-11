@@ -107,11 +107,12 @@ class Emulator {
       this.typeText(text);
       this.focus();
     };
-    this.drives = createDrives(cpc, typeAndFocus);
-    this.tape = new TapePanel(byId('tape'), cpc, typeAndFocus);
-    this.snapshots = bindSnapshots(cpc, byId('states'), (text) => {
+    const notify = (text: string): void => {
       this.flash(text);
-    });
+    };
+    this.drives = createDrives(cpc, typeAndFocus, notify);
+    this.tape = new TapePanel(byId('tape'), cpc, typeAndFocus, notify);
+    this.snapshots = bindSnapshots(cpc, byId('states'), notify);
     this.debugger = new DebuggerPanel(byId('debugger'), cpc, this);
   }
 
@@ -120,7 +121,7 @@ class Emulator {
     this.status.flash(text);
   }
 
-  /** Opens a file dropped or chosen by the user: a snapshot, or a disc for the given drive. */
+  /** Opens a file dropped or chosen by the user: a snapshot, a tape, or a disc for the given drive. */
   openFile(file: File, drive = 0): void {
     switch (fileKind(file.name)) {
       case 'snapshot':
@@ -131,6 +132,10 @@ class Emulator {
         break;
       case 'disc':
         void this.drives[drive].insertFile(file);
+        break;
+      case 'unknown':
+        // Not a disc, a tape or a snapshot: nothing is touched.
+        this.flash(t('file.unknown', { name: file.name }));
         break;
     }
   }
