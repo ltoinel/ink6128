@@ -189,4 +189,6 @@ export const de: Translation = {
   'games.copyLink': 'Link kopieren',
   'games.linkCopied': 'Link kopiert: teile ihn, um das Spiel direkt zu starten',
   'games.loading': '{title} wird geladen…',
+  'games.rebuilt': '{title} neu gebaut',
+  'games.buildFailed': '{title} lässt sich nicht bauen: {error}',
 };

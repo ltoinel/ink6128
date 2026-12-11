@@ -53,18 +53,24 @@ describe('the discs of disks/', () => {
       expect(await loadGameList('g/')).toEqual([listing]);
       const inserted: [DiskImage, string][] = [];
       const booted: string[] = [];
+      const started: GameListing[] = [];
       await launchGame(
         listing,
         {
           insert: (disk, name) => inserted.push([disk, name]),
           boot: (command) => booted.push(command),
           flash: () => undefined,
+          started: (game) => started.push(game),
         },
         'g/',
       );
-      expect(fetchMock).toHaveBeenLastCalledWith('g/neonheat.dsk');
+      expect(fetchMock).toHaveBeenLastCalledWith('g/neonheat.dsk', { cache: 'default' });
       expect(inserted[0][1]).toBe('neonheat.dsk');
       expect(booted).toEqual([autostartCommand(parseDsk(bytes))]);
+      expect(started).toEqual([listing]);
+      // A disc rebuilt by the dev server is fetched again, not taken from the cache.
+      await launchGame(listing, { insert: () => 0, boot: () => 0, flash: () => 0 }, 'g/', 'no-cache');
+      expect(fetchMock).toHaveBeenLastCalledWith('g/neonheat.dsk', { cache: 'no-cache' });
     } finally {
       vi.unstubAllGlobals();
     }
