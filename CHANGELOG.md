@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Bloblins, a new game on the Disks screen: an original puzzle game in Z80 assembly.
+  Round jelly blobs drop from a jar and walk on regardless; give them roles (bouncer,
+  stretcher, sticky, bubble, melter, squeezer, splitter) with a pointer so that enough of
+  them reach the pot. Ten levels with codes, ground that changes pixel by pixel, its own
+  music, and a recorded solution of every level replayed by the tests (#66).
+
 ### Changed
 
 - Issues and pull requests are named the GitHub way: an issue's title starts with its
