@@ -91,7 +91,9 @@ machine over. `disks/aurora` is the most complete example to copy from.
    `disks/<id>/build/<id>.dsk`; assembler errors give the file and line.
 3. Play it headless with `npm run play -- <id> actions...` (below). Look at the pictures
    rather than guessing: it is much faster than the browser for checking a change.
-4. Play it in the page: `npm run disks` (or `npm run dev`), then the Disks screen.
+4. Play it in the page: `npm run dev`, then the Disks screen. While the dev server runs,
+   each save of a file of the disc rebuilds it and the page boots it again; an assembler
+   error shows under the screen with its file and line.
 5. Measure the speed (below), write the tests (below), then the pull request.
 
 ### The headless player

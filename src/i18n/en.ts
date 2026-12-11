@@ -47,6 +47,8 @@ export const en = {
   'games.copyLink': 'Copy link',
   'games.linkCopied': 'Link copied: share it to start the game straight away',
   'games.loading': 'Loading {title}…',
+  'games.rebuilt': '{title} rebuilt',
+  'games.buildFailed': '{title} does not build: {error}',
   'editor.untitled': 'New listing, not saved yet',
   'editor.fromDisc': 'Drive A: {name}',
   'editor.fromBrowser': 'In this browser: {name}',

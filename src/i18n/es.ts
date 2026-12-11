@@ -188,4 +188,6 @@ export const es: Translation = {
   'games.copyLink': 'Copiar enlace',
   'games.linkCopied': 'Enlace copiado: compártelo para iniciar el juego directamente',
   'games.loading': 'Cargando {title}…',
+  'games.rebuilt': '{title} reconstruido',
+  'games.buildFailed': '{title} no se construye: {error}',
 };
