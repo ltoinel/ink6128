@@ -20,7 +20,9 @@ import { decodeEntities, parseHtml, textOf } from '../scripts/html-tree';
 import { translatePage } from '../scripts/language-pages';
 import { LANGUAGES, TRANSLATIONS } from '../src/i18n/i18n';
 
-const sources = readSources('.');
+// The examples of public/basic/ exist only once `npm run basic` has run (CI tests before it builds):
+// the tests start without them, and one test adds some.
+const sources = { ...readSources('.'), basicExamples: [] };
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 describe('the HTML reader of the build scripts', () => {
