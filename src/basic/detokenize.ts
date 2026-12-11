@@ -86,6 +86,16 @@ function tokens(first: number, names: string): Partial<Record<number, string>> {
   return Object.fromEntries(names.split(',').map((name, i) => [first + i, name]));
 }
 
+/** The words the BASIC 1.1 tokeniser turns into a keyword token (ON BREAK and the like are ON then a word). */
+export const KEYWORD_NAMES: ReadonlySet<string> = new Set(
+  Object.values(KEYWORDS).filter((name): name is string => name !== undefined && !name.includes(' ')),
+);
+
+/** The words it turns into a function token (after the 0xFF prefix). */
+export const FUNCTION_NAMES: ReadonlySet<string> = new Set(
+  Object.values(FUNCTIONS).filter((name): name is string => name !== undefined),
+);
+
 /** BASIC prints up to 9 significant digits, and a number in fixed notation up to 9 digits long. */
 const SIGNIFICANT_DIGITS = 9;
 const MAX_FIXED_DIGITS = 9;

@@ -1,7 +1,7 @@
 /**
- * An autopilot for NEON HEAT, for tests: it reads the game's state in RAM,
- * finds a route through the city map and plays with the keys only, the way a
- * player would (no teleport, no memory writes).
+ * An autopilot for NEON HEAT, the auto: action of tools/player.ts: it reads
+ * the game's state in RAM, finds a route through the city map and plays with
+ * the keys only, the way a player would (no teleport, no memory writes).
  */
 import { CPU_CLOCK, type Cpc } from '../../../src/cpc/cpc';
 import { CpcKey } from '../../../src/cpc/keyboard';
@@ -63,7 +63,7 @@ export class Autoplay {
 
   constructor(
     private readonly cpc: Cpc,
-    private readonly symbols: Map<string, number>,
+    private readonly symbols: ReadonlyMap<string, number>,
     world: Uint8Array,
     private readonly log: AutoplayLog,
   ) {

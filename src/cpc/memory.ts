@@ -90,6 +90,11 @@ export class Memory {
     this.remap();
   }
 
+  /** Whether a read at this address comes from the RAM, not from a ROM paged in over it. */
+  readsRam(addr: number): boolean {
+    return this.readSource[(addr >> 14) & 3] === this.ram;
+  }
+
   /** RAM banking configuration and selected upper ROM, for snapshots. */
   get state(): { ramConfig: number; upperRomSlot: number } {
     return { ramConfig: this.ramConfig, upperRomSlot: this.upperRomSlot };

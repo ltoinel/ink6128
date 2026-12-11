@@ -4,8 +4,12 @@
  * new deployment is seen at once (an old page would ask for scripts that no
  * longer exist), and from the cache offline. Every other file is served from
  * the cache at once and refreshed in the background (stale-while-revalidate).
+ * llms.txt and llms-full.txt are for crawlers: they are neither precached nor
+ * kept, and always come from the network.
  */
 const CACHE = 'ink6128-v4';
+/** Files for crawlers, left to the network. */
+const NOT_CACHED = /\/llms(?:-full)?\.txt$/;
 const SHELL = [
   './',
   './index.html',
@@ -45,13 +49,18 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const urls = event.data?.cache;
   if (!Array.isArray(urls)) return;
-  const own = urls.filter((url) => new URL(url).origin === self.location.origin);
+  const own = urls.filter((url) => {
+    const address = new URL(url);
+    return address.origin === self.location.origin && !NOT_CACHED.test(address.pathname);
+  });
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(own.map((url) => cache.add(url)))));
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || NOT_CACHED.test(url.pathname))
+    return;
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE).then((cache) =>
