@@ -32,6 +32,8 @@ export const en = {
   'flash.stateSaved': 'State saved',
   'flash.stateRestored': 'State restored',
   'flash.loaded': '{name} loaded',
+  'file.refused': '{name} was not opened: {reason}',
+  'file.unknown': '{name} was not opened: it is not a disc (.dsk), a tape (.cdt, .tzx) or a snapshot (.sna)',
   'drive.empty': 'No disc',
   'tape.empty': 'No tape',
   'tape.play': 'Play',

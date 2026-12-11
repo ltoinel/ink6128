@@ -219,6 +219,9 @@ export const it: Translation = {
   'flash.stateSaved': 'Stato salvato',
   'flash.stateRestored': 'Stato ripristinato',
   'flash.loaded': '{name} caricato',
+  'file.refused': '{name} non è stato aperto: {reason}',
+  'file.unknown':
+    '{name} non è stato aperto: non è un disco (.dsk), una cassetta (.cdt, .tzx) né uno snapshot (.sna)',
   'drive.empty': 'Nessun disco',
   'tape.empty': 'Nessuna cassetta',
   'tape.play': 'Play',

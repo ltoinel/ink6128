@@ -49,6 +49,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A file that cannot be read (a picture, an archive, a damaged .dsk or .cdt) no longer
+  ejects the disc in the drive or the tape in the deck, nor deletes the disc saved in the
+  browser: it is refused, and the status bar says why. Files other than .dsk, .cdt, .tzx
+  and .sna are refused before they reach a drive.
 - The page starts when the browser blocks site storage: the language, the tab, the
   display filter, the sounds and the BASIC editor's draft are then kept for the visit only.
   When the browser refuses to keep the draft (blocked or full), the editor says so.

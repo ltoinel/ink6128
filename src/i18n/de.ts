@@ -219,6 +219,9 @@ export const de: Translation = {
   'flash.stateSaved': 'Spielstand gespeichert',
   'flash.stateRestored': 'Spielstand geladen',
   'flash.loaded': '{name} geladen',
+  'file.refused': '{name} wurde nicht geöffnet: {reason}',
+  'file.unknown':
+    '{name} wurde nicht geöffnet: keine Diskette (.dsk), keine Kassette (.cdt, .tzx) und kein Snapshot (.sna)',
   'drive.empty': 'Keine Diskette',
   'tape.empty': 'Keine Kassette',
   'tape.play': 'Play',
