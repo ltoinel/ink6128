@@ -54,7 +54,6 @@ graphics and music.
 | `build.ts`  | Generates the data, assembles `src/main.asm`, writes the disc        |
 | `src/`      | The Z80 source: game, actors, drawing, screen, text, hardware, music |
 | `assets/`   | Generators: palette, font, sprites, music, title picture, label      |
-| `tools/`    | `play.ts`: a headless play-through with screenshots                  |
 | `build/`    | Generated assembly (`constants.asm`, `data.asm`) and shots, not kept |
 
 The game draws on one screen while the other is shown, 25 times a second. Moving things
@@ -65,6 +64,7 @@ it, so it can be erased the same way before the next drawing.
 
 ```sh
 npx tsx disks/aurora/build.ts          # writes disks/aurora/build/aurora.dsk
-npx tsx disks/aurora/tools/play.ts wait:25 hold:f:0.3 wait:2 shot:game
+npm run play -- aurora wait:25 hold:f:0.3 wait:2 shot:game   # disks/aurora/build/shots/game.png
+npm run play -- aurora --profile flip wait:25 hold:f:0.3 wait:2 profile hold:rf:5
 npx tsx disks/aurora/assets/label.ts   # redraws label.png after a title change
 ```

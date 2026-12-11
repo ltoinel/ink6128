@@ -39,6 +39,14 @@ later:  dw start, other.loop`),
     ).toEqual([0x06, 0x03, 0x10, 0xfe, 0xc3, 0x0a, 0x40, 0x18, 0x00, 0x00, 0x00, 0x40, 0x09, 0x40]);
   });
 
+  it('tells labels from EQU constants', () => {
+    const result = assemble(
+      ' org &100\nSIZE equ 8\nlimit = 3\nstart: ld b,SIZE\n.loop: djnz .loop\nend: ret',
+    );
+    expect([...result.labels].sort()).toEqual(['END', 'START', 'START.LOOP']);
+    expect(result.symbols.get('SIZE')).toBe(8);
+  });
+
   it('evaluates expressions in every number notation', () => {
     expect(
       bytes(" db 10, &0A, #0A, $0A, 0x0A, 0Ah, %1010, 0b1010, 'A', 2+3*4, (2+3)*4, -1, ~0 & &FF, 1 << 4"),

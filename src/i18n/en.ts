@@ -47,6 +47,8 @@ export const en = {
   'games.copyLink': 'Copy link',
   'games.linkCopied': 'Link copied: share it to start the game straight away',
   'games.loading': 'Loading {title}…',
+  'games.rebuilt': '{title} rebuilt',
+  'games.buildFailed': '{title} does not build: {error}',
   'editor.untitled': 'New listing, not saved yet',
   'editor.fromDisc': 'Drive A: {name}',
   'editor.fromBrowser': 'In this browser: {name}',
@@ -99,6 +101,19 @@ export const en = {
   'syntax.forNotClosed': 'FOR {name} has no NEXT after it',
   'syntax.wendWithoutWhile': 'WEND without a WHILE before it',
   'syntax.whileNotClosed': 'WHILE has no WEND after it',
+  // The featureList of the page's structured data (scripts/structured-data.ts), in this order.
+  'schema.feature.cpc': 'Amstrad CPC 6128 with 128 KB of memory and Locomotive BASIC 1.1',
+  'schema.feature.discs': 'Reads and writes .dsk disc images, standard and extended',
+  'schema.feature.tapes': 'Loads .cdt and .tzx tapes at the speed of the real machine',
+  'schema.feature.states': 'Save states, and .sna snapshots that other emulators open',
+  'schema.feature.input': 'Keyboard in any layout, joystick on the arrow keys, and gamepads',
+  'schema.feature.display': 'CRT, sharp and smooth display filters',
+  'schema.feature.crtc': 'CRTC types 0 to 4',
+  'schema.feature.editor': 'BASIC editor that puts a listing on a disc and runs it',
+  'schema.feature.debugger': 'Z80 debugger with breakpoints, disassembly and a memory dump',
+  'schema.feature.games': 'Original games to play and share with a link',
+  'schema.feature.offline': 'Works offline as an installable app (PWA)',
+  'schema.feature.languages': 'In English, French, Spanish, German, Italian and Portuguese',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -21,14 +21,15 @@ or out of a car; a joystick works too.
 | `build.ts`  | Generates the data, assembles `src/main.asm`, writes the disc        |
 | `src/`      | The Z80 source: main loop, player, AI, screen, music, texts          |
 | `assets/`   | Generators: palette, font, sprites, city map, story, music, title    |
-| `tools/`    | `play.ts`: a headless play-through with screenshots and an autopilot |
+| `tools/`    | `player.ts`: the game's actions for `npm run play` and an autopilot  |
 | `build/`    | Generated assembly (`constants.asm`, `data.asm`) and shots, not kept |
 
 ## Commands
 
 ```sh
 npm run neonheat        # writes disks/neonheat/build/neonheat.dsk
-npm run neonheat:play   # plays it headless, screenshots in disks/neonheat/build/shots
+npm run neonheat:play -- wait:50 hold:f:0.3 wait:3 shot:brief   # npm run play -- neonheat ...
+npm run neonheat:play -- wait:50 hold:f:0.3 wait:3 hold:f:0.3 auto:120:2 shot:mission2
 npx tsx disks/neonheat/assets/label.ts    # redraws label.png after a title change
 npx tsx disks/neonheat/assets/preview.ts  # PNG previews of the city and the sprites
 ```

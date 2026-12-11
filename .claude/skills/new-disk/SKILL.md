@@ -29,13 +29,17 @@ headless player, tests).
 3. **Small, running steps.** Build alone with `npx tsx disks/<id>/build.ts`. Get a
    picture on the screen, then input, then one actor, and so on. Generate graphics, music
    and tables from TypeScript in `assets/` rather than writing bytes by hand.
-4. **Look at it.** Copy `disks/aurora/tools/play.ts` into `tools/` and use screenshots
-   (`shot:NAME`, then read the PNG) after every visible change. Check the title, a game in
-   progress, a death, the game over and a second game.
-5. **Speed.** Measure the free time of an update headless (see the guide) with the
-   screen full, and profile by routine before optimising.
-6. **Tests.** `tests/<id>.test.ts` as the guide says: generators, a boot and random play
-   that checks memory and pace, and a test for each bug found. Each under a minute.
+4. **Look at it.** `npm run play -- <id> wait:20 hold:space:0.2 shot:title`, then read
+   the PNG in `disks/<id>/build/shots/`, after every visible change. Export
+   `buildWithSymbols()` from `build.ts` (the `--asm` template does) so that `peek:` and
+   `set:` take labels. Check the title, a game in progress, a death, the game over and a
+   second game.
+5. **Speed.** `npm run play -- <id> --profile <wait routine> ...` with the screen full:
+   the share of time in the routine that waits is the free time of an update, and the
+   list below it is where to optimise (see the guide).
+6. **Tests.** `tests/<id>.test.ts` as the guide says, booting with `bootDisc('<id>')`:
+   generators, a boot and random play that checks memory and pace, and a test for each
+   bug found. Each under a minute.
 7. **Finish.**
    - The disc's `README.md` (how to play, how it is made).
    - A real `label.png` drawn by `assets/label.ts`.
