@@ -11,7 +11,72 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Round jelly blobs drop from a jar and walk on regardless; give them roles (bouncer,
   stretcher, sticky, bubble, melter, squeezer, splitter) with a pointer so that enough of
   them reach the pot. Ten levels with codes, ground that changes pixel by pixel, its own
-  music, and a recorded solution of every level replayed by the tests.
+  music, and a recorded solution of every level replayed by the tests (#66).
+
+### Changed
+
+- Issues and pull requests are named the GitHub way: an issue's title starts with its
+  template's prefix (`[Feature]`, `[Bug]`, `[Game]`), a pull request's follows Conventional
+  Commits (`feat(editor): ...`), Dependabot's too, and a pull request template says what to
+  fill in (#87).
+
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- 18 BASIC examples to learn from, in a new `basic/` folder: text and colours, the screen
+  modes, graphics, animation, sound, keyboard and joystick, timers, DATA and subroutines,
+  and three small games (Guess the Number, Snake, Meteor Dodge). The BASIC editor lists them
+  under **Examples**: one click opens one (asking first if the listing has unsaved changes),
+  and **Start** runs it. `npm run basic` publishes them, and a test runs every one on the
+  emulated CPC 6128 and fails on any BASIC error (#67).
+- The BASIC editor checks the listing while you type, as the BASIC 1.1 ROM would read it:
+  unknown or misspelt commands (and keywords glued to a name, `FORI=1TO10`), wrong numbers
+  or types of arguments, missing brackets and operands, a `GOTO`, `GOSUB`, `THEN`, `ELSE`,
+  `RESTORE` or `RUN` to a line that does not exist, unmatched `FOR`/`NEXT` and
+  `WHILE`/`WEND`, duplicate and missing line numbers. A mark beside the line and a list
+  under the listing say what and where; the list moves the cursor to the problem, and the
+  count is announced to screen readers. The check never blocks saving or running (#65).
+- AI answer engines can read and cite the site (#68): the build writes `/llms.txt` (a
+  summary with links, in the llms.txt format) and `/llms-full.txt` (the whole English help,
+  the discs, the features, the licence and the version) from the page's own texts, and checks
+  that their links exist. Each language page carries `WebApplication` data with the version,
+  the date and the features, and `FAQPage` data, in its language. `robots.txt` names the main
+  AI crawlers as welcome and points to `llms.txt`; every page links it in its head.
+- The help starts with the key facts in short sentences (CPC 6128 with BASIC 1.1, .dsk,
+  .cdt and .tzx, CRTC types, offline as an app, free and MIT licensed), has a section of
+  frequently asked questions, and the BASIC cheat sheet an introduction, in six languages.
+- `npm run play -- <id> actions...` plays any disc headless, for its author: it builds the
+  disc, boots it with the command the disc suggests, follows a script of waits, keys,
+  screenshots (to `disks/<id>/build/shots/`) and reads or writes of the program's variables
+  by label. `--profile <routine>` prints the share of time spent in that routine and the
+  routines that take the most time. A disc's `build.ts` may export `buildWithSymbols()`
+  for the labels, and its `tools/player.ts` its own keys and actions. It replaces Aurora's
+  and Neon Heat's own `tools/play.ts`; `npm run neonheat:play` runs it for Neon Heat (#61).
+- `bootDisc(id)` in `tests/helpers` boots a disc for a test and returns the machine, its
+  symbols and an input helper; Aurora Rescue's tests use it (#61).
+- `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
+  boots it again if it is the disc running; a build error shows under the screen with its
+  file and line, and the machine carries on. Nothing of it is in the built site (#58).
+
+### Changed
+
+- The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
+  crawlers, not for playing offline (#68).
+
+### Fixed
+
+- A file that cannot be read (a picture, an archive, a damaged .dsk or .cdt) no longer
+  ejects the disc in the drive or the tape in the deck, nor deletes the disc saved in the
+  browser: it is refused, and the status bar says why. Files other than .dsk, .cdt, .tzx
+  and .sna are refused before they reach a drive (#74).
+- The page starts when the browser blocks site storage: the language, the tab, the
+  display filter, the sounds and the BASIC editor's draft are then kept for the visit only.
+  When the browser refuses to keep the draft (blocked or full), the editor says so (#76).
+- A disc the browser refuses to keep (storage full, private browsing) is no longer lost
+  without a word: the status bar says so and suggests downloading it. Saves to IndexedDB
+  only count once their transaction has completed, and a disc written just before the
+  tab is closed or hidden is saved at once instead of after the usual one second delay (#75).
 
 ## [1.1.0] - 2026-12-10
 
@@ -171,7 +236,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ltoinel/ink6128/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ltoinel/ink6128/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/ltoinel/ink6128/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ltoinel/ink6128/releases/tag/v1.0.0

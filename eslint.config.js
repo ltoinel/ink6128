@@ -17,7 +17,8 @@ const PLATFORM_GLOBALS = [...new Set([...Object.keys(globals.browser), ...Object
   }));
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules'] },
+  // .claude holds Claude Code's worktrees: whole copies of the repository, linted in their own.
+  { ignores: ['dist', 'coverage', 'node_modules', '.claude'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,

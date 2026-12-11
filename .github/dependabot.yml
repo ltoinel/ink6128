@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Pull request titles in Conventional Commits, as AGENTS.md asks: "chore(deps): bump ...".
+    commit-message:
+      prefix: chore
+      include: scope
     ignore:
       # typescript-eslint does not support TypeScript 7 (no JS API yet): lint crashes.
       - dependency-name: typescript
@@ -21,6 +25,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
     groups:
       actions:
         patterns: ['*']

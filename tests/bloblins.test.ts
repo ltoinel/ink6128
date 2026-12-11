@@ -1,16 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { allLevels, CODE_LENGTH, packCells, parseLevel, unpackCells } from '../disks/bloblins/assets/levels';
 import { FIRST_HARD, FIRST_SOLID, mode0Byte, pixelPen } from '../disks/bloblins/assets/palette';
 import { replayBytes, SOLUTIONS, type Move } from '../disks/bloblins/assets/solutions';
 import { maskedShape } from '../disks/bloblins/assets/sprites';
 import { pixelTable } from '../disks/bloblins/assets/terrain';
-import { buildGame, build, lineTable, RUN_AT } from '../disks/bloblins/build';
+import { buildGame, lineTable, RUN_AT } from '../disks/bloblins/build';
 import { CPU_CLOCK } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
 import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
-import { parseDsk } from '../src/disk/dsk';
-import { KeyboardInput } from '../src/input';
 import { nodeCpc6128 } from '../scripts/roms';
+import { bootDisc } from './helpers/boot-disc';
 
 const game = buildGame();
 const symbol = (name: string): number => {
@@ -19,25 +18,18 @@ const symbol = (name: string): number => {
   return value;
 };
 
-/** The game's title, once loaded from the disc: each test starts from a snapshot of it. */
-let title: Uint8Array | undefined;
+/** The game's title, loaded once from the disc as the Disks screen boots it: each test starts from a snapshot of it. */
+let title: Uint8Array = new Uint8Array();
+beforeAll(async () => {
+  const { cpc, input } = await bootDisc('bloblins');
+  // the loader shows the title picture, then brings the game in and its title plays
+  expect(input.until(() => cpc.memory.ram[symbol('frames')] >= 25, 80)).toBe(true);
+  title = saveSnapshot(cpc);
+}, 300_000);
+
 function bootBloblins(): ReturnType<typeof nodeCpc6128> {
   const cpc = nodeCpc6128();
-  if (title) {
-    loadSnapshot(cpc, title);
-    return cpc;
-  }
-  cpc.insertDisk(parseDsk(build(game)));
-  const input = new KeyboardInput(cpc.keyboard);
-  cpc.onFrame = () => {
-    input.tick();
-  };
-  cpc.run(2 * CPU_CLOCK);
-  input.typeText('RUN"BLOBLINS\n');
-  // the loader shows the title picture, then brings the game in
-  for (let s = 0; s < 80 && cpc.memory.ram[symbol('frames')] < 25; s++) cpc.run(CPU_CLOCK);
-  cpc.onFrame = () => undefined;
-  title = saveSnapshot(cpc);
+  loadSnapshot(cpc, title);
   return cpc;
 }
 

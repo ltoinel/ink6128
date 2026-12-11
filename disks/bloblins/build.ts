@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { assemble } from '../../src/z80/asm';
 import { dataDisc } from '../lib/disc';
+import type { DiskWithSymbols } from '../lib/manifest';
 import { FIRST_CHAR, fontBinary, LAST_CHAR } from './assets/font';
 import { allLevels, LEVEL_RECORD, levelMapsAsm, levelsAsm, type Level } from './assets/levels';
 import { MUSIC_CONSTANTS, musicAsm } from './assets/music';
@@ -217,6 +218,8 @@ export interface GameBuild {
   title: Uint8Array;
   loader: string;
   symbols: Map<string, number>;
+  /** Which symbols are labels rather than EQU constants. */
+  labels: Set<string>;
   levels: Level[];
 }
 
@@ -244,7 +247,16 @@ export function buildGame(): GameBuild {
   binary.set(code, move.length);
   const bankEnd = result.symbols.get('BANK_END') ?? 0;
   const bank = result.memory.slice(BANK_AT, bankEnd);
-  return { code, binary, bank, title: titleScreen(), loader: loader(), symbols: result.symbols, levels };
+  return {
+    code,
+    binary,
+    bank,
+    title: titleScreen(),
+    loader: loader(),
+    symbols: result.symbols,
+    labels: result.labels,
+    levels,
+  };
 }
 
 /** The game's disc: the BASIC loader, the title picture and the game. */
@@ -255,6 +267,12 @@ export function build(game: GameBuild = buildGame()): Uint8Array {
     { name: 'BANK5.BIN', binary: game.bank, load: BANK_AT },
     { name: 'BLOBLINS.BIN', binary: game.binary, load: LOAD_AT },
   ]);
+}
+
+/** The disc with the assembler's symbols, for the headless player and the tests. */
+export function buildWithSymbols(): DiskWithSymbols {
+  const game = buildGame();
+  return { disk: build(game), symbols: game.symbols, labels: game.labels };
 }
 
 function main(): void {

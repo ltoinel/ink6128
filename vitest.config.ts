@@ -10,7 +10,7 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       // Browser-only glue (canvas, buttons, Web Audio, IndexedDB): exercised in a real browser,
       // not in Node. The DOM-free modules of src/ui (file kinds, game list, saved discs,
-      // shortcuts, debounce) are counted; a new file of src/ui is counted unless listed here.
+      // shortcuts, debounce, the IndexedDB store) are counted; a new file of src/ui is counted unless listed here.
       exclude: [
         'src/main.ts',
         'src/audio.ts',

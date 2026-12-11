@@ -1,7 +1,7 @@
 /**
  * One static page per language: /fr/, /es/, /de/, /it/, /pt/. Each is the
  * built index.html with its marked texts (data-i18n…) already translated and
- * its head (lang, title, description, canonical, Open Graph) in that language,
+ * its head (lang, title, description, canonical, Open Graph, structured data) in that language,
  * so search engines and link previews read the right language without running
  * the script. The page then works as usual: the script finds the language in
  * the path.
@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { en } from '../src/i18n/en';
 import { LANGUAGES, TRANSLATIONS, type Language, type Translation } from '../src/i18n/i18n';
 import { markedTexts } from './page-texts';
+import { setStructuredData, structuredData } from './structured-data';
 
 export const SITE = 'https://ink6128.com/';
 
@@ -45,6 +46,41 @@ function setLink(html: string, rel: string, href: string): string {
   return html.replace(link, `$1${href}$2`);
 }
 
+/** The features listed in the structured data: the schema.feature.* texts, in the order of en.ts. */
+const FEATURE_KEYS = Object.keys(en).filter((key) => key.startsWith('schema.feature.'));
+
+/** What the build adds to the structured data: the version and the day it was built. */
+export interface BuildFacts {
+  version: string;
+  dateModified: string;
+}
+
+/** The version in package.json, and today's date. */
+export function buildFacts(root = '.'): BuildFacts {
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
+  return { version, dateModified: new Date().toISOString().slice(0, 10) };
+}
+
+/**
+ * The page with its structured data in `language`: the FAQ is read from the
+ * page, so `html` must already be translated. The version and the date are
+ * kept from the page when `facts` is left out.
+ */
+export function withStructuredData(html: string, language: Language, facts?: BuildFacts): string {
+  const translation: Readonly<Partial<Translation>> = language === 'en' ? en : TRANSLATIONS[language];
+  const text = (key: string): string => translation[key] ?? (en as Partial<Translation>)[key] ?? '';
+  return setStructuredData(
+    html,
+    structuredData(html, {
+      language,
+      url: languageAddress(language),
+      description: text('page.description'),
+      features: FEATURE_KEYS.map(text),
+      ...facts,
+    }),
+  );
+}
+
 /** The page in another language. `html` is index.html, its marked texts in English. */
 export function translatePage(html: string, language: Exclude<Language, 'en'>): string {
   const translation: Readonly<Partial<Translation>> = TRANSLATIONS[language];
@@ -67,19 +103,28 @@ export function translatePage(html: string, language: Exclude<Language, 'en'>): 
   page = setMeta(page, 'name', 'twitter:title', title);
   page = setMeta(page, 'name', 'twitter:description', description);
   page = setLink(page, 'canonical', languageAddress(language));
+  page = withStructuredData(page, language);
   // The page sits one folder down: ./assets/x.js becomes ../assets/x.js.
   return page.replace(/(\s(?:src|href)=")\.\//g, '$1../');
 }
 
 const OTHER_LANGUAGES = Object.keys(LANGUAGES).filter((code) => code !== 'en') as Exclude<Language, 'en'>[];
 
-/** Writes fr/index.html… next to the built index.html, and serves them in development. */
+/**
+ * Writes fr/index.html… next to the built index.html, and serves them in
+ * development. The English page gets its structured data on the way.
+ */
 export function languagePages(): Plugin {
   let outDir = 'dist';
+  let root = '.';
   return {
     name: 'ink6128-language-pages',
     configResolved(config: ResolvedConfig) {
+      root = config.root;
       outDir = resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml(html: string) {
+      return withStructuredData(html, 'en', buildFacts(root));
     },
     // Once Vite has written index.html with its final asset names.
     closeBundle() {

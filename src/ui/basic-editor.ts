@@ -15,13 +15,29 @@ import {
   type EditorSource,
   type EditorState,
 } from './basic-files';
+import { exampleDiscName, loadExample, loadExampleList, type ExampleListing } from './basic-examples';
+import { checkListing, type Diagnostic } from '../basic/syntax';
+import { debounce } from './debounce';
 import { child, errorText, onActions } from './dom';
 import { listingName, SavedListings } from './saved-listings';
+import { settings } from './safe-storage';
 import { download, storage } from './storage';
+import { CHECK_DELAY_MS, describe, lineMarks, MAX_LISTED, selection, summary } from './syntax-check';
+
+/** The marks of the gutter, as the problems list shows the severity: an icon, not a colour alone. */
+const MARK_ICONS = { error: '✖', warning: '▲' } as const;
 
 /** The listing in progress and where it comes from are kept in the browser between visits. */
 const DRAFT_KEY = 'ink6128-basic-draft';
 const STATE_KEY = 'ink6128-basic-state';
+/** What the line above the listing says it comes from. */
+const SOURCE_LABEL = {
+  disc: 'editor.fromDisc',
+  browser: 'editor.fromBrowser',
+  example: 'editor.fromExample',
+} as const;
+/** The line height of the text area and of its gutter, in pixels (src/style.css). */
+const LINE_HEIGHT_PX = 24;
 const DEFAULT_LISTING = `10 MODE 1: INK 0,1: INK 1,24
 20 PRINT "Hello from Ink6128!"
 30 FOR i = 1 TO 10: PRINT i;: NEXT
@@ -64,7 +80,15 @@ class EditorPanel {
   private readonly current: HTMLElement;
   private readonly discList: HTMLElement;
   private readonly savedList: HTMLElement;
+  private readonly exampleList: HTMLElement;
   private readonly listings = new SavedListings(storage);
+  private readonly marks: HTMLElement;
+  private readonly checkStatus: HTMLElement;
+  private readonly problems: HTMLElement;
+  /** The syntax check runs once typing pauses (src/basic/syntax.ts); it never blocks saving or running. */
+  private readonly checkSoon = debounce(() => {
+    this.check();
+  }, CHECK_DELAY_MS);
   private state: EditorState;
 
   constructor(
@@ -77,12 +101,22 @@ class EditorPanel {
     this.current = child(root, '.editor-current');
     this.discList = child(root, '.editor-disc-files');
     this.savedList = child(root, '.editor-saved');
-    this.state = readEditorState(localStorage.getItem(STATE_KEY));
-    this.source.value = localStorage.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
+    this.exampleList = child(root, '.editor-examples');
+    this.marks = child(root, '.editor-marks');
+    this.checkStatus = child(root, '.editor-check');
+    this.problems = child(root, '.editor-problems');
+    this.state = readEditorState(settings.getItem(STATE_KEY));
+    this.source.value = settings.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
     this.nameInput.value = this.state.filename;
     this.source.addEventListener('input', () => {
-      localStorage.setItem(DRAFT_KEY, this.source.value);
+      // Storage blocked or full: the draft lasts this visit only, and the editor says so.
+      if (!settings.setItem(DRAFT_KEY, this.source.value)) this.say(t('editor.draftNotKept'), false);
       this.update({ changed: true });
+      this.checkSoon();
+    });
+    // The gutter follows the listing as it scrolls.
+    this.source.addEventListener('scroll', () => {
+      this.marks.style.transform = `translateY(${-this.source.scrollTop}px)`;
     });
     this.nameInput.addEventListener('input', () => {
       this.update({ filename: this.nameInput.value });
@@ -96,6 +130,8 @@ class EditorPanel {
     this.bindActions();
     this.showSource();
     this.refresh();
+    void this.listExamples();
+    this.check();
   }
 
   refresh(): void {
@@ -233,7 +269,9 @@ class EditorPanel {
 
   private load(text: string, source: EditorSource | undefined): void {
     this.source.value = text;
-    localStorage.setItem(DRAFT_KEY, text);
+    this.source.scrollTop = 0;
+    this.check();
+    settings.setItem(DRAFT_KEY, text);
     this.update({ source, changed: false });
     this.say('');
     this.source.focus();
@@ -241,16 +279,14 @@ class EditorPanel {
 
   private update(change: Partial<EditorState>): void {
     this.state = { ...this.state, ...change };
-    localStorage.setItem(STATE_KEY, JSON.stringify(this.state));
+    settings.setItem(STATE_KEY, JSON.stringify(this.state));
     this.showSource();
   }
 
   private showSource(): void {
     const { source, changed } = this.state;
     const where =
-      source === undefined
-        ? t('editor.untitled')
-        : t(source.kind === 'disc' ? 'editor.fromDisc' : 'editor.fromBrowser', { name: source.name });
+      source === undefined ? t('editor.untitled') : t(SOURCE_LABEL[source.kind], { name: source.name });
     this.current.textContent = changed && source ? `${where} ${t('editor.changed')}` : where;
     this.root.querySelectorAll<HTMLElement>('[data-source]').forEach((item) => {
       item.classList.toggle('current', item.dataset.source === sourceId(source));
@@ -296,6 +332,97 @@ class EditorPanel {
     this.showSource();
   }
 
+  /** The examples of basic/ (issue #67), listed by their title. */
+  private async listExamples(): Promise<void> {
+    let examples: ExampleListing[];
+    try {
+      examples = await loadExampleList();
+    } catch (error) {
+      console.warn('Could not read the BASIC examples', error);
+      fillList(this.exampleList, [], t('editor.examplesError'), () => document.createElement('li'));
+      return;
+    }
+    fillList(this.exampleList, examples, t('editor.noExamples'), (example) => {
+      return listItem(example.title, sourceId({ kind: 'example', name: example.title }), () => {
+        void this.openExample(example);
+      });
+    });
+    this.showSource();
+  }
+
+  /** An example replaces the listing (once unsaved changes may go), named for the CPC's disc. */
+  private async openExample(example: ExampleListing): Promise<void> {
+    if (!this.mayDiscard()) return;
+    try {
+      this.load(await loadExample(example.file), { kind: 'example', name: example.title });
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
+    const file = exampleDiscName(example.file);
+    this.nameInput.value = file;
+    this.update({ filename: file });
+  }
+
+  /** Checks the listing, marks its lines and lists the problems. */
+  private check(): void {
+    const text = this.source.value;
+    const diagnostics = checkListing(text);
+    this.marks.replaceChildren(
+      ...lineMarks(diagnostics).map(({ line, severity, problems }) => {
+        const mark = document.createElement('span');
+        mark.className = `editor-mark ${severity}`;
+        mark.textContent = MARK_ICONS[severity];
+        mark.style.top = `${line * LINE_HEIGHT_PX}px`;
+        mark.title = problems.map((problem) => describe(problem, t)).join('\n');
+        return mark;
+      }),
+    );
+    const said = summary(diagnostics, t);
+    // Only a change is announced, not every pause in typing.
+    if (this.checkStatus.textContent !== said) this.checkStatus.textContent = said;
+    this.checkStatus.classList.toggle('ok', diagnostics.length === 0);
+    this.listProblems(text, diagnostics);
+  }
+
+  private listProblems(text: string, diagnostics: Diagnostic[]): void {
+    const items = diagnostics.slice(0, MAX_LISTED).map((problem) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `editor-problem ${problem.severity}`;
+      const icon = document.createElement('span');
+      icon.className = 'editor-problem-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = MARK_ICONS[problem.severity];
+      button.append(icon, describe(problem, t));
+      button.addEventListener('click', () => {
+        this.reveal(text, problem);
+      });
+      item.append(button);
+      return item;
+    });
+    if (diagnostics.length > MAX_LISTED) {
+      const more = document.createElement('li');
+      more.className = 'editor-empty';
+      more.textContent = t('editor.check.more', { count: diagnostics.length - MAX_LISTED });
+      items.push(more);
+    }
+    this.problems.replaceChildren(...items);
+  }
+
+  /** Puts the cursor on a problem: its characters selected, its line in view. */
+  private reveal(text: string, problem: Diagnostic): void {
+    if (this.source.value !== text) {
+      this.check();
+      return;
+    }
+    const { start, end } = selection(text, problem);
+    this.source.focus();
+    this.source.setSelectionRange(start, end);
+    this.source.scrollTop = Math.max(0, problem.line * LINE_HEIGHT_PX - this.source.clientHeight / 3);
+  }
+
   private say(text: string, ok = true): void {
     this.message.textContent = text;
     this.message.classList.toggle('ok', ok);
@@ -311,12 +438,7 @@ function sourceId(source: EditorSource | undefined): string {
 }
 
 /** Fills a list with one item per entry, or a line saying it is empty. */
-function fillList(
-  list: HTMLElement,
-  entries: string[],
-  empty: string,
-  item: (entry: string) => HTMLElement,
-): void {
+function fillList<T>(list: HTMLElement, entries: T[], empty: string, item: (entry: T) => HTMLElement): void {
   if (entries.length === 0) {
     const none = document.createElement('li');
     none.className = 'editor-empty';

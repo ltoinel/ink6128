@@ -62,7 +62,7 @@ out, saved out of those needed, and the time left.
   for each width, the sprites drawn through the stack.
 - **Speed.** With 40 blobs walking, an update's work takes about 55 ms of the 60 ms it
   has (57.5 ms at most, 8 % of the time left free): the pace stays steady. The HUD redraws
-  only the characters that changed. `npx tsx disks/bloblins/tools/play.ts ... speed:4` measures it.
+  only the characters that changed. `npm run play -- bloblins ... speed:6` measures it.
 - **Memory.** The code, sprites and level records sit from &0100; the master picture at
   &4000; the screens at &8000 and &C000. The font, the bar's icons, the level maps and the
   music are in bank 5, paged in at &4000 only while they are read; bank 4 keeps the title
@@ -81,14 +81,23 @@ out, saved out of those needed, and the time left.
 | `build.ts`  | Generates the data, assembles `src/main.asm`, writes the disc            |
 | `src/`      | The Z80 source: game, blobs, terrain, screen, text, hardware, music      |
 | `assets/`   | Generators: palette, font, sprites, terrain, levels, music, title, label |
-| `tools/`    | `play.ts`: a headless play-through with screenshots and a speed measure  |
+| `tools/`    | `player.ts`: actions of its own for `npm run play` (below)               |
 | `build/`    | Generated assembly and shots, not kept                                   |
 
 ## Commands
 
+`tools/player.ts` adds these actions to the shared headless player: `title` (wait for the
+title), `level:N`, `solve:N` (replay a level's recorded solution), `move:AT:X:Y:ROLE`,
+`until:TICK`, `blobs`, `map:NAME` (the level's picture, also with `set:turbo:1`, which draws
+nothing) and `speed:SECONDS`; and the keys `t` (Tab), `e` (Esc) and `p`.
+
 ```sh
 npx tsx disks/bloblins/build.ts          # writes disks/bloblins/build/bloblins.dsk
-npx tsx disks/bloblins/tools/play.ts hold:f:0.3 wait:2 hold:f:0.3 wait:4 shot:level
-npx tsx disks/bloblins/tools/play.ts set:turbo:1 level:5 solve:5 hold:f:0.3 until:3000 map:end blobs
+# level 1 won with its recorded solution, with screenshots in build/shots/
+npm run play -- bloblins title shot:title solve:1 hold:f:0.3 wait:2 shot:card hold:f:0.3 until:250 shot:melting until:700 wait:1 shot:won peek:saved
+# level 10 played without drawing, its map and blobs at the end
+npm run play -- bloblins title set:turbo:1 level:10 solve:10 hold:f:0.3 until:3000 map:end blobs
+# the free time with 40 blobs out
+npm run play -- bloblins title hold:f:0.3 wait:2 hold:f:0.3 set:total:40 set:rate:99 until:400 speed:6
 npx tsx disks/bloblins/assets/label.ts   # redraws label.png after a title change
 ```

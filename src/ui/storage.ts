@@ -1,55 +1,9 @@
-/**
- * A tiny key-value store on IndexedDB, to keep discs, save states and BASIC
- * listings between visits.
- */
+import { createFileStore } from './idb-store';
 
-const DATABASE = 'ink6128';
-const STORE = 'files';
+export type { StoredFile } from './idb-store';
 
-export interface StoredFile {
-  name: string;
-  bytes: Uint8Array;
-  /** The CPC wrote to it since it was inserted. */
-  modified?: boolean;
-}
-
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE);
-    };
-    request.onsuccess = () => {
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      reject(request.error ?? new Error('IndexedDB unavailable'));
-    };
-  });
-}
-
-async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest): Promise<T> {
-  const db = await open();
-  return new Promise<T>((resolve, reject) => {
-    const request = action(db.transaction(STORE, mode).objectStore(STORE));
-    request.onsuccess = () => {
-      resolve(request.result as T);
-      db.close();
-    };
-    request.onerror = () => {
-      reject(request.error ?? new Error('IndexedDB request failed'));
-      db.close();
-    };
-  });
-}
-
-export const storage = {
-  keys: async (): Promise<string[]> =>
-    (await run<IDBValidKey[]>('readonly', (store) => store.getAllKeys())).map(String),
-  get: (key: string): Promise<StoredFile | undefined> => run('readonly', (store) => store.get(key)),
-  put: (key: string, file: StoredFile): Promise<void> => run('readwrite', (store) => store.put(file, key)),
-  remove: (key: string): Promise<void> => run('readwrite', (store) => store.delete(key)),
-};
+/** Discs, save states and BASIC listings kept in this browser's IndexedDB. */
+export const storage = createFileStore(() => indexedDB);
 
 /** Offers bytes to the user as a file download. */
 export function download(bytes: Uint8Array, name: string): void {

@@ -2,8 +2,9 @@ import type { Cpc } from '../cpc/cpc';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
 import { t } from '../i18n/i18n';
-import { bindFileInput, child, errorText, onActions } from './dom';
+import { bindFileInput, child, onActions } from './dom';
 import { debounce } from './debounce';
+import { openMedium } from './file-kind';
 import { restoreSavedDisc } from './saved-disc';
 import { download, storage } from './storage';
 
@@ -35,6 +36,8 @@ export class DrivePanel {
     readonly drive: number,
     /** Types a command on the CPC keyboard. */
     private readonly type: (text: string) => void,
+    /** Shows a short message in the status bar. */
+    private readonly notify: (text: string) => void,
   ) {
     this.nameText = child(root, '.drive-name');
     this.commandText = child(root, '.drive-command');
@@ -46,6 +49,11 @@ export class DrivePanel {
     };
     this.bind();
     this.show();
+  }
+
+  /** The name of the disc in the drive ('' when empty). */
+  get fileName(): string {
+    return this.name;
   }
 
   get disk(): DiskImage | undefined {
@@ -63,13 +71,11 @@ export class DrivePanel {
     this.onChange?.();
   }
 
+  /** Inserts a .dsk file; one that cannot be read leaves the drive and its saved copy alone. */
   async insertFile(file: File): Promise<void> {
-    try {
-      this.insert(parseDsk(new Uint8Array(await file.arrayBuffer())), file.name);
-    } catch (error) {
-      this.insert(undefined);
-      this.nameText.textContent = `${file.name}: ${errorText(error)}`;
-    }
+    const opened = await openMedium(file, parseDsk);
+    if ('refused' in opened) this.notify(t('file.refused', { name: file.name, reason: opened.refused }));
+    else this.insert(opened.medium, file.name);
   }
 
   /** The CPC (or the BASIC editor) wrote to the disc: mark it and save it shortly. */
@@ -77,6 +83,11 @@ export class DrivePanel {
     this.modifiedBadge.hidden = false;
     this.save();
     this.onChange?.();
+  }
+
+  /** Saves at once a disc write still waiting for its delay: the page is going away. */
+  flushSave(): void {
+    this.save.flush();
   }
 
   /** Puts back the disc this drive held in the previous visit. */
@@ -95,7 +106,9 @@ export class DrivePanel {
         await storage.put(key, { name: this.name, bytes: serializeDsk(disk), modified: this.modified });
       else await storage.remove(key);
     } catch (error) {
+      // Quota exceeded, private browsing, storage blocked: the disc only lives in this page now.
       console.warn('Could not keep the disc in the browser', error);
+      if (disk) this.notify(t('drive.notKept', { drive: DRIVE_LETTERS[this.drive] }));
     }
   }
 
@@ -138,12 +151,26 @@ export class DrivePanel {
 }
 
 /** Creates the panels of drives A and B and routes disc writes to them. */
-export function createDrives(cpc: Cpc, type: (text: string) => void): DrivePanel[] {
+export function createDrives(
+  cpc: Cpc,
+  type: (text: string) => void,
+  notify: (text: string) => void,
+): DrivePanel[] {
   const panels = DRIVE_LETTERS.map(
-    (_, drive) => new DrivePanel(child(document, `.drive[data-drive="${drive}"]`), cpc, drive, type),
+    (_, drive) => new DrivePanel(child(document, `.drive[data-drive="${drive}"]`), cpc, drive, type, notify),
   );
   cpc.fdc.onWrite = (drive) => {
     panels[drive].written();
   };
+  // A SAVE just before the tab is closed or hidden must not wait for the delay. The page
+  // may never come back after it is hidden (mobile browsers discard it), and pagehide is
+  // the last event a closing page reliably gets.
+  const flush = (): void => {
+    for (const panel of panels) panel.flushSave();
+  };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
   return panels;
 }

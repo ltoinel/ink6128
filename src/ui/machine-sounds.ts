@@ -5,16 +5,14 @@
  * waveforms themselves. src/audio.ts plays them.
  */
 
+import type { SettingStore } from './safe-storage';
+
 /** Whether the machine sounds play is remembered between visits. */
 export const MACHINE_SOUNDS_KEY = 'ink6128-machine-sounds';
 const OFF = 'off';
 const ON = 'on';
 
-/** The part of localStorage the setting needs. */
-export interface SettingStore {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+export type { SettingStore };
 
 /** On unless turned off on an earlier visit: the sounds are what the option is for. */
 export function loadMachineSounds(store: SettingStore): boolean {

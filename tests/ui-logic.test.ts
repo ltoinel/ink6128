@@ -12,7 +12,9 @@ import {
   saveBasicFile,
 } from '../src/ui/basic-files';
 import { debounce } from '../src/ui/debounce';
-import { fileKind } from '../src/ui/file-kind';
+import { parseDsk } from '../src/disk/dsk';
+import { parseTzx } from '../src/tape/tzx';
+import { fileKind, openMedium } from '../src/ui/file-kind';
 import { restoreSavedDisc, type DiscStore } from '../src/ui/saved-disc';
 import { listingName, MAX_LISTING_NAME, SavedListings, type ListingStore } from '../src/ui/saved-listings';
 import type { StoredFile } from '../src/ui/storage';
@@ -26,9 +28,33 @@ describe('files opened or dropped on the page', () => {
     expect(fileKind('disc.dsk')).toBe('disc');
   });
 
-  it('tries anything else as a disc', () => {
-    expect(fileKind('notes.txt')).toBe('disc');
-    expect(fileKind('sna')).toBe('disc');
+  it('refuses anything else, so that a mistaken drop never reaches a drive', () => {
+    expect(fileKind('photo.png')).toBe('unknown');
+    expect(fileKind('game.zip')).toBe('unknown');
+    expect(fileKind('listing.bas')).toBe('unknown');
+    expect(fileKind('sna')).toBe('unknown');
+  });
+});
+
+describe('a disc or a tape read from a file', () => {
+  const blank = serializeDsk(createBlankDisk());
+
+  it('gives the medium it holds', async () => {
+    const opened = await openMedium(new Blob([new Uint8Array(blank)]), parseDsk);
+    expect('medium' in opened && opened.medium.tracks.length).toBeGreaterThan(0);
+  });
+
+  it('is refused, with the reason, when it cannot be read', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Uint8Array(300)]);
+    expect(await openMedium(new Blob([png]), parseDsk)).toEqual({ refused: 'Not a CPC disk image (.DSK)' });
+    expect(await openMedium(new Blob([png]), parseTzx)).toEqual({
+      refused: 'Not a tape image (.CDT / .TZX)',
+    });
+  });
+
+  it('is refused when the file itself cannot be read', async () => {
+    const unreadable = { arrayBuffer: () => Promise.reject(new Error('File gone')) } as unknown as Blob;
+    expect(await openMedium(unreadable, parseDsk)).toEqual({ refused: 'File gone' });
   });
 });
 
@@ -51,6 +77,21 @@ describe('debounce', () => {
     call();
     vi.advanceTimersByTime(1000);
     expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs a pending call at once when flushed, and only that one', () => {
+    vi.useFakeTimers();
+    const action = vi.fn();
+    const call = debounce(action, 1000);
+    call.flush();
+    expect(action).not.toHaveBeenCalled();
+    call();
+    vi.advanceTimersByTime(300);
+    call.flush();
+    expect(action).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(2000);
+    call.flush();
+    expect(action).toHaveBeenCalledOnce();
   });
 });
 
