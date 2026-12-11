@@ -94,6 +94,7 @@ export const de: Translation = {
   'editor.new.title': 'Ein leeres Listing beginnen, mit keiner Datei verbunden',
   'editor.discFiles': 'Laufwerk A',
   'editor.browserFiles': 'In diesem Browser',
+  'editor.examples': 'Beispiele',
   'editor.saveBrowser': 'Im Browser behalten',
   'editor.saveBrowser.title': 'Im Browser behalten: dieses Listing, unter einem Namen',
   'editor.saveDisc': 'Auf A speichern',
@@ -116,6 +117,9 @@ export const de: Translation = {
   'editor.missingListing': '„{name}“ ist nicht mehr in diesem Browser',
   'editor.deleteListing': 'Das Listing „{name}“ aus diesem Browser löschen?',
   'editor.discard': 'Das Listing hat ungespeicherte Änderungen. Verwerfen?',
+  'editor.fromExample': 'Beispiel: {name}',
+  'editor.noExamples': 'Keine Beispiele',
+  'editor.examplesError': 'Die Beispiele konnten nicht geladen werden',
   'editor.check.ok': 'Kein Syntaxfehler gefunden',
   'editor.check.count': 'Fehler: {errors}, Warnungen: {warnings}',
   'editor.check.more': '{count} weitere nicht aufgeführt',
@@ -169,7 +173,7 @@ export const de: Translation = {
   'help.tape':
     '<h2>Kassetten</h2> <p> Viele Spiele wurden auf Kassette verkauft. Zieh eine <code>.cdt</code>-Datei (oder <code>.tzx</code>) auf den Bildschirm oder nutze <b>Einlegen…</b> im Bereich Kassette, dann drücke <b>Starten</b>: Das spult zurück, drückt PLAY und tippt <code>|TAPE</code> und <code>RUN"</code> für dich ein. Das Laden dauert so lange wie auf dem echten Rechner: Die Spulen drehen sich, während der CPC den Motor laufen lässt. </p> <p> Von Hand: <b>Play</b> drückt die PLAY-Taste des Rekorders, dann tippe <code>|TAPE</code>, <code>RUN"</code> und eine beliebige Taste. <code>|DISC</code> wechselt zurück zum Diskettenlaufwerk. </p>',
   'help.editor':
-    '<h2>BASIC-Editor</h2> <p> Der <a href="#editor">BASIC-Editor</a> macht aus einem Programm, das du im Browser schreibst, eine Diskette. <b>Starten</b> legt es auf eine neue Diskette in Laufwerk A und startet es; <b>.dsk herunterladen</b> speichert diese Diskette. Zeilen ohne Nummer werden mit 10, 20, 30… nummeriert. </p> <p> Während der Eingabe prüft der Editor das Listing wie BASIC 1.1: Eine Markierung neben einer Zeile und die Liste unter dem Listing zeigen unbekannte Befehle, falsche Argumente, fehlende Klammern, ein <code>GOTO</code> zu einer Zeile, die es nicht gibt, oder ein <code>FOR</code> ohne <code>NEXT</code>. Ein Klick auf ein Problem springt dorthin. Die Prüfung hindert dich nie daran, das Programm zu speichern oder zu starten. </p> <p> Die Liste neben dem Listing zeigt die BASIC-Programme der Diskette in Laufwerk A: Klick auf eine, um sie zu öffnen, ob sie als Text (<code>SAVE"NAME",A</code>) oder in Tokens (<code>SAVE"NAME"</code>) gespeichert wurde. <b>Auf A speichern</b> schreibt das Listing als Textdatei zurück und fragt, bevor es eine Datei ersetzt; danach startet <code>RUN"NAME</code> es. <b>Im Browser behalten</b> speichert das Listing unter einem Namen in diesem Browser, um es später zu öffnen oder zu löschen; <b>Neues Listing</b> beginnt ein leeres. </p> <p> Im Terminal baut <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> eine Diskette aus Dateien auf deinem Computer. </p>',
+    '<h2>BASIC-Editor</h2> <p> Der <a href="#editor">BASIC-Editor</a> macht aus einem Programm, das du im Browser schreibst, eine Diskette. <b>Starten</b> legt es auf eine neue Diskette in Laufwerk A und startet es; <b>.dsk herunterladen</b> speichert diese Diskette. Zeilen ohne Nummer werden mit 10, 20, 30… nummeriert. </p> <p> Während der Eingabe prüft der Editor das Listing wie BASIC 1.1: Eine Markierung neben einer Zeile und die Liste unter dem Listing zeigen unbekannte Befehle, falsche Argumente, fehlende Klammern, ein <code>GOTO</code> zu einer Zeile, die es nicht gibt, oder ein <code>FOR</code> ohne <code>NEXT</code>. Ein Klick auf ein Problem springt dorthin. Die Prüfung hindert dich nie daran, das Programm zu speichern oder zu starten. </p> <p> Die Liste neben dem Listing zeigt die BASIC-Programme der Diskette in Laufwerk A: Klick auf eine, um sie zu öffnen, ob sie als Text (<code>SAVE"NAME",A</code>) oder in Tokens (<code>SAVE"NAME"</code>) gespeichert wurde. <b>Auf A speichern</b> schreibt das Listing als Textdatei zurück und fragt, bevor es eine Datei ersetzt; danach startet <code>RUN"NAME</code> es. <b>Im Browser behalten</b> speichert das Listing unter einem Namen in diesem Browser, um es später zu öffnen oder zu löschen; <b>Neues Listing</b> beginnt ein leeres. </p> <p> <b>Beispiele</b> zeigt kurze Programme zum Lernen, von den ersten Farben bis zu kleinen Spielen: Klick auf eines, um es zu öffnen, zu lesen und zu ändern, dann <b>Starten</b>. </p> <p> Im Terminal baut <code>npm run mkdisk -- game.bas loader.bin@4000 -o game.dsk</code> eine Diskette aus Dateien auf deinem Computer. </p>',
   'help.states':
     '<h2>Spielstände</h2> <p> <b>Speichern</b> (<kbd>F2</kbd>) friert den ganzen Rechner in deinem Browser ein; <b>Laden</b> (<kbd>F4</kbd>) holt ihn zurück, auch nachdem du die Seite geschlossen hast. <b>.sna exportieren</b> lädt einen Snapshot herunter, den andere CPC-Emulatoren öffnen können, und wenn du eine <code>.sna</code>-Datei auf den Bildschirm ziehst, geht es dort weiter. </p>',
   'help.display':

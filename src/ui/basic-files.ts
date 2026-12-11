@@ -67,9 +67,9 @@ export function saveBasicFile(disk: DiskImage, name: string, listing: string): s
   return listedName(file);
 }
 
-/** Where the listing in the editor comes from: a file of drive A or a listing kept in the browser. */
+/** Where the listing in the editor comes from: a file of drive A, a listing kept in the browser or an example. */
 export interface EditorSource {
-  kind: 'disc' | 'browser';
+  kind: 'disc' | 'browser' | 'example';
   name: string;
 }
 
@@ -98,7 +98,8 @@ export function readEditorState(saved: string | null): EditorState {
   state.changed = changed === true;
   if (typeof source === 'object' && source !== null) {
     const { kind, name } = source as Record<string, unknown>;
-    if ((kind === 'disc' || kind === 'browser') && typeof name === 'string') state.source = { kind, name };
+    if ((kind === 'disc' || kind === 'browser' || kind === 'example') && typeof name === 'string')
+      state.source = { kind, name };
   }
   return state;
 }
