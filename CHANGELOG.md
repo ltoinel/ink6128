@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
 ### Added
 
 - 18 BASIC examples to learn from, in a new `basic/` folder: text and colours, the screen
@@ -35,31 +37,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   by label. `--profile <routine>` prints the share of time spent in that routine and the
   routines that take the most time. A disc's `build.ts` may export `buildWithSymbols()`
   for the labels, and its `tools/player.ts` its own keys and actions. It replaces Aurora's
-  and Neon Heat's own `tools/play.ts`; `npm run neonheat:play` runs it for Neon Heat.
+  and Neon Heat's own `tools/play.ts`; `npm run neonheat:play` runs it for Neon Heat (#61).
 - `bootDisc(id)` in `tests/helpers` boots a disc for a test and returns the machine, its
-  symbols and an input helper; Aurora Rescue's tests use it.
+  symbols and an input helper; Aurora Rescue's tests use it (#61).
 - `npm run dev` rebuilds a disc of `disks/` when one of its files is saved, and the page
   boots it again if it is the disc running; a build error shows under the screen with its
-  file and line, and the machine carries on. Nothing of it is in the built site.
+  file and line, and the machine carries on. Nothing of it is in the built site (#58).
 
 ### Changed
 
 - The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
-  crawlers, not for playing offline.
+  crawlers, not for playing offline (#68).
 
 ### Fixed
 
 - A file that cannot be read (a picture, an archive, a damaged .dsk or .cdt) no longer
   ejects the disc in the drive or the tape in the deck, nor deletes the disc saved in the
   browser: it is refused, and the status bar says why. Files other than .dsk, .cdt, .tzx
-  and .sna are refused before they reach a drive.
+  and .sna are refused before they reach a drive (#74).
 - The page starts when the browser blocks site storage: the language, the tab, the
   display filter, the sounds and the BASIC editor's draft are then kept for the visit only.
-  When the browser refuses to keep the draft (blocked or full), the editor says so.
+  When the browser refuses to keep the draft (blocked or full), the editor says so (#76).
 - A disc the browser refuses to keep (storage full, private browsing) is no longer lost
   without a word: the status bar says so and suggests downloading it. Saves to IndexedDB
   only count once their transaction has completed, and a disc written just before the
-  tab is closed or hidden is saved at once instead of after the usual one second delay.
+  tab is closed or hidden is saved at once instead of after the usual one second delay (#75).
 
 ## [1.1.0] - 2026-12-10
 
@@ -219,7 +221,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ltoinel/ink6128/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ltoinel/ink6128/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/ltoinel/ink6128/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ltoinel/ink6128/releases/tag/v1.0.0
