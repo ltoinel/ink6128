@@ -9,9 +9,15 @@ describe('the snapshots made for a run', () => {
   });
 
   it('makes all of them for the whole suite, and those the named files use otherwise', () => {
-    expect(neededSnapshots([])).toEqual(['ready', 'aurora', 'bloblins']);
+    expect(neededSnapshots([])).toEqual([
+      'ready',
+      'aurora',
+      'aurora-halfway',
+      'bloblins',
+      'bloblins-halfway',
+    ]);
     expect(neededSnapshots(['tests/z80.test.ts'])).toEqual([]);
-    expect(neededSnapshots(['aurora'])).toEqual(['aurora']);
-    expect(neededSnapshots(['basic', 'bloblins'])).toEqual(['ready', 'bloblins']);
+    expect(neededSnapshots(['aurora'])).toEqual(['aurora', 'aurora-halfway']);
+    expect(neededSnapshots(['basic', 'bloblins'])).toEqual(['ready', 'bloblins', 'bloblins-halfway']);
   });
 });

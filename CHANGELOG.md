@@ -14,7 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the steering are unit-tested (`src/ui/audio-queue.ts`).
 - Faster, steadier tests (#72): the firmware boots and the games load once for the whole
   run, in `tests/global-setup.ts` outside the coverage, and each test resumes a snapshot
-  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once. The
+  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once, and
+  the long play-throughs of Aurora Rescue and Bloblins are split in halves, the second
+  resuming a snapshot of where the first ends. The
   machines of the tests draw no picture unless the test looks at it (`Video.drawsPicture`, about
   40 % of the emulation). The Gate Array wait states of an instruction are kept by bus
   pattern rather than worked out again each time, which makes the emulation about a quarter

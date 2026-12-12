@@ -5,19 +5,19 @@ import { replayBytes, SOLUTIONS, type Move } from '../disks/bloblins/assets/solu
 import { maskedShape } from '../disks/bloblins/assets/sprites';
 import { pixelTable } from '../disks/bloblins/assets/terrain';
 import { buildGame, lineTable, RUN_AT } from '../disks/bloblins/build';
-import { CPU_CLOCK } from '../src/cpc/cpc';
+import { CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
-import { loadSnapshot } from '../src/cpc/snapshot';
-import { nodeCpc6128 } from '../scripts/roms';
-import { testRoms } from './helpers/machines';
-import { titleSnapshot } from './helpers/snapshots';
+import {
+  BLOBLINS_HALF_SECONDS,
+  bloblinsLevel1,
+  bloblinsSymbol as symbol,
+  press,
+  resumeBloblins,
+  startLevel,
+} from './helpers/play-throughs';
+import { snapshot } from './helpers/snapshots';
 
 const game = buildGame();
-const symbol = (name: string): number => {
-  const value = game.symbols.get(name.toUpperCase());
-  if (value === undefined) throw new Error(`No symbol ${name}`);
-  return value;
-};
 
 /**
  * The game's title, loaded once for the run from the disc as the Disks screen
@@ -25,31 +25,15 @@ const symbol = (name: string): number => {
  * its title plays): each test starts from a snapshot of it.
  */
 let title: Uint8Array = new Uint8Array();
+/** Level 1 half played with its solution at the speed the player sees (made once for the run). */
+let halfway: Uint8Array = new Uint8Array();
 beforeAll(async () => {
-  title = await titleSnapshot('bloblins');
+  title = await snapshot('bloblins');
+  halfway = await snapshot('bloblins-halfway');
 });
 
 /** The title in a new machine, which draws no picture: no test looks at it. */
-function bootBloblins(): ReturnType<typeof nodeCpc6128> {
-  const cpc = nodeCpc6128({}, testRoms());
-  cpc.video.drawsPicture = false;
-  loadSnapshot(cpc, title);
-  return cpc;
-}
-
-const press = (cpc: ReturnType<typeof nodeCpc6128>, key: CpcKey): void => {
-  cpc.keyboard.press(key);
-  cpc.run(CPU_CLOCK / 10);
-  cpc.keyboard.release(key);
-  cpc.run(CPU_CLOCK / 2);
-};
-
-/** From the title: fire for the level's card, which builds the level, then fire to play it. */
-const startLevel = (cpc: ReturnType<typeof nodeCpc6128>): void => {
-  press(cpc, CpcKey.Space);
-  cpc.run(2 * CPU_CLOCK);
-  press(cpc, CpcKey.Space);
-};
+const bootBloblins = (): Cpc => resumeBloblins(title);
 
 /** Plays level N (from 1) with the moves recorded, without drawing, until it ends; the result. */
 function replay(level: number, moves: readonly Move[]): { saved: number; won: boolean; ticks: number } {
@@ -258,12 +242,22 @@ describe('Bloblins', () => {
       expect(result.won).toBe(true);
     });
 
-  it('wins level 1 with its solution at the speed the player sees, drawing every update', () => {
-    const cpc = bootBloblins();
+  // Level 1 at the speed the player sees lasts about half a minute: in two
+  // halves, each within a test's time under coverage. The second resumes the
+  // machine where the first one ends (made once for the run).
+  it('plays the first half of level 1 with its solution at the speed the player sees, drawing every update', () => {
+    const cpc = bloblinsLevel1(title);
     const ram = cpc.memory.ram;
-    ram.set(replayBytes(SOLUTIONS[0]), symbol('replay_buf'));
-    startLevel(cpc);
-    for (let s = 0; s < 90 && !ram[symbol('level_over')]; s++) cpc.run(CPU_CLOCK);
+    cpc.run(BLOBLINS_HALF_SECONDS * CPU_CLOCK);
+    expect(ram[symbol('level_over')]).toBe(0);
+    expect(ram[symbol('alive')] + ram[symbol('saved')]).toBeGreaterThan(0);
+    expect(cpc.cpu.pc < 0x4000).toBe(true);
+  });
+
+  it('wins level 1 with its solution at the speed the player sees, drawing every update', () => {
+    const cpc = resumeBloblins(halfway);
+    const ram = cpc.memory.ram;
+    for (let s = 0; s < 90 - BLOBLINS_HALF_SECONDS && !ram[symbol('level_over')]; s++) cpc.run(CPU_CLOCK);
     cpc.run(CPU_CLOCK);
     expect(ram[symbol('won')]).toBe(1);
     expect(ram[symbol('saved')]).toBeGreaterThanOrEqual(allLevels()[0].need);

@@ -10,8 +10,7 @@
  */
 import { resolve } from 'node:path';
 import type { TestProject } from 'vitest/node';
-import { bootReady, loadTitle } from './helpers/machines';
-import { SNAPSHOT_USERS, type SnapshotName } from './helpers/snapshots';
+import { SNAPSHOT_USERS, snapshotCache, type SnapshotName } from './helpers/snapshot-makers';
 
 /** The file filters of `vitest run`: the words after `run` that are not options; undefined in the watch mode. */
 export function fileFilters(argv: readonly string[]): string[] | undefined {
@@ -32,17 +31,12 @@ export function neededSnapshots(filters: readonly string[]): SnapshotName[] {
   );
 }
 
-const MAKERS: Record<SnapshotName, () => Uint8Array | Promise<Uint8Array>> = {
-  ready: bootReady,
-  aurora: () => loadTitle('aurora'),
-  bloblins: () => loadTitle('bloblins'),
-};
-
 export default async function setup(project: TestProject): Promise<void> {
   const filters = fileFilters(process.argv);
   const snapshots: Partial<Record<SnapshotName, string>> = {};
+  const make = snapshotCache();
   for (const name of filters ? neededSnapshots(filters) : []) {
-    snapshots[name] = Buffer.from(await MAKERS[name]()).toString('base64');
+    snapshots[name] = Buffer.from(await make(name)).toString('base64');
   }
   project.provide('snapshots', snapshots);
 }

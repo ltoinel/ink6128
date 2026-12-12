@@ -1,24 +1,46 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildGame, hills, lineTable, WORLD_BYTES } from '../disks/aurora/build';
 import { SCREEN_WIDTH } from '../src/cpc/video';
-import { CpcKey } from '../src/cpc/keyboard';
 import type { BootedDisc, DiscOptions } from './helpers/boot-disc';
-import { gameAtTitle } from './helpers/snapshots';
+import {
+  AURORA_HALF,
+  AURORA_MOVES,
+  auroraFirstHalf,
+  playAurora,
+  startAurora as start,
+} from './helpers/play-throughs';
+import { gameAt } from './helpers/snapshots';
 
 /**
  * A CPC that has loaded Aurora Rescue from its disc and shows the title: the
  * loader brings the title picture and the game in, then the title plays.
- * Loaded once for the run, resumed by each test.
+ * Loaded once for the run, resumed by each test; and the same machine where
+ * the first half of the play-through below ends.
  */
 let bootAurora: (options?: DiscOptions) => BootedDisc;
+let auroraHalfway: () => BootedDisc;
 beforeAll(async () => {
-  bootAurora = await gameAtTitle('aurora');
+  bootAurora = await gameAt('aurora');
+  auroraHalfway = await gameAt('aurora', 'aurora-halfway');
 });
 
-/** Fire on the title: a new game. */
-const start = (aurora: BootedDisc): void => {
-  aurora.input.hold('f', 0.2);
-  aurora.input.run(1);
+/** Game updates in a quarter of a minute: 25 a second, at least 20. */
+const QUARTER_MINUTE_UPDATES = 15 * 20;
+
+/** The code stays as loaded, and the data after the variables too: palette, tables, font, sprites, music. */
+function expectIntact({ cpc, symbol }: BootedDisc): void {
+  const game = buildGame();
+  const ram = cpc.memory.ram;
+  const codeEnd = symbol('txt_press');
+  expect(ram.subarray(0x100, codeEnd)).toEqual(game.code.subarray(0, codeEnd - 0x100));
+  const dataEnd = symbol('data_end');
+  expect(ram.subarray(symbol('palette'), dataEnd)).toEqual(game.code.subarray(symbol('palette') - 0x100));
+}
+
+/** After each move: the CPU runs the game's code (below the screens) or the firmware's. */
+const inGameCode = (aurora: BootedDisc) => (): void => {
+  const pc = aurora.cpc.cpu.pc;
+  expect(pc < 0x4000 || pc >= 0xc000).toBe(true);
 };
 
 describe('Aurora Rescue', () => {
@@ -36,37 +58,32 @@ describe('Aurora Rescue', () => {
     expect(lines[199]).toBe(24 * 80 + 7 * 0x800);
   });
 
-  it('boots from its disc, starts a game and plays half a minute without harm', () => {
+  // Half a minute of play with random keys, firing most of the time: the code
+  // stays as loaded, the game keeps updating at 25 updates a second. In two
+  // halves, each within a test's time under coverage: the second resumes the
+  // machine where the first one ends (made once for the run).
+  it('boots from its disc, starts a game and plays the first quarter of a minute without harm', () => {
     const aurora = bootAurora();
-    const { cpc, symbol } = aurora;
-    const game = buildGame();
-    const ram = cpc.memory.ram;
-    expect(ram[symbol('frames')]).toBeGreaterThan(0);
+    expect(aurora.cpc.memory.ram[aurora.symbol('frames')]).toBeGreaterThan(0);
+    const updates = auroraFirstHalf(aurora, inGameCode(aurora));
+    expectIntact(aurora);
+    expect(updates).toBeGreaterThan(QUARTER_MINUTE_UPDATES);
+  });
+
+  it('starts a game on wave 1 with three lives', () => {
+    const aurora = bootAurora();
+    const ram = aurora.cpc.memory.ram;
     aurora.input.run(1);
     start(aurora);
-    expect(ram[symbol('wave')]).toBe(1);
-    expect(ram[symbol('lives')]).toBe(3);
+    expect(ram[aurora.symbol('wave')]).toBe(1);
+    expect(ram[aurora.symbol('lives')]).toBe(3);
+  });
 
-    // half a minute of play with random keys, firing most of the time: the
-    // code stays as loaded, the game keeps updating, at 25 updates a second
-    const keys = [CpcKey.CursorLeft, CpcKey.CursorRight, CpcKey.CursorUp, CpcKey.CursorDown, CpcKey.Space];
-    let seed = 7;
-    const random = (): number => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-    let updates = 0;
-    for (let t = 0; t < 150; t++) {
-      const down = keys.filter(() => random() < 0.35);
-      if (random() < 0.7) down.push(CpcKey.Space);
-      const before = ram[symbol('ticks')];
-      aurora.input.hold(down, 0.2);
-      updates += (ram[symbol('ticks')] - before + 256) & 255;
-      expect(cpc.cpu.pc < 0x4000 || cpc.cpu.pc >= 0xc000).toBe(true);
-    }
-    const codeEnd = symbol('txt_press');
-    expect(ram.subarray(0x100, codeEnd)).toEqual(game.code.subarray(0, codeEnd - 0x100));
-    // the data after the variables too: palette, tables, font, sprites, music
-    const dataEnd = symbol('data_end');
-    expect(ram.subarray(symbol('palette'), dataEnd)).toEqual(game.code.subarray(symbol('palette') - 0x100));
-    expect(updates).toBeGreaterThan(30 * 20);
+  it('plays the second quarter of a minute without harm', () => {
+    const aurora = auroraHalfway();
+    const updates = playAurora(aurora, AURORA_HALF, AURORA_MOVES, inGameCode(aurora));
+    expectIntact(aurora);
+    expect(updates).toBeGreaterThan(QUARTER_MINUTE_UPDATES);
   });
 
   it('keeps IX in the routines its loops over raiders and shots call', () => {

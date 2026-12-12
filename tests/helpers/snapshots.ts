@@ -12,15 +12,8 @@ import { loadSnapshot } from '../../src/cpc/snapshot';
 import { KeyboardInput } from '../../src/input';
 import { nodeCpc6128 } from '../../scripts/roms';
 import { resumeDisc, type BootedDisc, type DiscOptions } from './boot-disc';
-import { bootReady, loadTitle, testRoms, type TitleId } from './machines';
-
-/** Each snapshot, and the test files that start from it. */
-export const SNAPSHOT_USERS = {
-  ready: ['firmware', 'basic-syntax', 'basic-examples', 'disks'],
-  aurora: ['aurora'],
-  bloblins: ['bloblins'],
-} as const;
-export type SnapshotName = keyof typeof SNAPSHOT_USERS;
+import { bootReady, testRoms, type TitleId } from './machines';
+import { snapshotCache, type SnapshotName } from './snapshot-makers';
 
 declare module 'vitest' {
   interface ProvidedContext {
@@ -29,7 +22,7 @@ declare module 'vitest' {
   }
 }
 
-const made = new Map<SnapshotName, Uint8Array>();
+let ready: Uint8Array | undefined;
 
 /** The snapshot the run made, if it did. */
 function provided(name: SnapshotName): Uint8Array | undefined {
@@ -39,13 +32,12 @@ function provided(name: SnapshotName): Uint8Array | undefined {
 
 /** A snapshot of a CPC 6128 just booted to the BASIC Ready prompt. */
 export function readySnapshot(): Uint8Array {
-  let snapshot = made.get('ready');
-  if (!snapshot) {
-    snapshot = provided('ready') ?? bootReady();
-    made.set('ready', snapshot);
-  }
-  return snapshot;
+  ready ??= provided('ready') ?? bootReady();
+  return ready;
 }
+
+/** A snapshot by name: the one the run made, or made the first time it is asked for. */
+export const snapshot = snapshotCache(provided);
 
 export interface ReadyCpc {
   cpc: Cpc;
@@ -74,17 +66,10 @@ export function readyCpc(snapshot: Uint8Array = readySnapshot(), { picture = fal
   return { cpc, input };
 }
 
-/** A snapshot of a game's title, loaded from its disc (see loadTitle()). */
-export async function titleSnapshot(id: TitleId): Promise<Uint8Array> {
-  let snapshot = made.get(id);
-  if (!snapshot) {
-    snapshot = provided(id) ?? (await loadTitle(id));
-    made.set(id, snapshot);
-  }
-  return snapshot;
-}
-
-/** A game at its title: each call resumes it in a new machine. */
-export async function gameAtTitle(id: TitleId): Promise<(options?: DiscOptions) => BootedDisc> {
-  return resumeDisc(id, await titleSnapshot(id));
+/** A game at a snapshot (its title unless told otherwise): each call resumes it in a new machine. */
+export async function gameAt(
+  id: TitleId,
+  name: SnapshotName = id,
+): Promise<(options?: DiscOptions) => BootedDisc> {
+  return resumeDisc(id, await snapshot(name));
 }
