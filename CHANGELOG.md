@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
 ### Added
 
 - Bloblins, a new game on the Disks screen: an original puzzle game in Z80 assembly.
@@ -15,6 +17,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The BASIC editor is one code window (#88). The listing sits on the CPC's blue screen,
+  under the stripes of the 6128's badge, with a block cursor and its row lit; the file name
+  is the window's tab (a dot marks unsaved changes), with New beside it, Keep, Save to A and
+  Download grouped, and **Start** named in words. A status bar gives the check's result, the
+  cursor's row and column, the number of rows and where the listing comes from; the problems
+  fold under it. Drive A, the listings kept in the browser and the examples share one panel
+  with a tab each (arrow keys move between them, the last one is kept); each entry shows its
+  icon, an example also what it shows, and an empty tab says how to fill it. On a phone the
+  listing comes first and the panel below it.
 - Issues and pull requests are named the GitHub way: an issue's title starts with its
   template's prefix (`[Feature]`, `[Bug]`, `[Game]`), a pull request's follows Conventional
   Commits (`feat(editor): ...`), Dependabot's too, and a pull request template says what to
@@ -61,15 +72,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The BASIC editor is one code window (#88). The listing sits on the CPC's blue screen,
-  under the stripes of the 6128's badge, with a block cursor and its row lit; the file name
-  is the window's tab (a dot marks unsaved changes), with New beside it, Keep, Save to A and
-  Download grouped, and **Start** named in words. A status bar gives the check's result, the
-  cursor's row and column, the number of rows and where the listing comes from; the problems
-  fold under it. Drive A, the listings kept in the browser and the examples share one panel
-  with a tab each (arrow keys move between them, the last one is kept); each entry shows its
-  icon, an example also what it shows, and an empty tab says how to fill it. On a phone the
-  listing comes first and the panel below it.
 - The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
   crawlers, not for playing offline (#68).
 
@@ -245,7 +247,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/ltoinel/ink6128/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ltoinel/ink6128/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ltoinel/ink6128/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/ltoinel/ink6128/compare/v1.0.0...v1.0.1
