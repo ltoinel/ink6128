@@ -21,7 +21,8 @@ src/
 │   ├── palette.ts        The 32 Gate Array colour codes
 │   ├── wait-states.ts    Gate Array wait states: CPC length of each instruction
 │   ├── snapshot.ts       .SNA snapshots (read v1–3, write v3)
-│   └── debugger.ts       Registers, disassembly, memory, step over for the debugger
+│   ├── debugger.ts       Registers, disassembly, memory, step over for the debugger
+│   └── symbols.ts        A disc's labels for the debugger: address to name and back
 ├── disk/
 │   ├── dsk.ts            .DSK parser (weak sectors), AMSDOS directory, start command
 │   ├── dsk-writer.ts     Extended .DSK writer, blank formatted discs
@@ -178,6 +179,15 @@ costs nothing otherwise; `run()` stops there and sets `breakpointHit`, and passe
 breakpoint when it resumes. `Cpc.stepInstruction()` runs one instruction with every chip
 clocked. Step over sets a temporary breakpoint after a `CALL`, `RST`, `DJNZ`, `HALT` or block
 instruction.
+
+A disc of `disks/` whose `build.ts` exports `buildWithSymbols()` gets its labels written by
+`npm run disks` as `public/disks/<id>.sym.json` (label: address, without the `EQU`
+constants), named by the `symbols` field of its entry in `index.json`. The page fetches the
+file when it starts the game (again, uncached, when the dev server rebuilds it) and the
+debugger uses it while that disc is in drive A: a label heads the line at its address, a
+jump or a call shows the name of where it goes, and the address fields take a label
+(`src/cpc/symbols.ts`). A hexadecimal number or a register name is read as before, even if
+a label has the same name.
 
 ## Sound
 

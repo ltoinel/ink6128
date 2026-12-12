@@ -5,7 +5,8 @@ import { renderIcons } from './ui/icons';
 import { createRenderer, type Renderer } from './ui/renderer';
 import { createDrives, type DrivePanel } from './ui/drives';
 import { bindGames } from './ui/games';
-import { launchGame, sharedGame, type GameHost, type GameListing } from './ui/game-list';
+import { launchGame, sharedGame, symbolsInUse, type GameHost, type GameListing } from './ui/game-list';
+import type { SymbolTable } from './cpc/symbols';
 import { DISC_BUILT_EVENT, DISC_FAILED_EVENT, discTitle, rebootsAfterBuild } from './ui/disc-reload';
 import { fileKind } from './ui/file-kind';
 import { siteRoot, t } from './i18n/i18n';
@@ -266,6 +267,8 @@ function bindTabs(emulator: Emulator): Tabs {
 
 /** The game last started from the Disks screen or a shared link. */
 let startedGame: GameListing | undefined;
+/** Its program's labels (npm run disks writes them for a disc assembled from Z80 sources). */
+let startedSymbols: SymbolTable | undefined;
 
 /** What the Disks screen and shared links do with a game: insert it, restart, show the emulator. */
 function gameHost(emulator: Emulator): GameHost {
@@ -280,8 +283,10 @@ function gameHost(emulator: Emulator): GameHost {
     flash: (text) => {
       emulator.flash(text);
     },
-    started: (game) => {
+    started: (game, symbols) => {
       startedGame = game;
+      startedSymbols = symbols;
+      emulator.debugger.update();
     },
   };
 }
@@ -319,6 +324,8 @@ function bindDiscRebuilds(
 
 /** The Disks screen: the discs built next to the page (npm run disks), started in one click. */
 function bindDisks(emulator: Emulator): Promise<GameListing[]> {
+  // The debugger names addresses with the started game's labels while its disc is in drive A.
+  emulator.debugger.symbols = () => symbolsInUse(startedGame, startedSymbols, emulator.drives[0].fileName);
   return bindGames(byId('games'), gameHost(emulator)).then((games) => {
     byId('games')
       .querySelector<HTMLElement>('.disks-empty')

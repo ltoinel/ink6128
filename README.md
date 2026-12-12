@@ -52,7 +52,8 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
   shows them), save them back, and keep listings in the browser. Syntax errors are marked
   while you type. `npm run mkdisk` builds discs from the command line.
 - 🐞 **Debugger** (tab under the screen): Z80 disassembler, breakpoints, step into / over,
-  registers, flags, stack and memory views.
+  registers, flags, stack and memory views. A game of the Disks screen written in Z80
+  assembly brings its labels: the code shows them, and a breakpoint can be set by name.
 - 🔊 **Sound**: AY-3-8912 with three tone channels, noise, all 16 envelope shapes, CPC stereo
   wiring (A left, B centre, C right), played through Web Audio. Machine sounds besides: the
   disc drive's motor hum and head steps, and key clicks (**Drive sounds** turns them off).

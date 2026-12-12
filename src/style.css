@@ -1147,6 +1147,15 @@ kbd {
 .debugger .address {
   color: var(--muted);
 }
+.debugger-code li.label {
+  display: block;
+  padding-left: 28px;
+  color: #7fd4ff;
+  font-weight: 600;
+}
+.debugger .symbol {
+  color: #7fd4ff;
+}
 .debugger-code .bytes {
   overflow: hidden;
   color: var(--muted);

@@ -1,6 +1,7 @@
 import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
+import type { SymbolTable } from '../cpc/symbols';
 import { hex16 } from '../z80/disasm';
 import { child } from './dom';
 import { onShortcut, type Shortcut } from './shortcuts';
@@ -83,6 +84,9 @@ export class DebuggerPanel {
     return !this.root.hidden;
   }
 
+  /** The labels of the program running, when its disc came with them (npm run disks). */
+  symbols: () => SymbolTable | undefined = () => undefined;
+
   /** Brings the panel into view (it lives in a tab). */
   show?: () => void;
 
@@ -142,7 +146,7 @@ export class DebuggerPanel {
     const input = form.elements.namedItem('address') as HTMLInputElement | null;
     if (!input) return;
     const kind: Form = named(FORMS, form.dataset.form, 'form');
-    const address = parseAddress(input.value, this.debug.registers());
+    const address = parseAddress(input.value, this.debug.registers(), this.symbols());
     input.classList.toggle('invalid', address === undefined);
     if (address === undefined) return;
     switch (kind) {
@@ -190,6 +194,7 @@ export class DebuggerPanel {
   private renderCode(): void {
     const pc = this.cpc.cpu.pc;
     const lines = this.debug.disassembly(CODE_LINES, this.codeAddress ?? pc);
+    const symbols = this.symbols();
     field(this.root, 'code').innerHTML = lines
       .map((line) => {
         const classes = [
@@ -197,11 +202,16 @@ export class DebuggerPanel {
           this.cpc.breakpoints.has(line.address) ? 'breakpoint' : '',
         ].join(' ');
         const bytes = line.bytes.map((b) => plain(b, 2)).join(' ');
+        // Label names are letters, digits, _ . and @ (parseSymbols keeps no other): no escaping needed.
+        const label = symbols?.labelAt(line.address);
+        const target = symbols?.jumpTarget(line.text);
         return (
+          (label ? `<li class="label" data-address="${line.address}">${label}:</li>` : '') +
           `<li class="${classes}" data-address="${line.address}">` +
           `<span class="gutter" title="${t('debugger.toggle')}"></span>` +
           `<span class="address">${plain(line.address, 4)}</span>` +
-          `<span class="bytes">${bytes}</span><span class="text">${line.text}</span></li>`
+          `<span class="bytes">${bytes}</span><span class="text">${line.text}` +
+          `${target ? ` <span class="symbol">${target}</span>` : ''}</span></li>`
         );
       })
       .join('');
@@ -220,12 +230,14 @@ export class DebuggerPanel {
 
   private renderBreakpoints(): void {
     const breakpoints = this.debug.breakpoints();
+    const symbols = this.symbols();
     field(this.root, 'breakpoints').innerHTML = breakpoints.length
       ? breakpoints
-          .map(
-            (address) =>
-              `<li data-address="${address}" data-kind="breakpoint" title="Remove">${hex16(address)} ✕</li>`,
-          )
+          .map((address) => {
+            const label = symbols?.labelAt(address);
+            const name = label ? ` <span class="symbol">${label}</span>` : '';
+            return `<li data-address="${address}" data-kind="breakpoint" title="Remove">${hex16(address)}${name} ✕</li>`;
+          })
           .join('')
       : `<li class="empty">${t('debugger.noBreakpoints')}</li>`;
   }
