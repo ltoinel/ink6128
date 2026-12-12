@@ -14,6 +14,7 @@ export default defineConfig({
       exclude: [
         'src/main.ts',
         'src/audio.ts',
+        'src/audio-worklet.ts',
         ...[
           'basic-editor',
           'debugger-panel',

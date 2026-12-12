@@ -193,7 +193,8 @@ class Emulator {
     const running = !this.paused;
     if (running) {
       this.pollGamepad();
-      this.cpc.run(Math.round(elapsed * T_STATES_PER_MS));
+      // The audio clock sets the pace: the CPC runs up to 0.5 % faster or slower (AudioOutput.rate).
+      this.cpc.run(Math.round(elapsed * T_STATES_PER_MS * this.audio.rate));
       this.audio.play(this.cpc.psg.takeSamples());
       this.tape.update();
       if (this.cpc.breakpointHit !== undefined) this.debugger.onBreak();
