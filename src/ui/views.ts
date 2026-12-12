@@ -50,6 +50,15 @@ export class ViewRouter {
     this.shown = view;
   }
 
+  /**
+   * The CPC has started: on the Emulator screen, the CPC screen takes the focus so
+   * that keys reach the CPC without a click, unless the user has meanwhile put the
+   * focus somewhere else (a link, a button) while the ROMs were loading.
+   */
+  machineStarted(focusTaken: boolean): void {
+    if (this.shown === 'emulator' && !focusTaken) this.host.focus('emulator');
+  }
+
   /** The hash changed (a link of the top bar, an anchor of the help, Back). */
   hashChanged(): void {
     const hash = this.host.hash;

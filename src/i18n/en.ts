@@ -11,7 +11,6 @@ export const en = {
   'status.running': 'Running: CPC 6128 · 128K · BASIC 1.1',
   'status.paused': 'Paused',
   'screen.loading': 'Loading ROMs…',
-  'screen.focus': 'Click to focus the CPC',
   'screen.noRom': 'ROM not found: the CPC 6128 firmware could not be loaded.',
   'crash.message': 'The emulator stopped on an error: {error}',
   'crash.reset': 'Reset the CPC',
