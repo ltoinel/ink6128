@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The service worker keeps each build in a cache of its own and deletes the older ones when
+  it takes over, instead of one cache growing with every deployment (#73). The disc list,
+  the discs' labels and the BASIC examples come from the network first, so a new disc shows
+  on the first visit after it is deployed, and from the cache offline.
+
 - Steadier sound (#71): playback starts once 3 CPC frames (60 ms) of sound are queued, and
   again after the queue runs dry, and the queue level the audio worklet reports steers the
   emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
@@ -14,14 +19,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the steering are unit-tested (`src/ui/audio-queue.ts`).
 - Faster, steadier tests (#72): the firmware boots and the games load once for the whole
   run, in `tests/global-setup.ts` outside the coverage, and each test resumes a snapshot
-  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once, and
-  the long play-throughs of Aurora Rescue and Bloblins are split in halves, the second
-  resuming a snapshot of where the first ends. The
-  machines of the tests draw no picture unless the test looks at it (`Video.drawsPicture`, about
-  40 % of the emulation). The Gate Array wait states of an instruction are kept by bus
-  pattern rather than worked out again each time, which makes the emulation about a quarter
-  faster under coverage. The suite takes about half the CPU time, and no test or hook may
-  take more than 30 seconds.
+  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once, and the
+  long play-throughs of Aurora Rescue and Bloblins are split in halves, the second resuming
+  a snapshot of where the first ends. The machines of the tests draw no picture unless the
+  test looks at it (`Video.drawsPicture`, about 40 % of the emulation). The Gate Array wait
+  states of an instruction are kept by bus pattern rather than worked out again each time,
+  which makes the emulation about a quarter faster under coverage. The suite takes about
+  half the CPU time, and no test or hook may take more than 30 seconds.
+- `SECURITY.md` says which versions are supported and how to report a vulnerability
+  (GitHub private vulnerability reporting), and `docs/ARCHITECTURE.md` is up to date: the
+  Bloblins disc, every test file by level, the approximated timing of the interrupt
+  acknowledge, and what a save state leaves out (#73).
 
 ### Fixed
 
@@ -29,6 +37,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation stopped in the CPC frame, mixing the top of a new frame with the bottom of the
   old one, and with 50 Hz emulated on a 60 Hz screen the seam moved. The video now draws
   into one buffer while the other holds the last whole frame, and swaps them at VSYNC.
+- An error in the frame loop no longer leaves a frozen screen with the error only in the
+  console (#73): the loop stops and an overlay shows the error, with buttons to reset the
+  CPC or reload the page.
+- The screen comes back after the browser loses the WebGL context (a GPU reset, too many
+  contexts) (#73): the renderer rebuilds its programs and texture and shows the last frame
+  again, even while paused. A frame drawn between the loss and its event no longer throws.
+- The view routing and the command typed after a boot left `src/main.ts` for tested
+  DOM-free modules (`src/ui/views.ts`, `src/ui/boot-command.ts`, `src/ui/frame-loop.ts`).
+  A reset by hand now drops a command still waiting to be typed (#73).
+
+### Security
+
+- A Content-Security-Policy in the page and the language pages (#73): only the site's own
+  scripts, styles, pictures and data load, with no eval, no inline script and no plug-in.
+- A crafted .cdt can no longer exhaust memory (#73): a tape holds at most 16 million pulses
+  (over an hour of signal), and a file larger than any real one (8 MB for a disc, 16 MB for
+  a tape, 1 MB for a snapshot) is refused unread, with a translated message.
+- The site deploys only once CI has passed on main, and deploys the commit CI tested (#73).
 
 ## [1.4.0] - 2026-12-12
 

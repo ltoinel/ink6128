@@ -15,10 +15,13 @@ import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
 import { Tabs } from './ui/tabs';
-import { byId, errorText } from './ui/dom';
+import { byId, child, errorText } from './ui/dom';
 import { listenShortcuts, onShortcut } from './ui/shortcuts';
 import { StatusBar } from './ui/status-bar';
 import { Toolbar } from './ui/toolbar';
+import { BootCommand } from './ui/boot-command';
+import { FrameLoop } from './ui/frame-loop';
+import { ViewRouter, VIEWS, type View } from './ui/views';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -29,8 +32,6 @@ const AMSDOS_ROM_URL = `${ROOT}roms/amsdos.rom`;
 /** Longest slice of time emulated in one go, so a background tab does not have to catch up. */
 const MAX_FRAME_MS = 100;
 const T_STATES_PER_MS = CPU_CLOCK / 1000;
-/** Frames from a reset to BASIC's prompt, after which typed keys are taken (1.5 s). */
-const BOOT_FRAMES = 75;
 
 /** The parts of the page around the screen. */
 interface Page {
@@ -38,6 +39,8 @@ interface Page {
   readonly monitor: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayText: HTMLElement;
+  /** Shown when a frame fails: the error, and buttons to reset the CPC or reload the page. */
+  readonly crash: HTMLElement;
 }
 
 function findPage(): Page {
@@ -46,6 +49,7 @@ function findPage(): Page {
     monitor: byId('monitor'),
     overlay: byId('overlay'),
     overlayText: byId('overlay-text'),
+    crash: byId('crash'),
   };
 }
 
@@ -67,7 +71,12 @@ class Emulator {
   readonly tape: TapePanel;
   readonly debugger: DebuggerPanel;
   /** A command to type once the CPC has started (see boot). */
-  private startup: { frames: number; command: string } | undefined;
+  private readonly bootCommand = new BootCommand();
+  private readonly loop: FrameLoop;
+  /** Called when a frame fails and the loop stops. */
+  onCrash = (error: unknown): void => {
+    console.error(error);
+  };
   private lastTime = performance.now();
   private drawnFrame = -1;
 
@@ -88,10 +97,8 @@ class Emulator {
     };
     cpc.onFrame = () => {
       this.input.tick();
-      if (this.startup && --this.startup.frames <= 0) {
-        this.input.typeText(this.startup.command);
-        this.startup = undefined;
-      }
+      const command = this.bootCommand.frame();
+      if (command) this.input.typeText(command);
     };
     this.toolbar = new Toolbar(
       {
@@ -115,6 +122,15 @@ class Emulator {
     this.tape = new TapePanel(byId('tape'), cpc, typeAndFocus, notify);
     this.snapshots = bindSnapshots(cpc, byId('states'), notify);
     this.debugger = new DebuggerPanel(byId('debugger'), cpc, this);
+    this.loop = new FrameLoop(
+      this.frame,
+      (step) => requestAnimationFrame(step),
+      (error) => {
+        // The drive hum would go on over a stopped machine.
+        this.audio.setMotor(false);
+        this.onCrash(error);
+      },
+    );
   }
 
   /** Shows a short message in the status bar. */
@@ -143,7 +159,13 @@ class Emulator {
 
   start(): void {
     this.status.show(this.paused);
-    requestAnimationFrame(this.frame);
+    this.loop.start();
+  }
+
+  /** After a failed frame: resets the CPC and runs the loop again. */
+  restart(): void {
+    this.reset();
+    this.loop.start();
   }
 
   /** Gives the keyboard back to the CPC. */
@@ -170,6 +192,7 @@ class Emulator {
   }
 
   reset(): void {
+    this.bootCommand.cancel();
     this.input.releaseAll();
     this.cpc.reset();
     this.debugger.update();
@@ -180,7 +203,7 @@ class Emulator {
   boot(command: string): void {
     this.reset();
     if (this.paused) this.togglePause();
-    this.startup = { frames: BOOT_FRAMES, command: `${command}\n` };
+    this.bootCommand.schedule(command);
   }
 
   typeText(text: string): void {
@@ -208,7 +231,6 @@ class Emulator {
     const fresh = this.cpc.frameCount !== this.drawnFrame;
     this.renderer.draw(fresh ? this.cpc.video.frameBuffer : undefined);
     this.drawnFrame = this.cpc.frameCount;
-    requestAnimationFrame(this.frame);
   };
 }
 
@@ -235,7 +257,7 @@ function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
       driveA.insert(disk, name);
     },
     type: (text) => {
-      showView('emulator');
+      router.show('emulator');
       emulator.typeText(text);
       emulator.focus();
     },
@@ -252,7 +274,30 @@ function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
     page.overlay.classList.add('hidden');
     emulator.focus();
   });
+  bindCrash(emulator, page.crash);
   return games;
+}
+
+/** The error overlay: a failed frame stops the machine and says so, with a way out. */
+function bindCrash(emulator: Emulator, crash: HTMLElement): void {
+  const text = child(crash, '[data-crash=text]');
+  const resetButton = child(crash, '[data-crash=reset]');
+  const reloadButton = child(crash, '[data-crash=reload]');
+  emulator.onCrash = (error) => {
+    console.error(error);
+    text.textContent = t('crash.message', { error: errorText(error) });
+    resetButton.textContent = t('crash.reset');
+    reloadButton.textContent = t('crash.reload');
+    crash.hidden = false;
+    resetButton.focus();
+  };
+  resetButton.addEventListener('click', () => {
+    crash.hidden = true;
+    emulator.restart();
+  });
+  reloadButton.addEventListener('click', () => {
+    location.reload();
+  });
 }
 
 /** The tab bar under the screen: drives, tape, states and the debugger. */
@@ -280,7 +325,7 @@ function gameHost(emulator: Emulator): GameHost {
       emulator.drives[0].insert(disk, name);
     },
     boot: (command) => {
-      showView('emulator');
+      router.show('emulator');
       emulator.boot(command);
     },
     flash: (text) => {
@@ -364,40 +409,40 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
   });
 }
 
-const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
 /** Lists the files of drive A in the editor, once it is bound. */
 let refreshEditor = (): void => undefined;
-type View = (typeof VIEWS)[number];
 
-/** Shows one screen of the page; the URL hash (#emulator, #editor) remembers it. */
-function showView(view: View): void {
-  // #help-keyboard and the like are anchors inside the help screen.
-  if (!location.hash.startsWith(`#${view}`)) history.replaceState(null, '', `#${view}`);
-  for (const name of VIEWS) {
-    byId(`view-${name}`).hidden = name !== view;
-    const link = document.querySelector(`[data-view="${name}"]`);
-    if (name === view) link?.setAttribute('aria-current', 'page');
-    else link?.removeAttribute('aria-current');
-  }
-  if (view === 'editor') {
-    refreshEditor();
-    byId('basic-editor').querySelector('textarea')?.focus();
-  }
-}
+/** Shows one screen of the page at a time (src/ui/views.ts decides which). */
+const router = new ViewRouter({
+  get hash() {
+    return location.hash;
+  },
+  replaceHash: (hash) => {
+    history.replaceState(null, '', hash);
+  },
+  display: (view) => {
+    for (const name of VIEWS) {
+      byId(`view-${name}`).hidden = name !== view;
+      const link = document.querySelector(`[data-view="${name}"]`);
+      if (name === view) link?.setAttribute('aria-current', 'page');
+      else link?.removeAttribute('aria-current');
+    }
+    if (view === 'editor') {
+      refreshEditor();
+      byId('basic-editor').querySelector('textarea')?.focus();
+    }
+  },
+  focus: focusView,
+  scrollTo: (id) => {
+    document.getElementById(id)?.scrollIntoView();
+  },
+});
 
 function bindViews(): void {
-  const fromHash = (): View => VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? 'emulator';
-  let shown = fromHash();
   window.addEventListener('hashchange', () => {
-    const view = fromHash();
-    showView(view);
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    // A screen chosen from the top bar: the focus goes to it, so that the keyboard
-    // and screen reader carry on from there (the editor already focuses its listing).
-    if (view !== shown && location.hash === `#${view}` && view !== 'editor') focusView(view);
-    shown = view;
+    router.hashChanged();
   });
-  showView(shown);
+  router.start();
   // The skip link goes to the main content without changing the screen (#main is no screen).
   document.querySelector('.skip-link')?.addEventListener('click', (event) => {
     event.preventDefault();
