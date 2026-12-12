@@ -248,6 +248,7 @@ export const de: Translation = {
   'debugger.toggle': 'Haltepunkt umschalten',
   'debugger.jump': 'Ab {address} disassemblieren',
   'debugger.noBreakpoints': 'Keine: klicke auf eine Codezeile',
+  'debugger.remove': 'Diesen Haltepunkt entfernen',
   'games.play': '{title} spielen',
   'games.copyLink': 'Link kopieren',
   'games.linkCopied': 'Link kopiert: teile ihn, um das Spiel direkt zu starten',

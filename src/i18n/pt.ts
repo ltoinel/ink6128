@@ -247,6 +247,7 @@ export const pt: Translation = {
   'debugger.toggle': 'Ativar/desativar ponto de paragem',
   'debugger.jump': 'Desmontar a partir de {address}',
   'debugger.noBreakpoints': 'Nenhum: clique numa linha de código',
+  'debugger.remove': 'Remover este ponto de paragem',
   'games.play': 'Jogar {title}',
   'games.copyLink': 'Copiar ligação',
   'games.linkCopied': 'Ligação copiada: partilhe-a para iniciar o jogo diretamente',

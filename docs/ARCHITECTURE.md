@@ -55,6 +55,8 @@ src/
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── audio-queue.ts    The worklet's sound queue, pre-roll, rate steering       │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
+│   ├── basic-examples.ts The BASIC examples next to the page (basic/), loaded     │
+│   ├── editor-status.ts  The editor's cursor place, row count and open tab        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
@@ -92,6 +94,8 @@ scripts/
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── play.ts               Plays a disc headless: actions, shots, profile (npm run play)
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries
+├── build-basic.ts        Checks basic/*.bas and copies them to public/basic/ (npm run basic)
+├── run-basic.ts          Runs a BASIC listing headless from a booted CPC, keeps what it prints
 ├── page-texts.ts         Lists the page texts marked for translation (data-i18n)
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 ├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
@@ -126,7 +130,6 @@ Chips never reference `Cpc`: they receive what they need through small interface
   and `BusTimer` (`wait-states.ts`) works out its real length: `PUSH` 4 µs,
   `OUT (C),r` 4, `EX (SP),HL` 6… An I/O write first brings the screen up to the moment it
   happens within the instruction, so palette and CRTC changes land on the right character.
-  `Cpc.exactTiming = false` falls back to rounding each instruction up to 1 µs.
 - For every microsecond, `Video.renderChar()` draws one CRTC character (two bytes, 16
   mode-2 pixels) and `Crtc.clock()` advances; the PSG advances by the same amount.
 - The CRTC's sync pulses drive the Gate Array and the monitor's beam position. A mode

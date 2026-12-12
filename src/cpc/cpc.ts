@@ -88,11 +88,6 @@ export class Cpc implements Z80Bus, CrtcListener {
   private charsDone = 0;
   /** Refresh register when the current instruction started. */
   private rAtStart = 0;
-  /**
-   * Gate Array wait states, access by access (true), or every instruction
-   * simply rounded up to a whole microsecond (false, the old approximation).
-   */
-  exactTiming = true;
 
   constructor(roms: CpcRoms, options: CpcOptions = {}) {
     this.memory = new Memory(roms);
@@ -168,7 +163,8 @@ export class Cpc implements Z80Bus, CrtcListener {
     this.busTimer.reset();
     this.charsDone = 0;
     const tStates = this.cpu.step();
-    if (!this.exactTiming || this.busTimer.interrupt) return Math.ceil(tStates / T_STATES_PER_US);
+    // An interrupt acknowledge is not timed access by access: its length is rounded up to a microsecond.
+    if (this.busTimer.interrupt) return Math.ceil(tStates / T_STATES_PER_US);
     return this.busTimer.instructionUs(this.opcodeFetchesSoFar(), tStates);
   }
 
@@ -187,7 +183,7 @@ export class Cpc implements Z80Bus, CrtcListener {
    * right character, which raster effects rely on.
    */
   private catchUpVideo(): void {
-    if (!this.exactTiming || this.busTimer.interrupt) return;
+    if (this.busTimer.interrupt) return;
     this.clockVideo(this.busTimer.latestAccessUs(this.opcodeFetchesSoFar()));
   }
 

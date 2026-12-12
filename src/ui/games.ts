@@ -4,19 +4,9 @@
  * and types the command that starts it.
  */
 import { t } from '../i18n/i18n';
+import { make } from './dom';
 import { errorText } from './fetch';
 import { gamesUrl, gameLink, launchGame, loadGameList, type GameHost, type GameListing } from './game-list';
-
-function make<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 /**
  * A 3" disc as Amstrad made them: black ribbed case, the oval head window at

@@ -247,6 +247,7 @@ export const es: Translation = {
   'debugger.toggle': 'Activar o quitar punto de interrupción',
   'debugger.jump': 'Desensamblar desde {address}',
   'debugger.noBreakpoints': 'Ninguno: haz clic en una línea de código',
+  'debugger.remove': 'Quitar este punto de interrupción',
   'games.play': 'Jugar a {title}',
   'games.copyLink': 'Copiar enlace',
   'games.linkCopied': 'Enlace copiado: compártelo para iniciar el juego directamente',

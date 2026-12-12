@@ -43,3 +43,21 @@ export function bindFileInput(root: ParentNode, onFile: (file: File) => void): (
     input.click();
   };
 }
+
+/**
+ * A new element with its class and, when given, its text and attributes.
+ * Text goes in as text, never as HTML: names read from a file or a
+ * translation cannot break the markup.
+ */
+export function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string,
+  attributes: Readonly<Record<string, string | number>> = {},
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+  return node;
+}

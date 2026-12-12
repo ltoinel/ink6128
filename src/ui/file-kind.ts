@@ -72,3 +72,8 @@ export async function openOrReport<T>(
   notify(t('file.refused', { name: file.name, reason: opened.refused }));
   return undefined;
 }
+
+/** The name of a snapshot saved to the computer: the moment it was taken, usable as a file name on any system. */
+export function snapshotFileName(when: Date): string {
+  return `ink6128-${when.toISOString().slice(0, 19).replace(/:/g, '-')}.sna`;
+}

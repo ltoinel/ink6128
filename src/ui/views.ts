@@ -6,6 +6,9 @@
 export const VIEWS = ['emulator', 'disks', 'editor', 'help'] as const;
 export type View = (typeof VIEWS)[number];
 
+/** The event a screen's element receives when the router shows it (the editor lists drive A then). */
+export const VIEW_SHOWN = 'viewshown';
+
 /** The screen a URL hash shows: #help-keyboard is an anchor inside help, anything unknown is the emulator. */
 export function viewOfHash(hash: string): View {
   return VIEWS.find((view) => hash.startsWith(`#${view}`)) ?? 'emulator';
