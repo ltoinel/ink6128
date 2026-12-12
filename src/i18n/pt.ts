@@ -200,7 +200,10 @@ export const pt: Translation = {
   'page.title': 'Ink6128: emulador Amstrad CPC 6128 no seu navegador',
   'page.heading': 'Ink6128, um emulador Amstrad CPC 6128 no seu navegador',
   'page.description':
-    'Jogue e programe o Amstrad CPC 6128 no seu navegador: Locomotive BASIC, disquetes .dsk, cassetes .cdt, estados guardados, joystick, filtro CRT e jogos gratuitos. Código aberto, funciona offline.',
+    'Jogue e programe o Amstrad CPC 6128 no seu navegador: Locomotive BASIC, disquetes .dsk, cassetes .cdt, filtro CRT e jogos gratuitos. Funciona offline.',
+  'page.imageAlt': 'Ink6128 a mostrar o ecrã Ready do BASIC 1.1 de um Amstrad CPC 6128 emulado',
+  'page.noscript':
+    'O Ink6128 é um emulador do Amstrad CPC 6128 que funciona no seu navegador: ative o JavaScript para o usar.',
   'status.booting': 'A arrancar',
   'status.running': 'Em execução: CPC 6128 · 128K · BASIC 1.1',
   'status.paused': 'Em pausa',

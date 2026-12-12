@@ -61,17 +61,19 @@ export interface MetaTag {
 /** The head of a language's page. */
 export interface PageMeta {
   readonly title: string;
-  /** The canonical address, also og:url. */
+  /** The page's own address: its canonical link and og:url, written by the build only. */
   readonly address: string;
-  /** The <meta> tags whose content depends on the language. */
+  /** The <meta> tags whose content is in the language. */
   readonly tags: readonly MetaTag[];
+  /** The og:locale:alternate tags: the locales of the other languages, never the page's own. */
+  readonly alternateLocales: readonly string[];
 }
 
-/** The title, the canonical address and the language's <meta> tags of its page. */
+/** The title, the address and the language's <meta> tags of its page. */
 export function pageMeta(language: Language): PageMeta {
   const title = languageText(language, 'page.title');
   const description = languageText(language, 'page.description');
-  const address = languageAddress(language);
+  const imageAlt = languageText(language, 'page.imageAlt');
   const tag = (attribute: MetaTag['attribute'], name: string, content: string): MetaTag => ({
     attribute,
     name,
@@ -79,15 +81,19 @@ export function pageMeta(language: Language): PageMeta {
   });
   return {
     title,
-    address,
+    address: languageAddress(language),
     tags: [
       tag('name', 'description', description),
       tag('property', 'og:title', title),
       tag('property', 'og:description', description),
-      tag('property', 'og:url', address),
+      tag('property', 'og:image:alt', imageAlt),
       tag('property', 'og:locale', LOCALES[language]),
       tag('name', 'twitter:title', title),
       tag('name', 'twitter:description', description),
+      tag('name', 'twitter:image:alt', imageAlt),
     ],
+    alternateLocales: (Object.keys(LOCALES) as Language[])
+      .filter((code) => code !== language)
+      .map((code) => LOCALES[code]),
   };
 }

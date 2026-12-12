@@ -33,6 +33,32 @@ function setMeta(html: string, attribute: string, name: string, value: string): 
   return html.replace(meta, `$1${escapeAttribute(value)}$2`);
 }
 
+/** Replaces the og:locale:alternate tags with one per locale, right after og:locale. */
+export function setAlternateLocales(html: string, locales: readonly string[]): string {
+  const stripped = html.replace(
+    /\n[ \t]*<meta\s+property="og:locale:alternate"\s+content="[^"]*"\s*\/>/g,
+    '',
+  );
+  const locale = /(\n([ \t]*)<meta\s+property="og:locale"\s+content="[^"]*"\s*\/>)/;
+  if (!locale.test(stripped)) throw new Error('No <meta property="og:locale">');
+  return stripped.replace(locale, (line: string, _match: string, indent: string) =>
+    [
+      line,
+      ...locales.map((code) => `\n${indent}<meta property="og:locale:alternate" content="${code}" />`),
+    ].join(''),
+  );
+}
+
+/** The sitemap with each address's last change: the day of the build (search engines read lastmod). */
+export function withLastmod(sitemap: string, date: string): string {
+  return sitemap
+    .replace(/\s*<lastmod>[^<]*<\/lastmod>/g, '')
+    .replace(
+      /([ \t]*)<loc>([^<]*)<\/loc>/g,
+      (loc: string, indent: string) => `${loc}\n${indent}<lastmod>${date}</lastmod>`,
+    );
+}
+
 function setLink(html: string, rel: string, href: string): string {
   const link = new RegExp(`(<link\\s+rel="${rel}"\\s+href=")[^"]*(")`);
   if (!link.test(html)) throw new Error(`No <link rel="${rel}">`);
@@ -84,7 +110,9 @@ export function translatePage(html: string, language: Exclude<Language, 'en'>): 
   page = page.replace(/<html lang="en">/, `<html lang="${language}">`);
   page = page.replace(/<title>[^<]*<\/title>/, `<title>${meta.title}</title>`);
   for (const { attribute, name, content } of meta.tags) page = setMeta(page, attribute, name, content);
+  page = setMeta(page, 'property', 'og:url', meta.address);
   page = setLink(page, 'canonical', meta.address);
+  page = setAlternateLocales(page, meta.alternateLocales);
   page = withStructuredData(page, language);
   // The page sits one folder down: ./assets/x.js becomes ../assets/x.js.
   return page.replace(/(\s(?:src|href)=")\.\//g, '$1../');
@@ -108,6 +136,8 @@ export function languagePages(): Plugin {
     },
     // Once Vite has written index.html with its final asset names.
     closeBundle() {
+      const sitemap = join(outDir, 'sitemap.xml');
+      writeFileSync(sitemap, withLastmod(readFileSync(sitemap, 'utf8'), buildFacts(root).dateModified));
       const html = readFileSync(join(outDir, 'index.html'), 'utf8');
       for (const language of OTHER_LANGUAGES) {
         mkdirSync(join(outDir, language), { recursive: true });

@@ -200,7 +200,10 @@ export const it: Translation = {
     'Firmware del CPC © Amstrad / Locomotive Software, distribuito con autorizzazione per gli emulatori. Non affiliato ad Amstrad.',
   'page.title': 'Ink6128: emulatore Amstrad CPC 6128 nel tuo browser',
   'page.description':
-    "Gioca e programma l'Amstrad CPC 6128 nel tuo browser: Locomotive BASIC, dischi .dsk, cassette .cdt, salvataggi di stato, joystick, filtro CRT e giochi gratuiti. Open source, funziona anche offline.",
+    "Gioca e programma l'Amstrad CPC 6128 nel tuo browser: Locomotive BASIC, dischi .dsk, cassette .cdt, filtro CRT e giochi gratuiti. Funziona anche offline.",
+  'page.imageAlt': 'Ink6128 mostra la schermata Ready del BASIC 1.1 di un Amstrad CPC 6128 emulato',
+  'page.noscript':
+    'Ink6128 è un emulatore di Amstrad CPC 6128 che funziona nel tuo browser: attiva JavaScript per usarlo.',
   'page.heading': 'Ink6128, un emulatore Amstrad CPC 6128 nel tuo browser',
   'status.booting': 'Avvio',
   'status.running': 'In esecuzione: CPC 6128 · 128K · BASIC 1.1',

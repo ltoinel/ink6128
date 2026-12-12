@@ -8,7 +8,10 @@ export const de: Translation = {
   'nav.help': 'Hilfe',
   'page.heading': 'Ink6128, ein Amstrad CPC 6128 Emulator in deinem Browser',
   'page.description':
-    'Spiele und programmiere den Amstrad CPC 6128 in deinem Browser: Locomotive BASIC, .dsk-Disketten, .cdt-Kassetten, Spielstände, Joystick, Röhrenfilter und kostenlose Spiele. Open Source, funktioniert offline.',
+    'Spiele und programmiere den Amstrad CPC 6128 im Browser: Locomotive BASIC, .dsk-Disketten, .cdt-Kassetten und kostenlose Spiele. Funktioniert offline.',
+  'page.imageAlt': 'Ink6128 zeigt den Ready-Bildschirm von BASIC 1.1 eines emulierten Amstrad CPC 6128',
+  'page.noscript':
+    'Ink6128 ist ein Amstrad CPC 6128 Emulator, der in deinem Browser läuft: Bitte aktiviere JavaScript, um ihn zu nutzen.',
   'page.language': 'Sprache',
   'nav.machine': 'Rechner',
   'toolbar.reset.title': 'Reset: Rechner zurücksetzen',
