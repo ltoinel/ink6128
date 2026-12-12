@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
   sound is dropped at 150 ms. The worklet is its own TypeScript module, and its queue and
   the steering are unit-tested (`src/ui/audio-queue.ts`).
+- `SECURITY.md` says which versions are supported and how to report a vulnerability
+  (GitHub private vulnerability reporting), and `docs/ARCHITECTURE.md` is up to date: the
+  Bloblins disc, every test file by level, the approximated timing of the interrupt
+  acknowledge, and what a save state leaves out (#73).
 
 ### Fixed
 
