@@ -17,9 +17,12 @@ import { readyCpc, readySnapshot } from './helpers/snapshots';
 
 /**
  * End-to-end tests running the real Amstrad firmware. They need the ROM
- * committed in public/roms. The firmware boots once for the file: each test
+ * committed in public/roms. The firmware boots once for the run: each test
  * starts from a snapshot of its Ready prompt.
  */
+/** How often a test that waits for the screen looks at it, in seconds of the CPC's time. */
+const CHECK_SECONDS = 0.1;
+
 describe('CPC 6128 with the Amstrad firmware', () => {
   const roms = testRoms();
   let cpc: Cpc;
@@ -32,6 +35,22 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     while (input.pending > 0) cpc.run(CPU_CLOCK / 50);
     cpc.run(seconds * CPU_CLOCK);
   };
+  /**
+   * Types text, then lets BASIC run until the screen shows what the test
+   * expects, for at most this long: the assertions that follow check it.
+   */
+  const typeUntil = (text: string, shown: (lines: string[]) => boolean, seconds: number): void => {
+    type(text, 0);
+    for (let t = 0; t < seconds && !shown(screen()); t += CHECK_SECONDS) cpc.run(CHECK_SECONDS * CPU_CLOCK);
+  };
+  const showing =
+    (text: string) =>
+    (lines: string[]): boolean =>
+      lines.join('\n').includes(text);
+  const showingLine =
+    (line: string) =>
+    (lines: string[]): boolean =>
+      lines.includes(line);
 
   beforeEach(() => {
     ({ cpc, input } = readyCpc());
@@ -123,7 +142,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('catalogues an empty disc through AMSDOS', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('CAT\n', 4);
+    typeUntil('CAT\n', showing('178K free'), 4);
     const text = screen().join('\n');
     expect(text).toContain('Drive A: user  0');
     expect(text).toContain('178K free');
@@ -134,7 +153,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 4);
     type('CAT\n', 4);
     expect(screen().join('\n')).toContain('HELLO   .BAS');
-    type('RUN"HELLO\n', 4);
+    typeUntil('RUN"HELLO\n', showingLine('FROM DISC'), 4);
     expect(screen()).toContain('FROM DISC');
   });
 
@@ -178,19 +197,19 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const listing = openBasicFile(disk, 'PROG.BAS').replace('OLD', 'NEW VERSION');
     saveBasicFile(disk, 'prog', listing);
     expect(fileContents(readFile(disk, 'PROG.BAS') ?? new Uint8Array()).header).toBeUndefined();
-    type('RUN"PROG\n', 4);
+    typeUntil('RUN"PROG\n', showingLine('NEW VERSION'), 4);
     expect(screen()).toContain('NEW VERSION');
   });
 
   it('reports a missing disc', () => {
-    type('CAT\n', 3);
+    typeUntil('CAT\n', showing('Drive A: disc missing'), 3);
     expect(screen().join('\n')).toContain('Drive A: disc missing');
   });
 
   it('uses drive B with |B, on a disc created by the emulator', () => {
     cpc.insertDisk(createBlankDisk(), 1);
     type('|B\n10 PRINT "ON B"\nSAVE"B\n', 4);
-    type('CAT\n', 4);
+    typeUntil('CAT\n', showing('Drive B: user  0'), 4);
     expect(screen().join('\n')).toContain('Drive B: user  0');
     expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
   });
@@ -200,7 +219,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     writeFile(disk, 'MENU.BAS', basicSource('PRINT "BUILT BY INK"\nPRINT PEEK(&4000)'));
     writeFile(disk, 'DATA.BIN', Uint8Array.of(0x99), { type: FILE_TYPE.binary, load: 0x4000 });
     cpc.insertDisk(disk);
-    type('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', 4);
+    typeUntil('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', showingLine(' 153'), 4);
     const text = screen();
     expect(text).toContain('BUILT BY INK');
     expect(text).toContain(' 153');

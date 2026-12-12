@@ -185,7 +185,9 @@ describe('headless player: machine', () => {
   });
 
   it('boots a disc with the command it suggests, and waits until something happens', () => {
-    const player = new DiscPlayer(nodeCpc6128());
+    const cpc = nodeCpc6128();
+    cpc.video.drawsPicture = false; // the test reads the memory, not the picture
+    const player = new DiscPlayer(cpc);
     const disk = parseDsk(dataDisc([{ name: 'HELLO.BAS', basic: '10 POKE &8000,42' }]));
     expect(player.boot(disk)).toBe('RUN"HELLO.BAS');
     expect(player.until(() => player.cpc.memory.ram[0x8000] === 42, 10)).toBe(true);
