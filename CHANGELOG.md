@@ -5,15 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Security
-
-- A Content-Security-Policy in the page and the language pages (#73): only the site's own
-  scripts, styles, pictures and data load, with no eval, no inline script and no plug-in.
-- A crafted .cdt can no longer exhaust memory (#73): a tape holds at most 16 million pulses
-  (over an hour of signal), and a file larger than any real one (8 MB for a disc, 16 MB for
-  a tape, 1 MB for a snapshot) is refused unread, with a translated message.
-- The site deploys only once CI has passed on main, and deploys the commit CI tested (#73).
-
 ### Changed
 
 - The service worker keeps each build in a cache of its own and deletes the older ones when
@@ -42,6 +33,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The view routing and the command typed after a boot left `src/main.ts` for tested
   DOM-free modules (`src/ui/views.ts`, `src/ui/boot-command.ts`, `src/ui/frame-loop.ts`).
   A reset by hand now drops a command still waiting to be typed (#73).
+
+### Security
+
+- A Content-Security-Policy in the page and the language pages (#73): only the site's own
+  scripts, styles, pictures and data load, with no eval, no inline script and no plug-in.
+- A crafted .cdt can no longer exhaust memory (#73): a tape holds at most 16 million pulses
+  (over an hour of signal), and a file larger than any real one (8 MB for a disc, 16 MB for
+  a tape, 1 MB for a snapshot) is refused unread, with a translated message.
+- The site deploys only once CI has passed on main, and deploys the commit CI tested (#73).
 
 ## [1.4.0] - 2026-12-12
 
