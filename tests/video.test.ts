@@ -86,6 +86,22 @@ describe('Video', () => {
     expect(shownFrame().every((pixel) => pixel === BLACK)).toBe(true);
   });
 
+  it('moves the beam without drawing when drawsPicture is off, and draws again where it got to', () => {
+    setMode(2);
+    video.drawsPicture = false;
+    drawFrame(0xff);
+    expect(video.frameBuffer.every((pixel) => pixel === BLACK)).toBe(true);
+    // a character not drawn, then one drawn: it lands where the beam got to
+    beamToOrigin();
+    video.renderChar();
+    video.drawsPicture = true;
+    video.renderChar();
+    expect(firstPixels(32)).toEqual([
+      ...new Array<number>(16).fill(BLACK),
+      ...new Array<number>(16).fill(WHITE),
+    ]);
+  });
+
   it('decodes mode 2 as one bit per pixel', () => {
     setMode(2);
     ram[0xc000] = 0b10100101;

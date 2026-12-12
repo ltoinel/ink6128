@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EXAMPLES, exampleFiles, loadExamples } from '../scripts/build-basic';
-import { basicErrors, bootedCpc, EXAMPLE_KEYS, programOutput, runBasic } from '../scripts/run-basic';
+import { basicErrors, EXAMPLE_KEYS, programOutput, runBasic } from '../scripts/run-basic';
 import {
   exampleDiscName,
   exampleHeader,
@@ -13,6 +13,7 @@ import {
   parseExampleList,
 } from '../src/ui/basic-examples';
 import { readEditorState } from '../src/ui/basic-files';
+import { readySnapshot } from './helpers/snapshots';
 
 /**
  * The BASIC examples of basic/ (issue #67): each one follows the rules of
@@ -57,34 +58,30 @@ describe('the examples on the CPC 6128', () => {
   let snapshot: Uint8Array;
 
   beforeAll(() => {
-    snapshot = bootedCpc();
-    // Booting the firmware takes a while under coverage.
-  }, 60_000);
+    snapshot = readySnapshot();
+  });
 
   it('sees a BASIC error, whatever the mode', () => {
     const run = runBasic('10 MODE 2:INK 1,0:PRINT "x"\n20 GOTO 100\n', {
       file: 'broken.bas',
       steps: [{ wait: 3 }],
       snapshot,
+      picture: false,
     });
     expect(run.ended).toBe(true);
     expect(run.errors).toEqual(['Line does not exist in 20']);
   });
 
-  it.each(files)(
-    'runs %s without a BASIC error',
-    (file) => {
-      const run = runBasic(readFileSync(join(EXAMPLES, file), 'utf8'), {
-        file,
-        steps: EXAMPLE_KEYS,
-        snapshot,
-      });
-      expect(run.printed).not.toContain('not found');
-      expect(run.errors).toEqual([]);
-      // Under coverage the firmware runs several times slower.
-    },
-    120_000,
-  );
+  it.each(files)('runs %s without a BASIC error', (file) => {
+    const run = runBasic(readFileSync(join(EXAMPLES, file), 'utf8'), {
+      file,
+      steps: EXAMPLE_KEYS,
+      snapshot,
+      picture: false,
+    });
+    expect(run.printed).not.toContain('not found');
+    expect(run.errors).toEqual([]);
+  });
 });
 
 describe('basic-examples.ts', () => {

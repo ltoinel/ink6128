@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
   sound is dropped at 150 ms. The worklet is its own TypeScript module, and its queue and
   the steering are unit-tested (`src/ui/audio-queue.ts`).
+- Faster, steadier tests (#72): the firmware boots and the games load once for the whole
+  run, in `tests/global-setup.ts` outside the coverage, and each test resumes a snapshot
+  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once. The
+  machines of the tests draw no picture unless the test looks at it (`Video.drawsPicture`, about
+  40 % of the emulation). The suite takes about half the CPU time, and no test or hook may
+  take more than 30 seconds.
 
 ### Fixed
 

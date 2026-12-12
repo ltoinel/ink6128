@@ -235,3 +235,9 @@ waveforms are in `src/ui/machine-sounds.ts`; the **Drive sounds** button turns t
 
 Disc tests build their images in memory (`tests/helpers/dsk-builder.ts`): no commercial
 software is needed or stored.
+
+Tests that run the firmware start from snapshots: `tests/global-setup.ts` boots the firmware
+and loads the games once for the run, outside the coverage where the emulation is ten times
+slower, and each test resumes a snapshot in a new machine (`tests/helpers/snapshots.ts`). Their
+machines draw no picture unless the test looks at it (`Video.drawsPicture`), and no test or hook may
+take more than 30 seconds.

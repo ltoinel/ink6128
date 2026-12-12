@@ -1,10 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadDisks } from '../scripts/build-disks';
 import { scaffoldDisk } from '../scripts/new-disk';
-import { nodeCpc6128, readRoms } from '../scripts/roms';
 import { runBasic } from '../scripts/run-basic';
 import { FUNCTION_NAMES, KEYWORD_NAMES } from '../src/basic/detokenize';
 import { checkListing, SYNTAX_MESSAGES, type Diagnostic } from '../src/basic/syntax';
@@ -12,7 +11,7 @@ import { CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
 import { saveSnapshot } from '../src/cpc/snapshot';
 import { parseDsk } from '../src/disk/dsk';
 import { en } from '../src/i18n/en';
-import { KeyboardInput } from '../src/input';
+import type { KeyboardInput } from '../src/input';
 import { basicFiles, openBasicFile } from '../src/ui/basic-files';
 import {
   counts,
@@ -23,6 +22,7 @@ import {
   summary,
 } from '../src/ui/syntax-check';
 import { ALL_LISTINGS, RUNNABLE } from './basic-syntax-corpus';
+import { readyCpc, readySnapshot } from './helpers/snapshots';
 
 /** The problems of a one-line program, as [message, column, length]. */
 const problems = (listing: string): [string, number, number][] =>
@@ -327,34 +327,37 @@ describe('BASIC syntax check against the BASIC 1.1 ROM', () => {
   let input: KeyboardInput;
   /** Where the test keeps ERR after a run (in the free memory below HIMEM). */
   const RESULT = 0x9000;
-  /** Booting the firmware takes a few seconds, more under coverage on a busy machine. */
-  const BOOT_TIMEOUT_MS = 60_000;
+  /** Nothing in RESULT: the program ran to its end. */
+  const NO_ERROR = 255;
   const ERROR_CODES = { none: 0, syntax: 2, lineMissing: 8, typeMismatch: 13, operandMissing: 22 } as const;
+  /**
+   * The Ready prompt with lines 1 and 65000 typed, which keep ERR in RESULT:
+   * ON ERROR GOTO traps a "Syntax error" as well as the others. Typed once,
+   * each test starts from it.
+   */
+  let trap: Uint8Array;
 
   const type = (text: string, seconds: number): void => {
     input.typeText(text);
     while (input.pending > 0) cpc.run(CPU_CLOCK / 50);
     cpc.run(seconds * CPU_CLOCK);
   };
-  /**
-   * Runs a program and returns the ROM's error code (ERR), 0 when it ran to
-   * its end: ON ERROR GOTO traps a "Syntax error" as well as the others.
-   */
+  /** Runs a program and returns the ROM's error code (ERR), 0 when it ran to its end. */
   const run = (program: string): number => {
-    const result = `&${RESULT.toString(16)}`;
-    type(`NEW\nPOKE ${result},255\n1 ON ERROR GOTO 65000\n${program}\n`, 0.2);
-    type(`65000 POKE ${result},ERR:END\nRUN\n`, 1);
-    return cpc.memory.ram[RESULT] === 255 ? ERROR_CODES.none : cpc.memory.ram[RESULT];
+    cpc.memory.ram[RESULT] = NO_ERROR;
+    type(`${program}\nRUN\n`, 1);
+    return cpc.memory.ram[RESULT] === NO_ERROR ? ERROR_CODES.none : cpc.memory.ram[RESULT];
   };
 
   beforeAll(() => {
-    cpc = nodeCpc6128({}, readRoms());
-    input = new KeyboardInput(cpc.keyboard);
-    cpc.onFrame = () => {
-      input.tick();
-    };
-    cpc.run(2 * CPU_CLOCK);
-  }, BOOT_TIMEOUT_MS);
+    ({ cpc, input } = readyCpc());
+    type(`1 ON ERROR GOTO 65000\n65000 POKE &${RESULT.toString(16)},ERR:END\n`, 0.2);
+    trap = saveSnapshot(cpc);
+  });
+
+  beforeEach(() => {
+    ({ cpc, input } = readyCpc(trap));
+  });
 
   it.each([
     ['10 PRIMT "HELLO"', ERROR_CODES.syntax],
@@ -376,7 +379,12 @@ describe('BASIC syntax check against the BASIC 1.1 ROM', () => {
     // Loaded from a disc rather than typed: typing 700 characters takes minutes under coverage.
     // Loading an ASCII listing and running it take a few seconds of the CPC's time.
     const listing = RUNNABLE[5];
-    const run = runBasic(listing, { file: 'corpus.bas', steps: [{ wait: 10 }], snapshot: saveSnapshot(cpc) });
+    const run = runBasic(listing, {
+      file: 'corpus.bas',
+      steps: [{ wait: 10 }],
+      snapshot: readySnapshot(),
+      picture: false,
+    });
     expect(run.errors).toEqual([]);
     expect(run.ended).toBe(true);
     expect(checkListing(listing)).toEqual([]);
