@@ -1,6 +1,7 @@
 /**
  * Builds every disc of disks/ for the emulator page: its .dsk and its label
- * picture go to public/disks/, listed in public/disks/index.json.
+ * picture go to public/disks/, listed in public/disks/index.json. A disc
+ * assembled from Z80 sources also gets <id>.sym.json, its labels for the debugger.
  *
  * Usage: npm run disks [-- --out public/disks] [--only <id>]
  *
@@ -25,6 +26,7 @@ import {
   type DiskManifest,
 } from '../disks/lib/manifest';
 import { pngSize } from '../disks/lib/png';
+import { SYMBOLS_EXTENSION, symbolsFile } from '../src/cpc/symbols';
 import type { GameListing } from '../src/ui/game-list';
 import { BUILD_ERROR_PREFIX } from './disk-watch';
 
@@ -34,6 +36,8 @@ export const DISKS = 'disks';
 export interface DiskFolder extends DiskManifest {
   /** The .dsk bytes. */
   disk(): Uint8Array;
+  /** The .dsk bytes and, for a disc with assembled code, its labels file (label: address). */
+  build(): { disk: Uint8Array; symbols?: Record<string, number> };
   /** label.png */
   label: Uint8Array;
 }
@@ -62,9 +66,18 @@ export async function loadDisk(root: string, id: string): Promise<DiskFolder> {
   const label = new Uint8Array(readFileSync(join(dir, LABEL_FILE)));
   if (!pngSize(label)) throw new Error(`${join(dir, LABEL_FILE)} is not a PNG`);
   const module = (await import(pathToFileURL(join(dir, BUILD_FILE)).href)) as Partial<DiskBuild>;
-  const { build } = module;
+  const { build, buildWithSymbols } = module;
   if (typeof build !== 'function') throw new Error(`${join(dir, BUILD_FILE)} exports no build()`);
-  return { ...manifest, label, disk: () => build() };
+  return {
+    ...manifest,
+    label,
+    disk: () => build(),
+    build: () => {
+      if (typeof buildWithSymbols !== 'function') return { disk: build() };
+      const built = buildWithSymbols();
+      return { disk: built.disk, symbols: symbolsFile(built.symbols, built.labels) };
+    },
+  };
 }
 
 /** Every disc of disks/, by folder name. */
@@ -85,10 +98,16 @@ async function main(): Promise<void> {
   const listing: GameListing[] = [];
   const disks = only === undefined ? await loadDisks() : new Map([[only, await loadDisk(DISKS, only)]]);
   for (const [id, disk] of disks) {
-    writeFileSync(join(values.out, `${id}.dsk`), disk.disk());
+    const built = disk.build();
+    writeFileSync(join(values.out, `${id}.dsk`), built.disk);
     writeFileSync(join(values.out, `${id}.png`), disk.label);
     stale.delete(`${id}.dsk`);
     stale.delete(`${id}.png`);
+    const symbols = `${id}${SYMBOLS_EXTENSION}`;
+    if (built.symbols) {
+      writeFileSync(join(values.out, symbols), `${JSON.stringify(built.symbols, null, 1)}\n`);
+      stale.delete(symbols);
+    } else if (only !== undefined) rmSync(join(values.out, symbols), { force: true });
     listing.push({
       id,
       title: disk.title,
@@ -96,6 +115,7 @@ async function main(): Promise<void> {
       labelColour: disk.labelColour,
       disk: `${id}.dsk`,
       label: `${id}.png`,
+      ...(built.symbols && { symbols }),
     });
     console.log(`${values.out}/${id}.dsk: ${disk.title}`);
   }
