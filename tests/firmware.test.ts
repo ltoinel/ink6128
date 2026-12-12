@@ -36,21 +36,16 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     cpc.run(seconds * CPU_CLOCK);
   };
   /**
-   * Types text, then lets BASIC run until the screen shows what the test
-   * expects, for at most this long: the assertions that follow check it.
+   * Types text, then lets BASIC run until what the test expects is done (on
+   * the screen, on the disc), for at most this long: the assertions that
+   * follow check it.
    */
-  const typeUntil = (text: string, shown: (lines: string[]) => boolean, seconds: number): void => {
+  const typeUntil = (text: string, done: () => boolean, seconds: number): void => {
     type(text, 0);
-    for (let t = 0; t < seconds && !shown(screen()); t += CHECK_SECONDS) cpc.run(CHECK_SECONDS * CPU_CLOCK);
+    for (let t = 0; t < seconds && !done(); t += CHECK_SECONDS) cpc.run(CHECK_SECONDS * CPU_CLOCK);
   };
-  const showing =
-    (text: string) =>
-    (lines: string[]): boolean =>
-      lines.join('\n').includes(text);
-  const showingLine =
-    (line: string) =>
-    (lines: string[]): boolean =>
-      lines.includes(line);
+  const showing = (text: string) => (): boolean => screen().join('\n').includes(text);
+  const showingLine = (line: string) => (): boolean => screen().includes(line);
 
   beforeEach(() => {
     ({ cpc, input } = readyCpc());
@@ -177,11 +172,12 @@ describe('CPC 6128 with the Amstrad firmware', () => {
       '50 DATA 1,ab:PRINT a;FN s(&X11)',
       '60 DEF FNs(x)=x^2 MOD 2:|DISC',
     ];
-    type(`${typed.join('\n')}\nSAVE"P\n`, 4);
+    // AMSDOS gives the file its name when it closes it, once written
+    typeUntil(`${typed.join('\n')}\nSAVE"P\n`, () => readFile(disk, 'P.BAS') !== undefined, 4);
     const file = readFile(disk, 'P.BAS');
     expect(file && fileContents(file).header?.type).toBe(FILE_TYPE.basic);
     expect(openBasicFile(disk, 'p')).toBe(`${listed.join('\n')}\n`);
-    type('CLS:LIST\n', 1);
+    typeUntil('CLS:LIST\n', showingLine(listed[listed.length - 1]), 1);
     expect(screen().filter((line) => /^\d+ /.test(line))).toEqual(listed);
   });
 
