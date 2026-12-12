@@ -1,22 +1,14 @@
 /**
  * The sprites, drawn as text: one character per pixel (see PEN_CHARS), mode 0
- * pixels, an even number of them on each row. The game draws them with XOR
- * over a black sky, so black pixels leave the screen as it is.
- */
-import { encodeRow, PEN, PEN_CHARS } from './palette';
-
-export interface Sprite {
-  name: string;
-  /** Width in bytes (two pixels each) and height in lines. */
-  width: number;
-  height: number;
-  bytes: number[];
-}
-
-/**
+ * pixels, an even number of them on each row (disks/lib/sprites.ts). The
+ * game draws them with XOR over a black sky, so black pixels leave the screen
+ * as it is.
+ *
  * Each sprite has two frames of the same size, the second right after the
  * first; the game shows them in turn (pick_frame in draw.asm).
  */
+import { frameSteps as engineFrameSteps, mirror, spriteFrames, type Sprite } from '../../lib/sprites';
+import { PEN_CHARS } from './palette';
 
 /** The guardian ship, facing right: a swept hull, cockpit and an engine flame that flickers. */
 const SHIP = [
@@ -134,28 +126,8 @@ const COLONIST = [
   ],
 ];
 
-function sprite(name: string, rows: string[]): Sprite {
-  const width = rows[0].length;
-  if (width % 2 || rows.some((row) => row.length !== width)) throw new Error(`Sprite ${name}: uneven rows`);
-  const bytes = rows.flatMap((row) =>
-    encodeRow(
-      [...row].map((ch) => {
-        const pen = PEN_CHARS[ch] as keyof typeof PEN | undefined;
-        if (pen === undefined) throw new Error(`Sprite ${name}: no pen "${ch}"`);
-        return PEN[pen];
-      }),
-    ),
-  );
-  return { name, width: width / 2, height: rows.length, bytes };
-}
-
-const mirror = (rows: string[]): string[] => rows.map((row) => [...row].reverse().join(''));
-
 /** Both frames of a sprite: the first named `name`, the second `name_2`. */
-const frames = (name: string, both: string[][]): Sprite[] => [
-  sprite(name, both[0]),
-  sprite(`${name}_2`, both[1]),
-];
+const frames = (name: string, both: string[][]): Sprite[] => spriteFrames(name, both, PEN_CHARS);
 
 export function allSprites(): Sprite[] {
   return [
@@ -169,9 +141,4 @@ export function allSprites(): Sprite[] {
 }
 
 /** Bytes from a sprite's first frame to its second: SPR_<NAME>_NEXT in the game. */
-export function frameSteps(): Record<string, number> {
-  const steps: Record<string, number> = {};
-  for (const s of allSprites())
-    if (!s.name.endsWith('_2')) steps[`SPR_${s.name.toUpperCase()}_NEXT`] = 2 + s.width * s.height;
-  return steps;
-}
+export const frameSteps = (): Record<string, number> => engineFrameSteps(allSprites());

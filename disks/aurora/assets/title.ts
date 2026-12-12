@@ -4,7 +4,7 @@
  * colony's domes, and the name of the game. 160 x 200 mode 0 pixels; the
  * bottom 24 lines stay black for the text the game writes.
  */
-import { glyph } from './font';
+import { glyph } from '../../lib/font';
 import { encodeRow, PEN } from './palette';
 
 export const TITLE_WIDTH = 160;

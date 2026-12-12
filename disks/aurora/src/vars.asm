@@ -32,36 +32,14 @@ laser_sprite:   db 0,1
         db LASER_A,LASER_B,LASER_A,LASER_A,LASER_B,LASER_A,LASER_A,LASER_B
         db LASER_A,LASER_B,LASER_A,LASER_A,LASER_B,LASER_A,LASER_A,LASER_B
 
-ram_config:     db RAM_MAIN
-band:           db 0            ; the interrupt's band of lines, 0 at the VSYNC
 raster_on:      db 0            ; the raster sky is on (in a game)
 sky_flash:      db 0            ; Gate Array colour of the sky during a flash, 0 for none
-shake:          db 0
-shimmer:        db 0            ; the title's step of the aurora's greens, 0-2            ; updates the screen still shakes for
-frames:         db 0
-last_flip:      db 0
+shake:          db 0            ; updates the screen still shakes for
+shimmer:        db 0            ; the title's step of the aurora's greens, 0-2
 ticks:          db 0
-input:          db 0
-input_pressed:  db 0
-seed:           dw &5eed
-back_hi:        db &80
-text_hi:        db &c0
-text_colour:    db 0
 number_text:    ds 8
-
-; the lists of what is drawn on each screen
-sprite_list:    dw 0
-dot_list:       dw 0
 terrain_cam0:   dw NO_TERRAIN      ; the camera of the hills on each screen
 terrain_cam1:   dw NO_TERRAIN
-sprites0:       ds 2+MAX_SPRITES*S_SIZE
-sprites1:       ds 2+MAX_SPRITES*S_SIZE
-dots0:          ds 2+MAX_DOTS*3
-dots1:          ds 2+MAX_DOTS*3
-spr_w:          db 0
-spr_h:          db 0
-spr_n:          db 0
-dot_byte:       db 0
 
 ; the game
 score:          ds 3
@@ -111,13 +89,3 @@ enemies:        ds MAX_ENEMIES*E_SIZE
 bullets:        ds MAX_BULLETS*B_SIZE
 particles:      ds MAX_PARTICLES*P_SIZE
 colonists:      ds MAX_COLONISTS*C_SIZE
-
-; the music player
-voices:         ds 3*V_SIZE
-music_on:       db 0
-sfx_ptr:        dw 0
-mixer:          db &3f
-instr_flags:    db 0
-instr_noise:    db 0
-instr_slide:    db 0
-voice_volume:   db 0

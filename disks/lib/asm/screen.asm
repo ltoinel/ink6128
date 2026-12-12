@@ -1,12 +1,31 @@
-; ---- Screen: two buffers, XOR drawing, and what was drawn on each -------------
+; ---- Engine: two screens, XOR sprites and dots, and what was drawn on each ----
 ;
-; The game draws on one screen (&8000 or &C000) while the other is shown.
-; Moving things are drawn with XOR over the black sky, and each drawing is
-; recorded in that screen's lists: playing a list again erases it all, in
-; any order, leaving the screen as it was (the HUD, a message).
+; Part of the game engine of disks/lib/asm (disks/README.md, "The engine").
+; Its variables are in screen_vars.asm; flip needs hw.asm.
 ;
-; Sprite entry: screen address (2), data address (2), bytes drawn on a line,
-; bytes in a sprite line, lines.  Dot entry: screen address (2), byte.
+; The game draws on one 16K mode 0 screen (&8000 or &C000, its high byte in
+; (back_hi)) while the other is shown. Moving things are drawn with XOR over
+; a background of pen 0, and each drawing is recorded in that screen's lists:
+; erase_back plays them again, which erases them all in any order and leaves
+; the screen as it was under them (a score line, a message). An update:
+;
+;         call erase_back         ; what this screen showed two updates ago
+;         ...                     ; move, then xor_sprite and xor_dot
+;         call flip               ; show it, draw on the other one next
+;
+; The game defines, before including this file:
+;   MAX_SPRITES   sprites a screen's list holds (1-255)
+;   MAX_DOTS      dots a screen's list holds
+;   FLIP_FRAMES   frames an update lasts at least: 2 for 25 updates a second
+;   line_table:   200 words, the offset of each line in a screen (lineTableAsm()
+;                 of disks/lib/tables.ts writes it)
+;
+; A sprite: its width in bytes, its height in lines, then its bytes line by
+; line (spritesAsm() of disks/lib/sprites.ts writes them).
+;
+; Sprite entry of a list: screen address (2), data address (2), bytes drawn
+; on a line, bytes in a sprite line, lines. Dot entry: screen address (2),
+; byte. Each list starts with its count, a word.
 
 S_ADDR   equ 0
 S_DATA   equ 2
@@ -14,8 +33,11 @@ S_DRAWN  equ 4
 S_WIDTH  equ 5
 S_LINES  equ 6
 S_SIZE   equ 7
+DOT_SIZE equ 3
 
-; The address of line C on the back screen, in HL. Uses DE.
+SCREEN_BYTES equ 80             ; bytes in a line of the screen (CRTC R1 = 40 words)
+
+; The address of line C on the back screen, in HL. Uses A, DE.
 line_addr:
         ld l,c
         ld h,0
@@ -31,7 +53,8 @@ line_addr:
         ld l,e
         ret
 
-; HL: the same column one line down, on either screen. Uses A.
+; HL: the same column one line down, on either screen. The CRTC lays a
+; character row's 8 lines &800 apart and the rows 80 bytes apart. Uses A.
 next_line:
         ld a,h
         add a,8
@@ -42,13 +65,13 @@ next_line:
         sub &40                 ; back to the first line of the screen's block
         ld h,a
         ld a,l
-        add a,80                ; and on to the next character row
+        add a,SCREEN_BYTES      ; and on to the next character row
         ld l,a
         ret nc
         inc h
         ret
 
-; Clears both screens.
+; Clears both screens (&8000-&FFFF). Uses BC, DE, HL.
 clear_screens:
         ld hl,&8000
         ld de,&8001
@@ -57,11 +80,8 @@ clear_screens:
         ldir
         ret
 
-; Empties the lists of both screens (after clear_screens).
+; Empties the lists of both screens (after clear_screens). Uses A, DE, HL.
 reset_lists:
-        ld hl,NO_TERRAIN
-        ld (terrain_cam0),hl
-        ld (terrain_cam1),hl
         ld hl,0
         ld (sprites0),hl
         ld (sprites1),hl
@@ -69,7 +89,7 @@ reset_lists:
         ld (dots1),hl
         jp select_lists
 
-; Points the list pointers at the back screen's lists, empty.
+; Points (sprite_list) and (dot_list) at the back screen's lists. Uses A, DE, HL.
 select_lists:
         ld a,(back_hi)
         cp &80
@@ -82,9 +102,10 @@ select_lists:
         ld (dot_list),de
         ret
 
-; XORs sprite DE (header: bytes, lines; then the bytes) at screen column B
-; (signed: it may be partly off the left or right edge) and line C, and
-; records it. Uses everything but IY.
+; XORs sprite DE at screen column B (signed: it may be partly off the left
+; or right edge, then only the bytes on the screen are drawn) and line C (it
+; must be on the screen), and records it. Does nothing when the list is full
+; or the sprite is off the screen. Uses everything but IY.
 xor_sprite:
         ld a,(de)
         ld (spr_w),a            ; bytes in a line
@@ -95,11 +116,11 @@ xor_sprite:
         ld a,b
         bit 7,a
         jr nz,.left
-        cp 80
+        cp SCREEN_BYTES
         ret nc                  ; off the right edge
         ; draw min(width, 80 - x) bytes
         ld h,a
-        ld a,80
+        ld a,SCREEN_BYTES
         sub h
         ld l,a
         ld a,(spr_w)
@@ -149,7 +170,7 @@ xor_sprite:
         add hl,hl
         add hl,hl
         or a
-        sbc hl,bc               ; entry * 7
+        sbc hl,bc               ; entry * 7 (S_SIZE)
         inc hl
         inc hl                  ; past the count (a word)
         ld b,ixh
@@ -200,13 +221,13 @@ xor_entry:
         djnz .line
         ret
 
-; XORs byte A at screen column B (0-79) and line C, and records it; does
-; nothing when the list is full (a dot not recorded could not be erased).
-; Uses everything but IX and IY.
+; XORs byte A at screen column B (0-79, nothing drawn beyond) and line C,
+; and records it; does nothing when the list is full (a dot not recorded
+; could not be erased). Uses everything but IX and IY.
 xor_dot:
         ld (dot_byte),a
         ld a,b
-        cp 80
+        cp SCREEN_BYTES
         ret nc
         ld hl,(dot_list)
         ld e,(hl)
@@ -242,7 +263,7 @@ xor_dot:
         ld h,b
         ld l,c
         add hl,hl
-        add hl,bc               ; dot * 3
+        add hl,bc               ; dot * 3 (DOT_SIZE)
         pop bc
         add hl,bc
         inc hl
@@ -255,15 +276,9 @@ xor_dot:
         ld (hl),a
         ret
 
-; Erases everything the lists of the back screen hold, and empties them,
-; and the hills it shows.
+; Erases everything the lists of the back screen hold, and empties them.
+; Uses everything but IY.
 erase_back:
-        call terrain_camera
-        ld l,(ix+0)
-        ld h,(ix+1)
-        ld (ix+1),NO_TERRAIN >> 8
-        bit 7,h
-        call z,terrain_xor      ; NO_TERRAIN: none drawn
         call select_lists
         ld ix,(sprite_list)
         ld a,(ix+0)
@@ -307,48 +322,25 @@ erase_back:
         jr nz,.dot
         ret
 
-; Shows the back screen once two frames have passed since the last flip
-; (the game runs at 25 updates a second), and draws on the other one next.
+; Shows the back screen once FLIP_FRAMES frames have passed since the last
+; flip, and draws on the other one next. Uses A, BC.
 flip:
         ld a,(last_flip)
         ld b,a
 .wait:  ld a,(frames)
         sub b
-        cp 2
+        cp FLIP_FRAMES
         jr c,.wait
         ld a,(frames)
         ld (last_flip),a
         ld a,(back_hi)
         call show_screen
-        call shake_screen
         ld a,(back_hi)
         xor &40                 ; &80 <-> &C0
         ld (back_hi),a
         ret
 
-; While (shake) counts down, moves the picture a character left and right on
-; each flip by moving the horizontal sync (CRTC R2): the vertical timing,
-; and with it the raster sky, stays as it is.
-shake_screen:
-        ld a,(shake)
-        or a
-        ret z
-        dec a
-        ld (shake),a
-        ld e,HSYNC_POS
-        jr z,.set               ; the last one puts it back
-        and 1
-        add a,a
-        dec a                   ; -1 or +1
-        add a,e
-        ld e,a
-.set:   ld bc,&bc02             ; CRTC: select R2,
-        out (c),c
-        inc b
-        out (c),e               ; then write it
-        ret
-
-; Fills lines C to C+B-1 of the back screen with zero (a message erased).
+; Fills lines C to C+B-1 of the back screen with pen 0. Uses everything but IX, IY.
 clear_lines:
 .line:  push bc
         call line_addr
@@ -356,7 +348,7 @@ clear_lines:
         ld e,l
         inc de
         ld (hl),0
-        ld bc,79
+        ld bc,SCREEN_BYTES-1
         ldir
         pop bc
         inc c
