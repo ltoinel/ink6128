@@ -215,6 +215,15 @@
           <div class="overlay" id="overlay">
             <p id="overlay-text" aria-live="polite">Loading ROMs…</p>
           </div>
+          <div class="overlay crash" id="crash" role="alert" hidden>
+            <div class="crash-box">
+              <p data-crash="text"></p>
+              <div class="crash-actions">
+                <button type="button" data-crash="reset"></button>
+                <button type="button" data-crash="reload"></button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <footer class="statusbar">
