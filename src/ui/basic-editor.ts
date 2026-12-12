@@ -19,6 +19,8 @@ import { exampleDiscName, loadExample, loadExampleList, type ExampleListing } fr
 import { checkListing, type Diagnostic } from '../basic/syntax';
 import { debounce } from './debounce';
 import { child, errorText, onActions } from './dom';
+import { caretOffset, caretPlace, nextTab, readTab, rowCount, type EditorTab } from './editor-status';
+import { renderIcons, type IconName } from './icons';
 import { listingName, SavedListings } from './saved-listings';
 import { settings } from './safe-storage';
 import { download, storage } from './storage';
@@ -30,6 +32,13 @@ const MARK_ICONS = { error: '✖', warning: '▲' } as const;
 /** The listing in progress and where it comes from are kept in the browser between visits. */
 const DRAFT_KEY = 'ink6128-basic-draft';
 const STATE_KEY = 'ink6128-basic-state';
+/** The tab of the file panel open at the last visit. */
+const TAB_KEY = 'ink6128-basic-tab';
+/** The icon of each place a listing comes from, in its tab and beside its entries. */
+const SOURCE_ICONS = { disc: 'disks', browser: 'bookmark', examples: 'book' } as const satisfies Record<
+  EditorTab,
+  IconName
+>;
 /** What the line above the listing says it comes from. */
 const SOURCE_LABEL = {
   disc: 'editor.fromDisc',
@@ -85,6 +94,11 @@ class EditorPanel {
   private readonly marks: HTMLElement;
   private readonly checkStatus: HTMLElement;
   private readonly problems: HTMLElement;
+  private readonly problemsPanel: HTMLDetailsElement;
+  private readonly position: HTMLElement;
+  private readonly rows: HTMLElement;
+  private readonly caretRow: HTMLElement;
+  private tab: EditorTab;
   /** The syntax check runs once typing pauses (src/basic/syntax.ts); it never blocks saving or running. */
   private readonly checkSoon = debounce(() => {
     this.check();
@@ -105,6 +119,11 @@ class EditorPanel {
     this.marks = child(root, '.editor-marks');
     this.checkStatus = child(root, '.editor-check');
     this.problems = child(root, '.editor-problems');
+    this.problemsPanel = child(root, '.editor-problems-panel', HTMLDetailsElement);
+    this.position = child(root, '.editor-position');
+    this.rows = child(root, '.editor-rows');
+    this.caretRow = child(root, '.editor-caret-row');
+    this.tab = readTab(settings.getItem(TAB_KEY));
     this.state = readEditorState(settings.getItem(STATE_KEY));
     this.source.value = settings.getItem(DRAFT_KEY) ?? DEFAULT_LISTING;
     this.nameInput.value = this.state.filename;
@@ -112,11 +131,22 @@ class EditorPanel {
       // Storage blocked or full: the draft lasts this visit only, and the editor says so.
       if (!settings.setItem(DRAFT_KEY, this.source.value)) this.say(t('editor.draftNotKept'), false);
       this.update({ changed: true });
+      this.showCaret();
       this.checkSoon();
     });
-    // The gutter follows the listing as it scrolls.
+    // The gutter and the cursor's row follow the listing as it scrolls.
     this.source.addEventListener('scroll', () => {
       this.marks.style.transform = `translateY(${-this.source.scrollTop}px)`;
+      this.showCaret();
+    });
+    // The status bar says where the cursor is, and its row is lit, wherever a key or a click puts it.
+    for (const type of ['keyup', 'click', 'focus', 'select'] as const) {
+      this.source.addEventListener(type, () => {
+        this.showCaret();
+      });
+    }
+    document.addEventListener('selectionchange', () => {
+      if (document.activeElement === this.source) this.showCaret();
     });
     this.nameInput.addEventListener('input', () => {
       this.update({ filename: this.nameInput.value });
@@ -128,10 +158,12 @@ class EditorPanel {
       });
     }
     this.bindActions();
+    this.bindTabs();
     this.showSource();
     this.refresh();
     void this.listExamples();
     this.check();
+    this.showCaret();
   }
 
   refresh(): void {
@@ -164,6 +196,50 @@ class EditorPanel {
         if (built) download(serializeDsk(built.disk), `${built.file.split('.')[0].toLowerCase()}.dsk`);
       },
     });
+  }
+
+  /** The file panel's tabs (WAI-ARIA tabs pattern): a click or the arrows choose one, the choice is kept. */
+  private bindTabs(): void {
+    for (const tab of this.tabButtons()) {
+      const name = tabName(tab);
+      tab.addEventListener('click', () => {
+        this.selectTab(name);
+      });
+      tab.addEventListener('keydown', (event) => {
+        const next = nextTab(name, event.key);
+        if (next === undefined) return;
+        event.preventDefault();
+        this.selectTab(next, true);
+      });
+    }
+    this.selectTab(this.tab);
+  }
+
+  private tabButtons(): HTMLElement[] {
+    return Array.from(this.root.querySelectorAll<HTMLElement>('[role=tab]'));
+  }
+
+  private selectTab(name: EditorTab, focus = false): void {
+    this.tab = name;
+    settings.setItem(TAB_KEY, name);
+    for (const tab of this.tabButtons()) {
+      const selected = tabName(tab) === name;
+      tab.setAttribute('aria-selected', String(selected));
+      // Only the chosen tab is a Tab stop; the arrows reach the others.
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) tab.focus();
+      child(this.root, `#${tab.getAttribute('aria-controls') ?? ''}`).hidden = !selected;
+    }
+  }
+
+  /** The status bar's place of the cursor, and the band that lights its row. */
+  private showCaret(): void {
+    const { row, column } = caretPlace(
+      this.source.value,
+      caretOffset(this.source.selectionStart, this.source.selectionEnd, this.source.selectionDirection),
+    );
+    this.position.textContent = t('editor.position', { row, column });
+    this.caretRow.style.transform = `translateY(${(row - 1) * LINE_HEIGHT_PX - this.source.scrollTop}px)`;
   }
 
   /** A new disc holding only this listing. */
@@ -205,6 +281,7 @@ class EditorPanel {
     this.update({ source: { kind: 'disc', name }, filename: file, changed: false });
     this.say(t('editor.savedToDisc', { name, command: `RUN"${file}` }));
     this.listDisc();
+    this.selectTab('disc');
   }
 
   private async saveInBrowser(): Promise<void> {
@@ -221,6 +298,7 @@ class EditorPanel {
     }
     this.update({ source: { kind: 'browser', name }, changed: false });
     this.say(t('editor.savedInBrowser', { name }));
+    this.selectTab('browser');
     await this.listSaved();
   }
 
@@ -270,7 +348,9 @@ class EditorPanel {
   private load(text: string, source: EditorSource | undefined): void {
     this.source.value = text;
     this.source.scrollTop = 0;
+    this.source.setSelectionRange(0, 0);
     this.check();
+    this.showCaret();
     settings.setItem(DRAFT_KEY, text);
     this.update({ source, changed: false });
     this.say('');
@@ -288,6 +368,7 @@ class EditorPanel {
     const where =
       source === undefined ? t('editor.untitled') : t(SOURCE_LABEL[source.kind], { name: source.name });
     this.current.textContent = changed && source ? `${where} ${t('editor.changed')}` : where;
+    this.root.classList.toggle('changed', changed && source !== undefined);
     this.root.querySelectorAll<HTMLElement>('[data-source]').forEach((item) => {
       item.classList.toggle('current', item.dataset.source === sourceId(source));
     });
@@ -296,9 +377,11 @@ class EditorPanel {
   private listDisc(): void {
     const disk = this.actions.disk();
     const files = basicFiles(disk);
-    const empty = disk ? t('editor.noBasicFile') : t('editor.noDisc');
+    const empty = disk
+      ? { text: t('editor.noBasicFile'), hint: t('editor.noBasicFile.hint') }
+      : { text: t('editor.noDisc'), hint: t('editor.noDisc.hint') };
     fillList(this.discList, files, empty, (file) => {
-      return listItem(file, sourceId({ kind: 'disc', name: file }), () => {
+      return listItem('disc', file, sourceId({ kind: 'disc', name: file }), () => {
         this.openFromDisc(file);
       });
     });
@@ -313,8 +396,9 @@ class EditorPanel {
       console.warn('Could not read the listings kept in the browser', error);
       names = [];
     }
-    fillList(this.savedList, names, t('editor.noSaved'), (name) => {
-      const item = listItem(name, sourceId({ kind: 'browser', name }), () => {
+    const empty = { text: t('editor.noSaved'), hint: t('editor.noSaved.hint') };
+    fillList(this.savedList, names, empty, (name) => {
+      const item = listItem('browser', name, sourceId({ kind: 'browser', name }), () => {
         void this.openFromBrowser(name);
       });
       const remove = document.createElement('button');
@@ -339,13 +423,20 @@ class EditorPanel {
       examples = await loadExampleList();
     } catch (error) {
       console.warn('Could not read the BASIC examples', error);
-      fillList(this.exampleList, [], t('editor.examplesError'), () => document.createElement('li'));
+      fillList(this.exampleList, [], { text: t('editor.examplesError') }, () => document.createElement('li'));
       return;
     }
-    fillList(this.exampleList, examples, t('editor.noExamples'), (example) => {
-      return listItem(example.title, sourceId({ kind: 'example', name: example.title }), () => {
+    fillList(this.exampleList, examples, { text: t('editor.noExamples') }, (example) => {
+      const id = sourceId({ kind: 'example', name: example.title });
+      const item = listItem('examples', example.title, id, () => {
         void this.openExample(example);
       });
+      // What the example shows, under its title; a click on it opens the example too (.editor-open::after).
+      const about = document.createElement('p');
+      about.className = 'editor-about';
+      about.textContent = example.description;
+      item.append(about);
+      return item;
     });
     this.showSource();
   }
@@ -382,6 +473,7 @@ class EditorPanel {
     // Only a change is announced, not every pause in typing.
     if (this.checkStatus.textContent !== said) this.checkStatus.textContent = said;
     this.checkStatus.classList.toggle('ok', diagnostics.length === 0);
+    this.rows.textContent = t('editor.rows', { count: rowCount(text) });
     this.listProblems(text, diagnostics);
   }
 
@@ -409,6 +501,11 @@ class EditorPanel {
       items.push(more);
     }
     this.problems.replaceChildren(...items);
+    // The problems fold under the listing; the panel goes when there are none.
+    this.problemsPanel.hidden = diagnostics.length === 0;
+    child(this.problemsPanel, 'summary').textContent = t('editor.problems.toggle', {
+      count: diagnostics.length,
+    });
   }
 
   /** Puts the cursor on a problem: its characters selected, its line in view. */
@@ -437,22 +534,44 @@ function sourceId(source: EditorSource | undefined): string {
   return source ? `${source.kind}:${source.name}` : '';
 }
 
-/** Fills a list with one item per entry, or a line saying it is empty. */
-function fillList<T>(list: HTMLElement, entries: T[], empty: string, item: (entry: T) => HTMLElement): void {
+function tabName(tab: HTMLElement): EditorTab {
+  return readTab(tab.id.replace('editor-tab-', ''));
+}
+
+/** Fills a list with one item per entry, or a line saying it is empty and what would fill it. */
+function fillList<T>(
+  list: HTMLElement,
+  entries: T[],
+  empty: { text: string; hint?: string },
+  item: (entry: T) => HTMLElement,
+): void {
   if (entries.length === 0) {
     const none = document.createElement('li');
     none.className = 'editor-empty';
-    none.textContent = empty;
+    const text = document.createElement('strong');
+    text.textContent = empty.text;
+    none.append(text);
+    if (empty.hint !== undefined) {
+      const hint = document.createElement('span');
+      hint.textContent = empty.hint;
+      none.append(hint);
+    }
     list.replaceChildren(none);
   } else {
     list.replaceChildren(...entries.map(item));
   }
 }
 
-/** A list entry: a button that opens it. */
-function listItem(name: string, id: string, open: () => void): HTMLElement {
+/** A list entry: the icon of its place and a button that opens it. */
+function listItem(place: EditorTab, name: string, id: string, open: () => void): HTMLElement {
   const item = document.createElement('li');
   item.dataset.source = id;
+  const icon = document.createElement('span');
+  icon.className = 'icon';
+  icon.dataset.icon = SOURCE_ICONS[place];
+  icon.setAttribute('aria-hidden', 'true');
+  item.append(icon);
+  renderIcons(item);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'editor-open';

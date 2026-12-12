@@ -61,6 +61,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The BASIC editor is one code window (#88). The listing sits on the CPC's blue screen,
+  under the stripes of the 6128's badge, with a block cursor and its row lit; the file name
+  is the window's tab (a dot marks unsaved changes), with New beside it, Keep, Save to A and
+  Download grouped, and **Start** named in words. A status bar gives the check's result, the
+  cursor's row and column, the number of rows and where the listing comes from; the problems
+  fold under it. Drive A, the listings kept in the browser and the examples share one panel
+  with a tab each (arrow keys move between them, the last one is kept); each entry shows its
+  icon, an example also what it shows, and an empty tab says how to fill it. On a phone the
+  listing comes first and the panel below it.
 - The service worker leaves `llms.txt` and `llms-full.txt` to the network: they are for
   crawlers, not for playing offline (#68).
 

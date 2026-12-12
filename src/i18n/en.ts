@@ -82,6 +82,13 @@ export const en = {
   'editor.check.warning': 'Warning',
   'editor.check.line': 'line {number}, column {column}',
   'editor.check.row': 'row {row}, column {column}',
+  'editor.position': 'Row {row}, column {column}',
+  'editor.rows': 'Rows: {count}',
+  'editor.problems.toggle': 'Problems ({count})',
+  'editor.noDisc.hint':
+    'Insert a disc from the Emulator screen, or press Start: it puts this listing on a new disc in drive A.',
+  'editor.noBasicFile.hint': 'Save to drive A writes this listing on it.',
+  'editor.noSaved.hint': 'Keep in browser saves this listing here, under a name.',
   'editor.check.item': '{severity}, {place}: {message}',
   'syntax.unknownCommand': 'Unknown command {name}',
   'syntax.gluedKeyword': '{name} is read as one name: put a space after {keyword}',

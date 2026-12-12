@@ -638,29 +638,86 @@
             the CPC. Lines without numbers are numbered 10, 20, 30…; the listing in progress is kept in your
             browser.
           </p>
+          <!-- The listing first, in one window with its file tab, its status bar and its problems; the files
+               beside it, below it on small screens. The focus follows the same order. -->
           <div class="editor-layout">
-            <nav class="editor-files" aria-label="BASIC files" data-i18n-aria-label="editor.files">
-              <button
-                data-action="new"
-                type="button"
-                title="Start an empty listing, linked to no file"
-                data-i18n-title="editor.new.title"
-                data-i18n="editor.new"
-              >
-                New listing
-              </button>
-              <h2 data-i18n="editor.discFiles">Drive A</h2>
-              <ul class="editor-disc-files"></ul>
-              <h2 data-i18n="editor.browserFiles">In this browser</h2>
-              <ul class="editor-saved"></ul>
-              <h2 data-i18n="editor.examples">Examples</h2>
-              <ul class="editor-examples"></ul>
-            </nav>
-            <div class="editor-main">
-              <p class="editor-current" aria-live="polite"></p>
-              <!-- The gutter marks the lines the syntax check finds wrong; the list below says why. -->
+            <div class="editor-window">
+              <div class="editor-bar">
+                <div class="editor-tab">
+                  <span class="icon" data-icon="file"></span>
+                  <label
+                    ><span class="visually-hidden" data-i18n="editor.filename">File name</span>
+                    <input
+                      name="filename"
+                      value="PROGRAM"
+                      maxlength="12"
+                      autocomplete="off"
+                      spellcheck="false"
+                      title="File name"
+                      data-i18n-title="editor.filename"
+                  /></label>
+                  <!-- Unsaved changes: the status bar says it in words, this dot shows it on the tab. -->
+                  <span class="editor-dirty" aria-hidden="true"></span>
+                </div>
+                <button
+                  class="editor-new"
+                  data-action="new"
+                  type="button"
+                  aria-label="New listing"
+                  data-i18n-aria-label="editor.new"
+                  title="Start an empty listing, linked to no file"
+                  data-i18n-title="editor.new.title"
+                >
+                  <span class="icon" data-icon="plus"></span>
+                </button>
+                <div class="editor-actions">
+                  <!-- Icon-only buttons: their name is in aria-label, their tooltip (name first) in title. -->
+                  <button
+                    data-action="save-browser"
+                    type="button"
+                    aria-label="Keep in browser"
+                    data-i18n-aria-label="editor.saveBrowser"
+                    title="Keep in browser: this listing, under a name"
+                    data-i18n-title="editor.saveBrowser.title"
+                  >
+                    <span class="icon" data-icon="bookmark"></span>
+                  </button>
+                  <button
+                    data-action="save-disc"
+                    type="button"
+                    aria-label="Save to drive A"
+                    data-i18n-aria-label="editor.saveDisc"
+                    title="Save to drive A: the listing as an ASCII file on the disc in drive A"
+                    data-i18n-title="editor.saveDisc.title"
+                  >
+                    <span class="icon" data-icon="save"></span>
+                  </button>
+                  <button
+                    data-action="download"
+                    type="button"
+                    aria-label="Download .dsk"
+                    data-i18n-aria-label="editor.download"
+                    title="Download .dsk: a disc holding this program"
+                    data-i18n-title="editor.download.title"
+                  >
+                    <span class="icon" data-icon="download"></span>
+                  </button>
+                </div>
+                <!-- Start, the main action: in the accent colour, and named in words. -->
+                <button
+                  class="primary editor-run"
+                  data-action="insert-run"
+                  type="button"
+                  title="Start: put the program on a new disc in drive A and run it"
+                  data-i18n-title="editor.run.title"
+                >
+                  <span class="icon" data-icon="play"></span><span data-i18n="editor.run">Start</span>
+                </button>
+              </div>
+              <!-- The gutter marks the lines the syntax check finds wrong; the panel below says why. -->
               <div class="editor-code">
                 <div class="editor-gutter" aria-hidden="true"><div class="editor-marks"></div></div>
+                <div class="editor-caret-row" aria-hidden="true"></div>
                 <textarea
                   spellcheck="false"
                   autocomplete="off"
@@ -672,63 +729,51 @@
                   data-i18n-aria-label="editor.listing"
                 ></textarea>
               </div>
-              <p class="editor-check" role="status"></p>
-              <ul
-                class="editor-problems"
-                aria-label="Syntax problems"
-                data-i18n-aria-label="editor.problems"
-              ></ul>
+              <div class="editor-status">
+                <p class="editor-check" role="status"></p>
+                <span class="editor-position"></span>
+                <span class="editor-rows"></span>
+                <p class="editor-current" aria-live="polite"></p>
+                <p class="editor-message" role="alert"></p>
+              </div>
+              <details class="editor-problems-panel" open hidden>
+                <summary></summary>
+                <ul
+                  class="editor-problems"
+                  aria-label="Syntax problems"
+                  data-i18n-aria-label="editor.problems"
+                ></ul>
+              </details>
             </div>
-          </div>
-          <div class="editor-bar">
-            <label
-              ><span data-i18n="editor.filename">File name</span>
-              <input name="filename" value="PROGRAM" maxlength="12"
-            /></label>
-            <span class="editor-message" role="alert"></span>
-            <span class="spacer"></span>
-            <!-- Icon-only buttons: their name is in aria-label, their tooltip (name first) in title. -->
-            <button
-              data-action="save-browser"
-              type="button"
-              aria-label="Keep in browser"
-              data-i18n-aria-label="editor.saveBrowser"
-              title="Keep in browser: this listing, under a name"
-              data-i18n-title="editor.saveBrowser.title"
-            >
-              <span class="icon" data-icon="bookmark"></span>
-            </button>
-            <button
-              data-action="save-disc"
-              type="button"
-              aria-label="Save to drive A"
-              data-i18n-aria-label="editor.saveDisc"
-              title="Save to drive A: the listing as an ASCII file on the disc in drive A"
-              data-i18n-title="editor.saveDisc.title"
-            >
-              <span class="icon" data-icon="save"></span>
-            </button>
-            <button
-              data-action="download"
-              type="button"
-              aria-label="Download .dsk"
-              data-i18n-aria-label="editor.download"
-              title="Download .dsk: a disc holding this program"
-              data-i18n-title="editor.download.title"
-            >
-              <span class="icon" data-icon="download"></span>
-            </button>
-            <button
-              class="primary"
-              data-action="insert-run"
-              type="button"
-              aria-label="Start"
-              data-i18n-aria-label="editor.run"
-              title="Start: put the program on a new disc in drive A and run it"
-              data-i18n-title="editor.run.title"
-            >
-              <span class="icon" data-icon="play"></span>
-            </button>
+            <nav class="editor-files" aria-label="BASIC files" data-i18n-aria-label="editor.files">
+              <div class="editor-tabs" role="tablist">
+                <button type="button" role="tab" id="editor-tab-disc" aria-controls="editor-panel-disc">
+                  <span class="icon" data-icon="disks"></span
+                  ><span data-i18n="editor.discFiles">Drive A</span>
+                </button>
+                <button type="button" role="tab" id="editor-tab-browser" aria-controls="editor-panel-browser">
+                  <span class="icon" data-icon="bookmark"></span
+                  ><span data-i18n="editor.browserFiles">In this browser</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="editor-tab-examples"
+                  aria-controls="editor-panel-examples"
+                >
+                  <span class="icon" data-icon="book"></span><span data-i18n="editor.examples">Examples</span>
+                </button>
+              </div>
+              <div role="tabpanel" id="editor-panel-disc" aria-labelledby="editor-tab-disc" hidden>
+                <ul class="editor-disc-files"></ul>
+              </div>
+              <div role="tabpanel" id="editor-panel-browser" aria-labelledby="editor-tab-browser" hidden>
+                <ul class="editor-saved"></ul>
+              </div>
+              <div role="tabpanel" id="editor-panel-examples" aria-labelledby="editor-tab-examples" hidden>
+                <ul class="editor-examples"></ul>
+              </div>
+            </nav>
           </div>
         </section>
       </div>

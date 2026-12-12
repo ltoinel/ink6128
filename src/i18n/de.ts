@@ -129,6 +129,13 @@ export const de: Translation = {
   'editor.check.warning': 'Warnung',
   'editor.check.line': 'Zeile {number}, Spalte {column}',
   'editor.check.row': 'Reihe {row}, Spalte {column}',
+  'editor.position': 'Reihe {row}, Spalte {column}',
+  'editor.rows': 'Reihen: {count}',
+  'editor.problems.toggle': 'Probleme ({count})',
+  'editor.noDisc.hint':
+    'Lege im Bildschirm Emulator eine Diskette ein, oder drücke Starten: Das legt dieses Listing auf eine neue Diskette in Laufwerk A.',
+  'editor.noBasicFile.hint': 'Auf A speichern schreibt dieses Listing darauf.',
+  'editor.noSaved.hint': 'Im Browser behalten bewahrt dieses Listing hier auf, unter einem Namen.',
   'editor.check.item': '{severity}, {place}: {message}',
   'syntax.unknownCommand': 'Unbekannter Befehl {name}',
   'syntax.gluedKeyword': '{name} wird als ein einziger Name gelesen: Leerzeichen nach {keyword} einfügen',

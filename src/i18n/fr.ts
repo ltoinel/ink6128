@@ -127,6 +127,13 @@ export const fr: Translation = {
   'editor.check.warning': 'Avertissement',
   'editor.check.line': 'ligne {number}, colonne {column}',
   'editor.check.row': 'rang {row}, colonne {column}',
+  'editor.position': 'Rang {row}, colonne {column}',
+  'editor.rows': 'Rangs : {count}',
+  'editor.problems.toggle': 'Problèmes ({count})',
+  'editor.noDisc.hint':
+    "Insérez une disquette depuis l'écran Émulateur, ou appuyez sur Lancer : ce listing va sur une nouvelle disquette dans le lecteur A.",
+  'editor.noBasicFile.hint': 'Enregistrer sur A y écrit ce listing.',
+  'editor.noSaved.hint': 'Garder dans le navigateur conserve ce listing ici, sous un nom.',
   'editor.check.item': '{severity}, {place} : {message}',
   'syntax.unknownCommand': 'Commande inconnue {name}',
   'syntax.gluedKeyword': '{name} est lu comme un seul nom : mettez une espace après {keyword}',

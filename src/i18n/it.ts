@@ -125,6 +125,13 @@ export const it: Translation = {
   'editor.check.warning': 'Avviso',
   'editor.check.line': 'riga {number}, colonna {column}',
   'editor.check.row': 'rigo {row}, colonna {column}',
+  'editor.position': 'Rigo {row}, colonna {column}',
+  'editor.rows': 'Righi: {count}',
+  'editor.problems.toggle': 'Problemi ({count})',
+  'editor.noDisc.hint':
+    "Inserisci un disco dalla schermata Emulatore, o premi Avvia: mette questo listato su un nuovo disco nell'unità A.",
+  'editor.noBasicFile.hint': 'Salva su A vi scrive questo listato.',
+  'editor.noSaved.hint': 'Conserva nel browser tiene qui questo listato, con un nome.',
   'editor.check.item': '{severity}, {place}: {message}',
   'syntax.unknownCommand': 'Comando sconosciuto {name}',
   'syntax.gluedKeyword': '{name} viene letto come un solo nome: metti uno spazio dopo {keyword}',
