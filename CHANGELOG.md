@@ -13,6 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   each file included on its own. Generators in `disks/lib/` write the palette, sprites drawn
   as text, the font, the line table, the key table and the music. `tests/engine.test.ts`
   runs the routines on the Z80, and `disks/README.md` explains how to use them.
+- The debugger names the code of a game written in Z80 assembly (#59). `npm run disks`
+  writes the labels of a disc built from assembly sources next to it (`<id>.sym.json`); when
+  the game runs from the Disks screen, each line at a label shows the label, a jump or a call
+  to a label shows its name, and a breakpoint can be set by name (`kill_ship`). A rebuilt disc
+  brings its new labels; other discs show addresses as before.
 
 ### Changed
 

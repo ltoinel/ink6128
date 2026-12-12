@@ -4,6 +4,7 @@
  */
 import { siteRoot, t } from '../i18n/i18n';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
+import { parseSymbols, type SymbolTable } from '../cpc/symbols';
 
 /** One entry of disks/index.json, written by npm run disks. */
 export interface GameListing {
@@ -15,6 +16,8 @@ export interface GameListing {
   /** The disc and label picture, relative to the list. */
   disk: string;
   label: string;
+  /** Its program's labels for the debugger (<id>.sym.json), for a disc assembled from Z80 sources. */
+  symbols?: string;
 }
 
 /** Where npm run disks writes the discs, next to the page. */
@@ -50,8 +53,8 @@ export interface GameHost {
   /** Restarts the CPC, then types this command once BASIC is ready. */
   boot(command: string): void;
   flash(text: string): void;
-  /** The game was put in drive A and is starting. */
-  started?(game: GameListing): void;
+  /** The game was put in drive A and is starting, with its program's labels when it has some. */
+  started?(game: GameListing, symbols?: SymbolTable): void;
 }
 
 function isListing(entry: unknown): entry is GameListing {
@@ -59,7 +62,8 @@ function isListing(entry: unknown): entry is GameListing {
   const fields = entry as Record<string, unknown>;
   return (
     LISTING_FIELDS.every((field) => typeof fields[field] === 'string') &&
-    REQUIRED_FIELDS.every((field) => fields[field] !== '')
+    REQUIRED_FIELDS.every((field) => fields[field] !== '') &&
+    ['undefined', 'string'].includes(typeof fields.symbols)
   );
 }
 
@@ -100,5 +104,36 @@ export async function launchGame(
   host.insert(disk, game.disk);
   host.boot(command);
   host.flash(t('games.loading', { title: game.title }));
-  host.started?.(game);
+  host.started?.(game, await loadSymbols(game, base, cache));
+}
+
+/**
+ * The labels the debugger names addresses with: those of the game the page
+ * started, while its disc is still in drive A. Another disc (one of the user's,
+ * a BASIC disc) has none, and the debugger shows bare addresses as before.
+ */
+export function symbolsInUse(
+  started: Pick<GameListing, 'disk'> | undefined,
+  symbols: SymbolTable | undefined,
+  driveA: string | undefined,
+): SymbolTable | undefined {
+  return started !== undefined && driveA === started.disk ? symbols : undefined;
+}
+
+/**
+ * A game's labels for the debugger; none when it has no symbols file or the
+ * file cannot be read (the game runs all the same, the debugger shows addresses).
+ */
+export async function loadSymbols(
+  game: GameListing,
+  base = gamesUrl(),
+  cache: RequestCache = 'default',
+): Promise<SymbolTable | undefined> {
+  if (!game.symbols) return undefined;
+  try {
+    const response = await fetch(`${base}${game.symbols}`, { cache });
+    return response.ok ? parseSymbols(await response.json()) : undefined;
+  } catch {
+    return undefined;
+  }
 }
