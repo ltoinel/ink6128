@@ -211,13 +211,17 @@ class Emulator {
   }
 
   private readonly frame = (now: number): void => {
-    const elapsed = Math.min(now - this.lastTime, MAX_FRAME_MS);
+    const realMs = now - this.lastTime;
+    const elapsed = Math.min(realMs, MAX_FRAME_MS);
     this.lastTime = now;
     const running = !this.paused;
     if (running) {
       this.pollGamepad();
       // The audio clock sets the pace: the CPC runs up to 0.5 % faster or slower (AudioOutput.rate).
-      this.cpc.run(Math.round(elapsed * T_STATES_PER_MS * this.audio.rate));
+      const tStates = Math.round(elapsed * T_STATES_PER_MS * this.audio.rate);
+      this.cpc.run(tStates);
+      // The speed readout compares the CPC time run with the real time, cap included.
+      this.status.frame(realMs, tStates / T_STATES_PER_MS);
       this.audio.play(this.cpc.psg.takeSamples());
       this.tape.update();
       if (this.cpc.breakpointHit !== undefined) this.debugger.onBreak();
@@ -225,7 +229,6 @@ class Emulator {
     // The hum follows the drive motor (&FA7E), and stops while the machine is paused.
     this.audio.setMotor(running && this.cpc.fdc.motorOn);
     this.debugger.tick();
-    this.status.frame(elapsed, running);
     // The last whole CPC frame (swapped in at VSYNC, so never half drawn) is
     // uploaded once; on 120 Hz screens every other draw only repaints.
     const fresh = this.cpc.frameCount !== this.drawnFrame;

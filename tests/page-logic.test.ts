@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BOOT_FRAMES, BootCommand } from '../src/ui/boot-command';
 import { FrameLoop, type FrameStep } from '../src/ui/frame-loop';
+import { SPEED_PERIOD_MS, SpeedMeter } from '../src/ui/speed-meter';
 import { viewOfHash, ViewRouter, type View, type ViewHost } from '../src/ui/views';
 
 describe('the screen the URL hash shows', () => {
@@ -246,5 +247,39 @@ describe('the frame loop', () => {
     expect(scheduler.pending()).toBe(1);
     scheduler.tick(33);
     expect(step).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the speed meter', () => {
+  /** Runs a second of 60 Hz frames, each running emulatedMs of CPC time; returns the readouts. */
+  function second(meter: SpeedMeter, realMs: number, emulatedMs: number): (number | undefined)[] {
+    const frames = Math.ceil(SPEED_PERIOD_MS / realMs);
+    return Array.from({ length: frames }, () => meter.frame(realMs, emulatedMs));
+  }
+
+  it('reads 100 % when the CPC keeps up with real time, once a second', () => {
+    const readouts = second(new SpeedMeter(), 20, 20);
+    expect(readouts.slice(0, -1).every((r) => r === undefined)).toBe(true);
+    expect(readouts.at(-1)).toBe(100);
+  });
+
+  it('drops when frames take longer than the time the CPC may run in one', () => {
+    // 150 ms frames, of which the frame cap lets the CPC run 100 ms.
+    expect(second(new SpeedMeter(), 150, 100).at(-1)).toBe(67);
+  });
+
+  it('shows the audio steering, a little over or under 100 %', () => {
+    expect(second(new SpeedMeter(), 20, 20 * 1.005).at(-1)).toBe(101);
+    expect(second(new SpeedMeter(), 20, 20 * 0.994).at(-1)).toBe(99);
+  });
+
+  it('starts again after a gap longer than a period (a hidden tab) or a reset (a pause)', () => {
+    const meter = new SpeedMeter();
+    meter.frame(500, 0);
+    expect(meter.frame(5000, 100)).toBeUndefined();
+    expect(second(meter, 20, 20).at(-1)).toBe(100);
+    meter.frame(500, 0);
+    meter.reset();
+    expect(second(meter, 20, 20).at(-1)).toBe(100);
   });
 });
