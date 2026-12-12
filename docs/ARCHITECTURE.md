@@ -39,6 +39,7 @@ src/
 │                         with the page (DOM-free, unit tested)
 ├── joystick.ts           Joystick keys and gamepad → CPC joystick
 ├── audio.ts              Web Audio output (AudioWorklet), machine sounds, browser only
+├── audio-worklet.ts      The worklet that plays the PSG's samples (audio thread)
 ├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
 │                         fr / es / de / it / pt translations
 ├── ui/                   The page around the machine:
@@ -50,6 +51,7 @@ src/
 │   ├── idb-store.ts      The IndexedDB store: settles when the transaction does   │
 │   ├── safe-storage.ts   localStorage that never throws: memory when blocked      │
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
+│   ├── audio-queue.ts    The worklet's sound queue, pre-roll, rate steering       │
 │   ├── basic-files.ts    The editor's files of drive A and its saved state        │
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
@@ -198,8 +200,17 @@ a label has the same name.
 The PSG is stepped every 8 µs (tone counters), with noise and envelope at half that rate.
 When output is enabled, the three channels are mixed to stereo, averaged down to the
 AudioContext's sample rate and collected once per animation frame. An `AudioWorklet`
-queues those bursts, drops the oldest audio if latency exceeds 150 ms, and a 20 Hz
+(`src/audio-worklet.ts`, bundled on its own by Vite) queues those bursts and a 20 Hz
 high-pass filter removes the DC offset of the chip's unipolar output.
+
+The queue (`SampleQueue` in `src/ui/audio-queue.ts`, DOM-free and tested) starts playing
+once it holds 3 CPC frames (60 ms), so the next burst arrives before it runs dry; when it
+does run dry, it waits for that pre-roll again. If latency still exceeds 150 ms, the oldest
+sound is dropped down to the pre-roll level in one jump. The emulation runs on the page's
+clock (`requestAnimationFrame`) and playback on the sound card's, so every 50 ms of sound
+the worklet reports its queue level, and `RateSteer` runs the CPC up to 0.5 % faster or
+slower to keep it at the pre-roll level instead of drifting to a drop. While the sound is
+muted or the queue waits for its pre-roll, the CPC runs at real time.
 
 The machine sounds play beside that path, on their own gain nodes, and never touch it.
 The page follows `Fdc.motorOn` each frame for the motor hum, spreads the clicks of
