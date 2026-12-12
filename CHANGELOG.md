@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
 ### Added
 
 - A shared game engine for Z80 discs in `disks/lib/asm` (#60): the hardware set-up and an
@@ -266,7 +268,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/ltoinel/ink6128/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/ltoinel/ink6128/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ltoinel/ink6128/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ltoinel/ink6128/compare/v1.0.1...v1.1.0
