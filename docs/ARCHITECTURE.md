@@ -68,7 +68,11 @@ src/
 disks/                    One folder per disc, one layout (disks/README.md)
 ├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
 │                         assembling), png.ts (pictures in CPC colours), player.ts (the
-│                         headless player and profiler), load.ts (a disc by its id)
+│                         headless player and profiler), load.ts (a disc by its id);
+│                         the game engine: asm/ (Z80: hardware and interrupt, input,
+│                         two screens with XOR sprites, text, music) and its generators
+│                         (palette, sprites, font, tables, input, music)
+├── aurora/               Aurora Rescue: built on the engine
 └── neonheat/             Neon Heat: Z80 sources, asset generators, build and autopilot
 scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen

@@ -47,18 +47,21 @@ graphics and music.
 
 ## Folder
 
-| Path        | What it holds                                                        |
-| ----------- | -------------------------------------------------------------------- |
-| `disk.json` | Title, tagline and label colour on the Disks screen                  |
-| `label.png` | The disc label picture, drawn by `assets/label.ts` from the title    |
-| `build.ts`  | Generates the data, assembles `src/main.asm`, writes the disc        |
-| `src/`      | The Z80 source: game, actors, drawing, screen, text, hardware, music |
-| `assets/`   | Generators: palette, font, sprites, music, title picture, label      |
-| `build/`    | Generated assembly (`constants.asm`, `data.asm`) and shots, not kept |
+| Path        | What it holds                                                                    |
+| ----------- | -------------------------------------------------------------------------------- |
+| `disk.json` | Title, tagline and label colour on the Disks screen                              |
+| `label.png` | The disc label picture, drawn by `assets/label.ts` from the title                |
+| `build.ts`  | Generates the data and the controls, assembles `src/main.asm`, writes the disc   |
+| `src/`      | The Z80 source: game, actors, drawing, the raster sky                            |
+| `assets/`   | Generators: palette, sprites, music, title picture, label                        |
+| `build/`    | Generated assembly (`constants.asm`, `data.asm`, `keys.asm`) and shots, not kept |
 
-The game draws on one screen while the other is shown, 25 times a second. Moving things
-are drawn with XOR over the black sky, and each screen keeps a list of what was drawn on
-it, so it can be erased the same way before the next drawing.
+The game is built on the shared engine of `disks/lib/asm` (see "The engine" in
+`disks/README.md`): the hardware set-up and the interrupt, whose raster hook paints the sky
+(`src/sky.asm`), the keyboard and joystick, the two screens with XOR sprites, the text and
+the music player. It draws on one screen while the other is shown, 25 times a second.
+Moving things are drawn with XOR over the black sky, and each screen keeps a list of what
+was drawn on it, so it can be erased the same way before the next drawing.
 
 ## Commands
 

@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A shared game engine for Z80 discs in `disks/lib/asm` (#60): the hardware set-up and an
+  interrupt handler with an optional raster hook, keyboard and joystick input, two screens
+  with XOR sprites (clipped at the edges) and per-screen lists, text and the music player,
+  each file included on its own. Generators in `disks/lib/` write the palette, sprites drawn
+  as text, the font, the line table, the key table and the music. `tests/engine.test.ts`
+  runs the routines on the Z80, and `disks/README.md` explains how to use them.
+
+### Changed
+
+- Aurora Rescue is built on the engine and plays the same, as fast as before (16.0 % of an
+  update free with a full screen, 15.9 % before).
+
 ## [1.3.0] - 2026-12-12
 
 ### Added

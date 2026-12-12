@@ -122,6 +122,9 @@ new_game:
         ld a,&80
         ld (back_hi),a
         call reset_lists
+        ld hl,NO_TERRAIN
+        ld (terrain_cam0),hl
+        ld (terrain_cam1),hl
         call draw_frame
         call new_colonists
         call next_wave
@@ -135,7 +138,7 @@ new_game:
 
 ; The main loop: one update, then the screens swap.
 play:
-        call erase_back
+        call erase_world
         call message_tick
         call read_input
         call update_ship
@@ -149,6 +152,7 @@ play:
         call draw_world
         call draw_hud
         call flip
+        call shake_screen
         ld hl,ticks
         inc (hl)
         ld a,(game_over)
@@ -323,6 +327,38 @@ wave_tick:
         ld (wave_timer),a
         ret
 
+; ---- The score ---------------------------------------------------------------------
+
+; Adds the BCD number DE (4 digits) to the score (6 digits, 3 bytes, most
+; significant first), and gives a ship every 10 000 points.
+add_score:
+        ld hl,score+2
+        ld a,(hl)
+        add a,e
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        adc a,d
+        daa
+        ld (hl),a
+        dec hl
+        ld a,(hl)
+        ld b,a                  ; the ten thousands before
+        adc a,0
+        daa
+        ld (hl),a
+        cp b
+        jr z,.same
+        ld a,(lives)
+        cp 9
+        jr nc,.same
+        inc a
+        ld (lives),a
+.same:  ld a,1
+        ld (hud_dirty),a
+        ret
+
 ; ---- Messages in the middle of the playfield ---------------------------------------
 
 ; Shows text HL in colour A for a while. Written on each screen once its
@@ -352,6 +388,8 @@ message_tick:
         ld c,MESSAGE_LINE
         ld a,(msg_colour)
         ld e,a
+        ld a,(back_hi)
+        ld (text_hi),a
         jp text_centred
 .clear: ld a,(msg_clear)
         or a

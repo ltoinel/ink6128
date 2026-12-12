@@ -4,8 +4,17 @@
 ; Memory: code, data and variables from &0100 to below &4000; a copy of the
 ; title picture in bank 4; two screens at &8000 and &C000, drawn on in turn.
 ; The firmware is not used.
+;
+; Built on the game engine of disks/lib/asm: hardware and interrupts with a
+; raster hook (the sky), input, two screens with XOR sprites, text, music.
 
         include "constants.asm"
+
+; ---- The engine --------------------------------------------------------------------
+ENGINE_RASTER  equ 1            ; raster_band paints the sky (sky.asm)
+ENGINE_MUSIC   equ 1            ; the title plays a song
+FLIP_FRAMES    equ 2            ; 25 updates a second
+RAM_TITLE      equ &C4          ; bank 4 at &4000: a copy of the title picture
 
 ; ---- The screen ----------------------------------------------------------------
 HUD_TEXT       equ 0            ; the score line
@@ -116,14 +125,25 @@ start:
         call hw_init
         jp title
 
+        ; the engine (disks/lib/asm)
         include "hw.asm"
+        include "input.asm"
         include "screen.asm"
         include "text.asm"
+        include "music.asm"
+        ; the game
+        include "sky.asm"
         include "game.asm"
         include "actors.asm"
         include "draw.asm"
-        include "music.asm"
         include "vars.asm"
+        ; the engine's variables
+        include "hw_vars.asm"
+        include "input_vars.asm"
+        include "keys.asm"      ; the key table of the controls (build.ts)
+        include "screen_vars.asm"
+        include "text_vars.asm"
+        include "music_vars.asm"
 code_end:
         include "data.asm"
 data_end:

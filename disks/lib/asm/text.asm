@@ -1,10 +1,21 @@
-; ---- Text: the font, written straight on the screen (not XOR) -----------------
+; ---- Engine: text written straight on a screen (not XOR), and numbers -------
 ;
-; A character is 3 bytes by 7 lines; the font's lit pixels are pen 15, so
-; ANDing a byte with a colour (both pixels of one pen) writes it in that pen.
+; Part of the game engine of disks/lib/asm (disks/README.md, "The engine").
+; Its variables are in text_vars.asm.
+;
+; A character is 3 mode 0 bytes by 7 lines; the font's lit pixels are pen 15,
+; so ANDing a byte with a colour (both pixels of one pen) writes it in that
+; pen. Text is ASCII ending with 0; a character outside the font is a space.
+;
+; The game defines, before including this file (fontAsm() of
+; disks/lib/font.ts writes them):
+;   FONT_FIRST    the first character of the font
+;   FONT_COUNT    characters in the font
+;   font:         21 bytes for each character
+; and line_table: (as screen.asm).
 
-; Writes the text at HL (ASCII, ending with 0) at column B, line C, in colour
-; E, on the screen whose high byte is (text_hi). Uses everything but IX, IY.
+; Writes the text at HL at column B, line C, in colour E, on the screen whose
+; high byte is (text_hi). Uses everything but IX, IY.
 draw_text:
         ld a,(hl)
         or a
@@ -87,7 +98,8 @@ draw_char:
         jr nz,.line
         ret
 
-; Writes text HL at B, C, colour E, on both screens.
+; Writes text HL at B, C, colour E, on both screens (&8000 and &C000).
+; Uses everything but IX, IY.
 text_both:
         ld a,&80
         ld (text_hi),a
@@ -102,7 +114,8 @@ text_both:
         ld (text_hi),a
         jp draw_text
 
-; Writes text HL centred on line C, colour E, on the back screen.
+; Writes text HL centred on line C, colour E, on (text_hi). Uses everything
+; but IX, IY.
 text_centred:
         push hl
         ld b,0
@@ -121,43 +134,12 @@ text_centred:
         sub b
         srl a
         ld b,a
-        ld a,(back_hi)
-        ld (text_hi),a
         jp draw_text
 
 ; ---- Numbers --------------------------------------------------------------------
 
-; Adds the BCD number DE (4 digits) to the score (6 digits, 3 bytes, most
-; significant first), and gives a ship every 10 000 points.
-add_score:
-        ld hl,score+2
-        ld a,(hl)
-        add a,e
-        daa
-        ld (hl),a
-        dec hl
-        ld a,(hl)
-        adc a,d
-        daa
-        ld (hl),a
-        dec hl
-        ld a,(hl)
-        ld b,a                  ; the ten thousands before
-        adc a,0
-        daa
-        ld (hl),a
-        cp b
-        jr z,.same
-        ld a,(lives)
-        cp 9
-        jr nc,.same
-        inc a
-        ld (lives),a
-.same:  ld a,1
-        ld (hud_dirty),a
-        ret
-
-; Writes the BCD bytes at HL (B of them) as digits at DE, then a 0.
+; Writes the BCD bytes at HL (B of them, most significant first) as digits
+; at DE, then a 0. Uses A, B, DE, HL.
 bcd_text:
         ld a,(hl)
         rrca
@@ -179,7 +161,7 @@ bcd_text:
         ld (de),a
         ret
 
-; Writes number A (0-99) as two digits at DE, then a 0.
+; Writes number A (0-99) as two digits at DE, then a 0. Uses A, B, DE, HL.
 two_digits:
         ld b,'0'-1
 .tens:  inc b
