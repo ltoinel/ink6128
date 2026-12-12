@@ -249,6 +249,11 @@ the worklet reports its queue level, and `RateSteer` runs the CPC up to 0.5 % fa
 slower to keep it at the pre-roll level instead of drifting to a drop. While the sound is
 muted or the queue waits for its pre-roll, the CPC runs at real time.
 
+To check the sound, type `ink6128.audio` in the browser console once the sound is on: it
+gives the queue's last report, `{ level, playing, underruns, drops }`, where `level` is in
+seconds and the two counters run from the moment the sound started. After 10 minutes of
+play on an unloaded machine, `drops` should still be 0.
+
 The machine sounds play beside that path, on their own gain nodes, and never touch it.
 The page follows `Fdc.motorOn` each frame for the motor hum, spreads the clicks of
 `Fdc.onHeadStep` at the step rate (12 ms a track with AMSDOS), and plays a key click for

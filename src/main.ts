@@ -1,5 +1,6 @@
 import { AudioOutput } from './audio';
 import { cpc6128, CPU_CLOCK, parseCrtcType, type Cpc, SCREEN_HEIGHT, SCREEN_WIDTH } from './cpc/cpc';
+import type { QueueReport } from './ui/audio-queue';
 import { bindBasicEditor } from './ui/basic-editor';
 import { renderIcons } from './ui/icons';
 import { createRenderer, type Renderer } from './ui/renderer';
@@ -166,6 +167,11 @@ class Emulator {
   restart(): void {
     this.reset();
     this.loop.start();
+  }
+
+  /** The sound queue's last report, for checking the sound from the console (window.ink6128.audio). */
+  get audioReport(): QueueReport | undefined {
+    return this.audio.report;
   }
 
   /** Gives the keyboard back to the CPC. */
@@ -465,6 +471,27 @@ function focusView(view: View): void {
   heading.focus();
 }
 
+declare global {
+  interface Window {
+    /** Read-only facts for checking the emulator from the browser console. */
+    readonly ink6128?: { readonly audio: QueueReport | undefined };
+  }
+}
+
+/**
+ * Lets the console read the sound queue's report: `ink6128.audio` gives its level,
+ * whether it plays, and its underruns and drops since the sound started (#71).
+ */
+function exposeToConsole(emulator: Emulator): void {
+  Object.defineProperty(window, 'ink6128', {
+    value: Object.freeze({
+      get audio() {
+        return emulator.audioReport;
+      },
+    }),
+  });
+}
+
 /** Installs the service worker (production only): the page then works offline and installs as an app. */
 function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -503,6 +530,7 @@ async function main(): Promise<void> {
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
   const emulator = new Emulator(cpc6128(system, amsdos, { crtcType }), page, status);
   const games = bindControls(emulator, page);
+  exposeToConsole(emulator);
   // The discs left in the drives last time are put back.
   await Promise.all(emulator.drives.map((drive) => drive.restore()));
   page.overlay.classList.add('hidden');
