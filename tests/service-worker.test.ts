@@ -8,9 +8,12 @@ const ORIGIN = 'https://ink6128.com';
 
 type Handler = (event: unknown) => void;
 
-/** The caches of the origin: a map of URL to body per cache name. */
+/**
+ * The caches of the origin: a map of URL to response per cache name. A put is
+ * stored at once (the worker does not wait for it), so a test never races it.
+ */
 class FakeCaches {
-  readonly stores = new Map<string, Map<string, string>>();
+  readonly stores = new Map<string, Map<string, Response>>();
 
   open(name: string): Promise<{
     add: (url: string) => Promise<void>;
@@ -18,20 +21,18 @@ class FakeCaches {
     match: (request: { url: string }) => Promise<Response | undefined>;
   }> {
     let store = this.stores.get(name);
-    if (!store) this.stores.set(name, (store = new Map<string, string>()));
+    if (!store) this.stores.set(name, (store = new Map<string, Response>()));
     const own = store;
     return Promise.resolve({
       add: (url: string) => {
-        own.set(new URL(url, `${ORIGIN}/`).href, 'precached');
+        own.set(new URL(url, `${ORIGIN}/`).href, new Response('precached'));
         return Promise.resolve();
       },
-      put: async (request, response) => {
-        own.set(request.url, await response.text());
+      put: (request, response) => {
+        own.set(request.url, response);
+        return Promise.resolve();
       },
-      match: (request) => {
-        const body = own.get(request.url);
-        return Promise.resolve(body === undefined ? undefined : new Response(body));
-      },
+      match: (request) => Promise.resolve(own.get(request.url)?.clone()),
     });
   }
 
