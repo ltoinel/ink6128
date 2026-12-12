@@ -50,6 +50,25 @@ describe('CPC instruction timing with Gate Array wait states', () => {
     expect(instructionMicroseconds(accesses, m1, tStates)).toBe(expected);
   });
 
+  it('gives each length again from the bus pattern, whatever the data read or written', () => {
+    for (const [, accesses, m1, tStates, expected] of cases) {
+      // the opcode and prefix bytes stay; the operands and the data change
+      const other = accesses.map((access, i) =>
+        i < m1 ? access : { ...access, value: access.value ^ 0x5a },
+      );
+      expect(instructionMicroseconds(other, m1, tStates)).toBe(expected);
+      expect(instructionMicroseconds(accesses, m1, tStates)).toBe(expected);
+    }
+  });
+
+  it('tells apart patterns that differ only by an access, the M1 count or the T-states', () => {
+    expect(instructionMicroseconds([m(0xc5), w(), w()], 1, 11)).toBe(4); // PUSH BC
+    expect(instructionMicroseconds([m(0xc5), m(), m()], 1, 11)).toBe(4);
+    expect(instructionMicroseconds([m(0xc8), m(), m()], 1, 10)).toBe(3); // RET Z taken is 11
+    expect(instructionMicroseconds([m(0xed), m(0x79), out], 2, 12)).toBe(4);
+    expect(instructionMicroseconds([m(0xed), m(0x79), inp], 2, 12)).toBe(4);
+  });
+
   it('falls back to rounding when the accesses do not add up', () => {
     expect(instructionMicroseconds([], 0, 13)).toBe(4); // an interrupt: no opcode fetch seen
     expect(instructionMicroseconds([m()], 3, 4)).toBe(1); // more fetches than accesses (LD R,A)

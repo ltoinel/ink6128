@@ -16,7 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   run, in `tests/global-setup.ts` outside the coverage, and each test resumes a snapshot
   (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once. The
   machines of the tests draw no picture unless the test looks at it (`Video.drawsPicture`, about
-  40 % of the emulation). The suite takes about half the CPU time, and no test or hook may
+  40 % of the emulation). The Gate Array wait states of an instruction are kept by bus
+  pattern rather than worked out again each time, which makes the emulation about a quarter
+  faster under coverage. The suite takes about half the CPU time, and no test or hook may
   take more than 30 seconds.
 
 ### Fixed
