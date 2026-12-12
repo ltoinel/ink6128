@@ -78,7 +78,9 @@ disks/                    One folder per disc, one layout (disks/README.md)
 │                         the game engine: asm/ (Z80: hardware and interrupt, input,
 │                         two screens with XOR sprites, text, music) and its generators
 │                         (palette, sprites, font, tables, input, music)
-├── aurora/               Aurora Rescue: built on the engine
+├── aurora/               Aurora Rescue: a shooter built on the engine (Z80)
+├── bloblins/             Bloblins: a puzzle game of walking blobs, ten levels (Z80),
+│                         with its level and sprite generators in tools/
 └── neonheat/             Neon Heat: Z80 sources, asset generators, build and autopilot
 scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
@@ -131,6 +133,12 @@ Chips never reference `Cpc`: they receive what they need through small interface
   interrupt at 52, is reset two HSYNCs after VSYNC starts (raising the interrupt only if it
   had reached 32), loses bit 5 when the CPU acknowledges, and is cleared by `R52` (bit 4 of
   the mode/ROM register).
+- The interrupt acknowledge is timed apart, as an approximation: the bus accesses of the
+  acknowledge cycle (with its two automatic wait states) and of the push of PC are not
+  placed on the 1 µs grid. Its length is the Z80's T-states rounded up to whole
+  microseconds (`BusTimer.interrupt`), and the screen is not brought up to date during it.
+  The Gate Array's interrupt counter is acknowledged exactly; only the length of those few
+  microseconds may differ from the real machine.
 - `Cpc.run(tStates)` carries any overshoot over to the next call, so the browser can run
   exactly `elapsed ms × 4000` T-states per animation frame.
 - `Video` keeps two pictures: the beam draws into one while `Video.frameBuffer` returns the
@@ -204,6 +212,26 @@ jump or a call shows the name of where it goes, and the address fields take a la
 (`src/cpc/symbols.ts`). A hexadecimal number or a register name is read as before, even if
 a label has the same name.
 
+## Save states
+
+**Save state** (F2), **Load state** (F4) and the `.sna` files use one format, the version 3
+"MV - SNA" snapshot every CPC emulator reads (`src/cpc/snapshot.ts`): the Z80 registers,
+interrupt mode and flip-flops, the Gate Array (pen, inks, mode and ROM configuration, its
+interrupt counter), the RAM banking and upper ROM, the CRTC and PSG registers with the one
+selected, the PPI ports, and the full 128K of RAM. Loading one resets the machine first,
+then sets those values. What the format has no field for is left out, and starts from its
+reset state:
+
+- the Z80's hidden state: the internal WZ (MEMPTR) register, a HALT in progress (the
+  program carries on after the HALT), an EI whose effect is pending, the level of /INT;
+- the CRTC's counters (character, line, row, sync widths): the frame starts again at its
+  top, so a picture split by raster tricks can take one frame to settle;
+- the PSG's tone, noise and envelope counters (the registers are kept, so the sound goes
+  on, with an envelope restarted);
+- the floppy controller: a command in progress, the motor and the head positions. The discs
+  are not part of a state: drives A and B keep the discs they hold;
+- the tape and its position, the keyboard keys held, and the picture being drawn.
+
 ## Sound
 
 The PSG is stepped every 8 µs (tone counters), with noise and envelope at half that rate.
@@ -235,7 +263,25 @@ waveforms are in `src/ui/machine-sounds.ts`; the **Drive sounds** button turns t
 | Machine        | `tests/cpc-bus.test.ts`         | I/O decoding, interrupt rate, timing, reset                    |
 | Firmware (E2E) | `tests/firmware.test.ts`        | real ROMs: boot, BASIC, 128K, AMSDOS, drive B, tape, snapshots |
 | Page logic     | `tests/ui-logic.test.ts` and co | file routing, saved discs, game list, shortcuts (DOM-free)     |
+| Discs          | `tests/disks.test.ts` and co    | each disc builds, boots and plays; the engine on the Z80       |
+| Site           | `tests/i18n.test.ts` and co     | translations, language pages, structured data, llms.txt        |
 | CPU exerciser  | `npm run zexdoc` (weekly in CI) | every Z80 instruction and flag against real silicon            |
+
+The files behind each level:
+
+- **Unit**: `z80`, `asm`, `disasm` (the CPU and its tools); `memory`, `gate-array`, `crtc`,
+  `video`, `ppi`, `psg`, `keyboard`, `wait-states`, `fdc`, `dsk`, `dsk-writer`, `amsdos`,
+  `tape`, `snapshot`, `debugger`, `symbols`, `basic` (detokeniser), `basic-syntax` (with the
+  corpus in `basic-syntax-corpus.ts`).
+- **Machine**: `cpc-bus`, `cpc` (breakpoints and stepping).
+- **Page logic**: `ui-logic`, `shortcuts`, `input`, `joystick`, `accessibility` (keys of the
+  tab bar), `toolbar-labels`, `editor-status`, `machine-sounds`, `audio-queue`,
+  `safe-storage`, `file-store` (IndexedDB, with `helpers/fake-indexeddb.ts`), `disc-reload`,
+  `page-logic` (screens, frame loop, boot command), `file-limits`.
+- **Discs**: `disks` (every disc of `disks/` builds with its layout), `engine` (the shared
+  Z80 engine run routine by routine), `aurora`, `bloblins`, `player` (the headless player
+  and its scripts), `basic-examples` (the listings of `basic/`).
+- **Site**: `i18n`, `language-pages`, `structured-data`, `llms`, `csp`, `service-worker`.
 
 Disc tests build their images in memory (`tests/helpers/dsk-builder.ts`): no commercial
 software is needed or stored.
