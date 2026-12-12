@@ -1,51 +1,17 @@
 /**
  * Plays the PSG's samples through Web Audio. The emulator produces samples
- * in bursts (once per animation frame); an AudioWorklet queues them and
- * plays them back smoothly, dropping the oldest ones if latency builds up.
+ * in bursts (once per animation frame); an AudioWorklet queues them, starts
+ * after a pre-roll of a few frames and reports its queue level back, which
+ * steers the emulation rate (see `rate`) so the latency stays steady.
  *
  * The machine sounds (disc drive, key clicks) are synthesised here too, on
  * their own gain nodes beside the PSG's path, which they never touch.
  */
 import type { HeadStep } from './disk/fdc';
+import { RateSteer, type QueueReport } from './ui/audio-queue';
 import { DriveSoundPlan, keyClickWave, motorHumWave, stepClickWave } from './ui/machine-sounds';
-
-/** Latency above which queued audio is dropped to catch up, in seconds. */
-const MAX_LATENCY_S = 0.15;
-
-const WORKLET_SOURCE = `
-class PsgPlayer extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.chunks = [];
-    this.offset = 0;
-    this.queued = 0;
-    this.maxQueued = Math.round(${MAX_LATENCY_S} * sampleRate) * 2;
-    this.port.onmessage = (event) => {
-      this.chunks.push(event.data);
-      this.queued += event.data.length;
-      while (this.queued > this.maxQueued && this.chunks.length > 1) {
-        const dropped = this.chunks.shift();
-        this.queued -= dropped.length - this.offset;
-        this.offset = 0;
-      }
-    };
-  }
-  process(_inputs, outputs) {
-    const [left, right] = outputs[0];
-    for (let i = 0; i < left.length; i++) {
-      const chunk = this.chunks[0];
-      if (!chunk) { left[i] = right[i] = 0; continue; }
-      left[i] = chunk[this.offset];
-      right[i] = chunk[this.offset + 1];
-      this.offset += 2;
-      this.queued -= 2;
-      if (this.offset >= chunk.length) { this.chunks.shift(); this.offset = 0; }
-    }
-    return true;
-  }
-}
-registerProcessor('psg-player', PsgPlayer);
-`;
+// The worklet's own module, bundled by Vite with its queue (src/audio-worklet.ts).
+import workletUrl from './audio-worklet?worker&url';
 
 /** Level of the machine sounds against the PSG: in the background, as on the real machine. */
 const MACHINE_VOLUME = 0.35;
@@ -79,6 +45,8 @@ export class AudioOutput {
   private isMuted = false;
   private machineOn = true;
   private lastKeyClickS = -Infinity;
+  private readonly steer = new RateSteer();
+  private lastReport: QueueReport | undefined;
 
   /** Mutes everything: the PSG and the machine sounds. */
   get muted(): boolean {
@@ -86,6 +54,8 @@ export class AudioOutput {
   }
   set muted(muted: boolean) {
     this.isMuted = muted;
+    // No sound is queued while muted: the CPC runs at real time.
+    this.steer.reset();
     this.updateMachineLevel();
   }
 
@@ -107,6 +77,14 @@ export class AudioOutput {
     return this.starting;
   }
 
+  /**
+   * Factor for the T-states the page runs each frame, 1 being real time: within 0.5 %,
+   * it keeps the sound queued at its pre-roll level (see RateSteer).
+   */
+  get rate(): number {
+    return this.steer.rate;
+  }
+
   /** Queues interleaved stereo samples for playback. */
   play(samples: Float32Array): void {
     if (!this.node || this.muted || samples.length === 0) return;
@@ -115,13 +93,12 @@ export class AudioOutput {
 
   private async createGraph(): Promise<number> {
     const context = new AudioContext({ latencyHint: 'interactive' });
-    const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'text/javascript' }));
-    try {
-      await context.audioWorklet.addModule(url);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    await context.audioWorklet.addModule(workletUrl);
     const node = new AudioWorkletNode(context, 'psg-player', { outputChannelCount: [2] });
+    node.port.onmessage = (event: MessageEvent<QueueReport>) => {
+      this.steer.update(event.data);
+      this.lastReport = event.data;
+    };
     // Remove the DC offset of the PSG's unipolar output.
     const highPass = new BiquadFilterNode(context, { type: 'highpass', frequency: 20 });
     node.connect(highPass).connect(context.destination);
@@ -193,6 +170,11 @@ export class AudioOutput {
     // Silent: the hum stops, and starts again with the motor's next frame.
     this.drivePlan.clear();
     machine.hum.gain.setTargetAtTime(0, context.currentTime, FADE_S);
+  }
+
+  /** The worklet's last report: queue level, underruns and drops (for checking in the console). */
+  get report(): QueueReport | undefined {
+    return this.lastReport;
   }
 
   get running(): boolean {

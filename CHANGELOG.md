@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Steadier sound (#71): playback starts once 3 CPC frames (60 ms) of sound are queued, and
+  again after the queue runs dry, and the queue level the audio worklet reports steers the
+  emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
+  sound is dropped at 150 ms. The worklet is its own TypeScript module, and its queue and
+  the steering are unit-tested (`src/ui/audio-queue.ts`).
+
 ### Fixed
 
 - The screen no longer tears (#70). The page showed the frame buffer wherever the
