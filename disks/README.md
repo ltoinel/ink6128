@@ -69,7 +69,9 @@ export function build(): Uint8Array; // the .dsk bytes
 The page starts the disc with the command the disc suggests: `RUN"` and its first BASIC
 file (or `DISC`). A disc with assembled code also exports `buildWithSymbols()`, which
 returns the same disc with the assembler's `symbols` and `labels` (the `--asm` template
-does): the headless player and the tests then name the program's variables and routines.
+does): the headless player and the tests then name the program's variables and routines,
+and `npm run disks` writes its labels next to the disc (`<id>.sym.json`) for the page's
+debugger, which shows them in the code and takes a breakpoint by name.
 
 ```ts
 export function buildWithSymbols(): DiskWithSymbols; // { disk, symbols, labels }

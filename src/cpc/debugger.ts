@@ -1,6 +1,7 @@
 import type { Cpc } from './cpc';
 import { disassemble, disassembleRange, hex16, startBefore, type Instruction } from '../z80/disasm';
 import { FLAG_C, FLAG_H, FLAG_N, FLAG_PV, FLAG_S, FLAG_Z } from '../z80/z80';
+import type { SymbolTable } from './symbols';
 
 export interface Register {
   name: string;
@@ -158,14 +159,20 @@ export class Debugger {
 
 /**
  * Reads an address typed by the user: &C000, $C000, #C000, 0xC000 or C000
- * are hexadecimal; a register name (PC, SP, HL…) gives its value.
+ * are hexadecimal; a register name (PC, SP, HL…) gives its value; a label of
+ * the running disc's program (kill_ship) gives its address. A name that also
+ * reads as a register or a hexadecimal number (BC, FACE) is taken as one, as before.
  */
-export function parseAddress(text: string, registers: readonly Register[] = []): number | undefined {
+export function parseAddress(
+  text: string,
+  registers: readonly Register[] = [],
+  symbols?: SymbolTable,
+): number | undefined {
   const value = text.trim().toUpperCase();
   const register = registers.find((r) => r.name === value);
   if (register) return register.value;
   const match = /^(?:&|\$|#|0X)?([0-9A-F]{1,4})$/.exec(value);
-  return match ? parseInt(match[1], 16) : undefined;
+  return match ? parseInt(match[1], 16) : symbols?.address(value);
 }
 
 export { hex16 };

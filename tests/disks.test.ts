@@ -109,9 +109,15 @@ describe('the game list', () => {
       { ...good, id: '' },
       { id: 'x', title: 'X', disk: 'x.dsk' },
       { ...good, id: 'other' },
+      { ...good, symbols: 'neonheat.sym.json' },
+      { ...good, symbols: 1 },
     ];
-    expect(parseGameList(list)).toEqual([good, { ...good, id: 'other' }]);
-    expect(warn).toHaveBeenCalledTimes(5);
+    expect(parseGameList(list)).toEqual([
+      good,
+      { ...good, id: 'other' },
+      { ...good, symbols: 'neonheat.sym.json' },
+    ]);
+    expect(warn).toHaveBeenCalledTimes(6);
     warn.mockRestore();
   });
 
@@ -207,6 +213,8 @@ describe('npm run new-disk', () => {
     expect(run(bytes)).toContain('Hello CPC');
     // a disc without assembled code has no symbols, and no player extension
     expect(await buildDisc('hello', root)).toEqual({ disk: bytes, symbols: new Map(), extension: {} });
+    // nor a labels file for the debugger
+    expect(disk.build()).toEqual({ disk: bytes });
   }, 60_000);
 
   it('makes a Z80 assembly disc, with its BASIC loader, that runs', async () => {
@@ -223,6 +231,10 @@ describe('npm run new-disk', () => {
     expect(built.symbols.get('START')).toBe(0x4000);
     expect(built.symbols.get('TXT_OUTPUT')).toBe(0xbb5a);
     expect([...(built.labels ?? [])].sort()).toEqual(['MESSAGE', 'START', 'START.DONE', 'START.NEXT']);
+    // and its labels file to the debugger, without the firmware's EQU constants
+    const { symbols } = (await loadDisk(root, 'hello-asm')).build();
+    expect(Object.keys(symbols ?? {}).sort()).toEqual(['MESSAGE', 'START', 'START.DONE', 'START.NEXT']);
+    expect(symbols?.START).toBe(0x4000);
   }, 60_000);
 
   it('refuses a bad name or a folder that exists', () => {
