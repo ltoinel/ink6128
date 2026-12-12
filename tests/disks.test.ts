@@ -77,12 +77,40 @@ describe('the discs of disks/', () => {
     }
   });
 
-  it('shows no games when the list is missing or unreadable', async () => {
+  it('shows no games when the list is missing or unreadable, and says why only for an unreadable one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
     try {
+      // Not built (npm run disks): no games, nothing to report.
       expect(await loadGameList()).toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
       vi.stubGlobal('fetch', () => Promise.resolve(new Response('not json')));
       expect(await loadGameList()).toEqual([]);
+      vi.stubGlobal('fetch', () =>
+        Promise.resolve(new Response('', { status: 500, statusText: 'Server Error' })),
+      );
+      expect(await loadGameList('g/')).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenLastCalledWith('No games: g/index.json: 500 Server Error');
+    } finally {
+      vi.unstubAllGlobals();
+      warn.mockRestore();
+    }
+  });
+
+  it('names the file and the status when a game cannot be fetched', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404, statusText: 'Not Found' })));
+    try {
+      const host = { insert: () => 0, boot: () => 0, flash: () => 0 };
+      const listing: GameListing = {
+        id: 'x',
+        title: 'X',
+        tagline: '',
+        labelColour: '#fff',
+        disk: 'x.dsk',
+        label: 'x.png',
+      };
+      await expect(launchGame(listing, host, 'g/')).rejects.toThrow('g/x.dsk: 404 Not Found');
     } finally {
       vi.unstubAllGlobals();
     }

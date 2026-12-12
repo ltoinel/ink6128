@@ -11,6 +11,7 @@ src/
 │   └── asm.ts            Z80 assembler (two passes), used to build the discs
 ├── cpc/
 │   ├── cpc.ts            The machine: wires the chips together, I/O decoding, main loop
+│   ├── clock.ts          The 4 MHz clock, T-states per microsecond, firmware boot time
 │   ├── memory.ts         128K RAM banking, lower/upper ROM paging
 │   ├── gate-array.ts     Palette, screen mode, ROM paging, 300 Hz interrupt
 │   ├── crtc.ts           6845 CRT controller (types 0-4): counters, syncs, video address
@@ -44,6 +45,7 @@ src/
 │                         fr / es / de / it / pt translations
 ├── ui/                   The page around the machine:
 │   ├── file-kind.ts      Routes an opened or dropped file: disc, snapshot, tape   ┐ DOM-free,
+│   ├── fetch.ts          Files next to the page (fetchOk), error messages         │
 │   ├── game-list.ts      disks/index.json (validated), shared links, game start   │ unit tested
 │   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
@@ -56,7 +58,7 @@ src/
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
-│   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
+│   ├── tab-keys.ts       The keys of every tab bar (arrows, Home, End)            │
 │   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
 │   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
 │   ├── boot-command.ts   The command typed once BASIC is ready (RUN"GAME)         │
@@ -86,7 +88,7 @@ scripts/
 ├── build-disks.ts        Checks and builds every disc into public/disks/ for the Disks screen
 ├── new-disk.ts           Creates a disc folder with the standard layout (npm run new-disk)
 ├── check-assets.mjs      Checks the SHA-256 of the committed ROMs and ZEXDOC
-├── roms.ts               Reads the ROMs into a CPC 6128 (Node: scripts, tests)
+├── roms.ts               Reads the ROMs into a CPC 6128, boots it to Ready (scripts, tests)
 ├── boot.ts               Headless run with optional disc, saves a screenshot
 ├── play.ts               Plays a disc headless: actions, shots, profile (npm run play)
 ├── mkdisk.ts             Builds a .dsk from BASIC listings and binaries

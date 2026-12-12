@@ -2,6 +2,7 @@ import { Fdc } from '../disk/fdc';
 import type { DiskImage } from '../disk/dsk';
 import { TapeDeck } from '../tape/tape';
 import { Z80, type Z80Bus } from '../z80/z80';
+import { T_STATES_PER_US } from './clock';
 import { Crtc, type CrtcListener, type CrtcType } from './crtc';
 import { GateArray } from './gate-array';
 import { KeyboardMatrix } from './keyboard';
@@ -15,11 +16,9 @@ export type { CpcRoms } from './memory';
 export { CRTC_TYPES, DEFAULT_CRTC_TYPE, parseCrtcType, type CrtcType } from './crtc';
 export { SCREEN_HEIGHT, SCREEN_WIDTH } from './video';
 
-/** The Z80 runs at 4 MHz; the CRTC is clocked at 1 MHz (one character per microsecond). */
-export const CPU_CLOCK = 4_000_000;
+export { BOOT_SECONDS, CPU_CLOCK, T_STATES_PER_US } from './clock';
 /** AMSDOS sits in expansion ROM slot 7, as in a real 6128. */
 export const AMSDOS_SLOT = 7;
-const T_STATES_PER_CHAR = 4;
 
 /**
  * I/O address decoding. The CPC decodes ports partially: a device is selected
@@ -142,7 +141,7 @@ export class Cpc implements Z80Bus, CrtcListener {
         this.overrun = 0;
         return;
       }
-      remaining -= this.stepInstruction() * T_STATES_PER_CHAR;
+      remaining -= this.stepInstruction() * T_STATES_PER_US;
     }
     this.overrun = -remaining;
   }
@@ -169,7 +168,7 @@ export class Cpc implements Z80Bus, CrtcListener {
     this.busTimer.reset();
     this.charsDone = 0;
     const tStates = this.cpu.step();
-    if (!this.exactTiming || this.busTimer.interrupt) return Math.ceil(tStates / T_STATES_PER_CHAR);
+    if (!this.exactTiming || this.busTimer.interrupt) return Math.ceil(tStates / T_STATES_PER_US);
     return this.busTimer.instructionUs(this.opcodeFetchesSoFar(), tStates);
   }
 

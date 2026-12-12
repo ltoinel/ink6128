@@ -146,7 +146,7 @@ describe('basic-examples.ts', () => {
     );
     vi.stubGlobal('fetch', fetch);
     expect(await loadExampleList()).toEqual([entry]);
-    expect(fetch).toHaveBeenCalledWith('./basic/index.json');
+    expect(fetch).toHaveBeenCalledWith('./basic/index.json', undefined);
     expect(await loadExample('snake.bas', 'x/')).toBe('10 REM Snake\n');
     await expect(loadExample('gone.bas')).rejects.toThrow('./basic/gone.bas: 404 Not Found');
   });

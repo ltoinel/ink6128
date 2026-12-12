@@ -1,6 +1,5 @@
 import type { TapeImage } from './tzx';
-
-const T_STATES_PER_US = 4;
+import { T_STATES_PER_US } from '../cpc/clock';
 
 /**
  * The cassette deck: plays a tape image while PLAY is pressed and the CPC

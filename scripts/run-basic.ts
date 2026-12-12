@@ -10,15 +10,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, type Cpc } from '../src/cpc/cpc';
+import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, T_STATES_PER_US, type Cpc } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
-import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
+import { loadSnapshot } from '../src/cpc/snapshot';
 import { basicSource, writeFile } from '../src/disk/amsdos';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { KeyboardInput } from '../src/input';
 import { exampleDiscName } from '../src/ui/basic-examples';
 import { png } from '../disks/lib/png';
-import { nodeCpc6128 } from './roms';
+import { bootReadySnapshot, nodeCpc6128 } from './roms';
 
 /**
  * TXT OUTPUT, the firmware's jumpblock entry that prints the character in A
@@ -28,10 +28,6 @@ import { nodeCpc6128 } from './roms';
 export const TXT_OUTPUT = 0xbb5a;
 /** Where the Z80 goes for an interrupt in mode 1, the CPC's. */
 const IM1_VECTOR = 0x38;
-/** T-states in a CRTC character (1 us): stepInstruction() counts in those. */
-const T_STATES_PER_US = 4;
-/** Time for the firmware to reach the Ready prompt after power-on. */
-const BOOT_SECONDS = 2;
 
 /**
  * The error messages of Locomotive BASIC 1.1 (CPC 6128 User Instructions,
@@ -107,15 +103,6 @@ export interface BasicRun {
   errors: string[];
 }
 
-/** A CPC 6128 booted to the Ready prompt, as a snapshot: each run starts from it. */
-export function bootedCpc(): Uint8Array {
-  const cpc = nodeCpc6128();
-  // the boot screen is not kept: a snapshot holds the memory, not the picture
-  cpc.video.drawsPicture = false;
-  cpc.run(BOOT_SECONDS * CPU_CLOCK);
-  return saveSnapshot(cpc);
-}
-
 /** Runs the machine for this long, keeping what is printed. */
 function runFor(cpc: Cpc, seconds: number, print: (char: number) => void): void {
   let remaining = seconds * CPU_CLOCK;
@@ -133,7 +120,7 @@ export interface RunOptions {
   file: string;
   /** Keys fed once RUN has been typed. */
   steps?: readonly KeyStep[];
-  /** The machine to start from (bootedCpc()); a new one is booted otherwise. */
+  /** The machine to start from (bootReadySnapshot()); a new one is booted otherwise. */
   snapshot?: Uint8Array;
   /** Called after each step with the machine. */
   afterStep?: (cpc: Cpc, step: number) => void;
@@ -144,7 +131,7 @@ export interface RunOptions {
 /** Puts a listing on a disc in drive A, runs it, feeds it the keys, and reports what it printed. */
 export function runBasic(listing: string, options: RunOptions): BasicRun {
   const cpc = nodeCpc6128();
-  loadSnapshot(cpc, options.snapshot ?? bootedCpc());
+  loadSnapshot(cpc, options.snapshot ?? bootReadySnapshot());
   cpc.video.drawsPicture = options.picture ?? true;
   const name = exampleDiscName(options.file);
   const disk = createBlankDisk();
@@ -208,7 +195,7 @@ function main(): void {
     },
   });
   mkdirSync(values.out, { recursive: true });
-  const snapshot = bootedCpc();
+  const snapshot = bootReadySnapshot();
   const seconds = Number(values.seconds);
   for (const path of positionals) {
     const file = basename(path);

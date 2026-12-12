@@ -1,8 +1,9 @@
 import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { loadSnapshot, saveSnapshot } from '../cpc/snapshot';
-import { child, errorText } from './dom';
-import { MAX_FILE_BYTES, openMedium } from './file-kind';
+import { child } from './dom';
+import { errorText } from './fetch';
+import { MAX_FILE_BYTES, openOrReport } from './file-kind';
 import { onShortcut } from './shortcuts';
 import { download, storage } from './storage';
 
@@ -63,12 +64,12 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
   return {
     open: async (file) => {
       // loadSnapshot checks the file before it touches the machine: a refused one leaves the CPC running.
-      const load = (bytes: Uint8Array): void => {
+      const load = (bytes: Uint8Array): true => {
         loadSnapshot(cpc, bytes);
+        return true;
       };
-      const opened = await openMedium(file, load, MAX_FILE_BYTES.snapshot);
-      if ('refused' in opened) notify(t('file.refused', { name: file.name, reason: opened.refused }));
-      else notify(t('flash.loaded', { name: file.name }));
+      if (await openOrReport(file, load, MAX_FILE_BYTES.snapshot, notify))
+        notify(t('flash.loaded', { name: file.name }));
     },
   };
 }

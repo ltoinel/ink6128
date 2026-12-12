@@ -4,7 +4,7 @@
  * and types the command that starts it.
  */
 import { t } from '../i18n/i18n';
-import { errorText } from './dom';
+import { errorText } from './fetch';
 import { gamesUrl, gameLink, launchGame, loadGameList, type GameHost, type GameListing } from './game-list';
 
 function make<K extends keyof HTMLElementTagNameMap>(

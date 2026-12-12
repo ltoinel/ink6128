@@ -15,24 +15,6 @@ export function readTab(value: string | null): EditorTab {
   return EDITOR_TABS.find((tab) => tab === value) ?? DEFAULT_TAB;
 }
 
-/** The keys that move between tabs, as the WAI-ARIA tabs pattern has them: arrows wrap, Home and End jump. */
-export function nextTab(current: EditorTab, key: string): EditorTab | undefined {
-  const at = EDITOR_TABS.indexOf(current);
-  const last = EDITOR_TABS.length - 1;
-  switch (key) {
-    case 'ArrowRight':
-      return EDITOR_TABS[at === last ? 0 : at + 1];
-    case 'ArrowLeft':
-      return EDITOR_TABS[at === 0 ? last : at - 1];
-    case 'Home':
-      return EDITOR_TABS[0];
-    case 'End':
-      return EDITOR_TABS[last];
-    default:
-      return undefined;
-  }
-}
-
 /** The rows of the text area: it does not wrap, so a row ends at each line break, the last one included. */
 export function rowCount(text: string): number {
   let rows = 1;

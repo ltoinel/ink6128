@@ -4,7 +4,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cpc6128, type Cpc, type CpcOptions } from '../src/cpc/cpc';
+import { BOOT_SECONDS, cpc6128, CPU_CLOCK, type Cpc, type CpcOptions } from '../src/cpc/cpc';
+import { saveSnapshot } from '../src/cpc/snapshot';
 
 /** The committed ROMs (see public/roms/README.md). */
 const ROM_DIR = 'public/roms';
@@ -28,4 +29,17 @@ export function readRoms(): Cpc6128Roms {
 /** A CPC 6128 with the project's ROMs. */
 export function nodeCpc6128(options: CpcOptions = {}, roms: Cpc6128Roms = readRoms()): Cpc {
   return cpc6128(roms.system, roms.amsdos, options);
+}
+
+/**
+ * A snapshot of a CPC 6128 booted to BASIC's Ready prompt: scripts and tests
+ * start their runs from it. It draws no picture on the way: drawing takes
+ * about 40 % of the emulation (see Video.drawsPicture), and a snapshot holds
+ * the memory, not the picture.
+ */
+export function bootReadySnapshot(roms: Cpc6128Roms = readRoms()): Uint8Array {
+  const cpc = nodeCpc6128({}, roms);
+  cpc.video.drawsPicture = false;
+  cpc.run(BOOT_SECONDS * CPU_CLOCK);
+  return saveSnapshot(cpc);
 }

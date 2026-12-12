@@ -9,6 +9,7 @@
  * takes on a CPC, in microseconds (four T-states). Examples, matching the
  * CPC timing tables: NOP 1, PUSH 4, OUT (C),r 4, OUT (n),A 3, EX (SP),HL 6.
  */
+import { T_STATES_PER_US } from './clock';
 
 export type AccessKind = 'mem' | 'io';
 
@@ -28,7 +29,6 @@ const IO = { length: 4, sample: 2 } as const;
 const BUS_PHASE = 1;
 /** An opcode fetch (M1) is a memory cycle plus one T-state to refresh the DRAM. */
 const M1_EXTRA = 1;
-const T_STATES_PER_US = 4;
 
 /** Opcodes whose first machine cycle is longer than 4 T-states and is followed by bus accesses. */
 const LONG_M1_MAIN = new Set([
