@@ -11,7 +11,7 @@ import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { en } from '../src/i18n/en';
-import { LANGUAGES, TRANSLATIONS, type Language } from '../src/i18n/i18n';
+import { LANGUAGES, TRANSLATIONS } from '../src/i18n/i18n';
 import {
   byId,
   decodeEntities,
@@ -23,7 +23,7 @@ import {
   type Element,
   type Node,
 } from './html-tree';
-import { languageAddress, SITE } from './language-pages';
+import { FEATURE_KEYS, languageAddress, OTHER_LANGUAGES, SITE } from '../src/i18n/page-meta';
 
 export const REPOSITORY = 'https://github.com/ltoinel/ink6128';
 const SOURCE_FILE = (path: string): string => `${REPOSITORY}/blob/main/${path}`;
@@ -265,13 +265,6 @@ export function latestRelease(changelog: string): Release | undefined {
   const end = rest.search(/^## |^\[[^\]]+\]: /m);
   return { version: heading[1], date: heading[2], notes: (end < 0 ? rest : rest.slice(0, end)).trim() };
 }
-
-const FEATURE_KEYS = Object.keys(en).filter((key) =>
-  key.startsWith('schema.feature.'),
-) as (keyof typeof en)[];
-const OTHER_LANGUAGES = (Object.keys(LANGUAGES) as Language[]).filter(
-  (code): code is Exclude<Language, 'en'> => code !== 'en',
-);
 
 const link = (name: string, url: string, note?: string): string =>
   `- [${name}](${url})${note ? `: ${note}` : ''}`;

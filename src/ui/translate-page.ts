@@ -11,22 +11,16 @@ import {
   LANGUAGES,
   pageText,
   pickLanguage,
-  t,
   useLanguage,
   type Language,
 } from '../i18n/i18n';
+import { MARKER_ATTRIBUTES, pageMeta } from '../i18n/page-meta';
 import { settings } from './safe-storage';
 
 const STORAGE_KEY = 'ink6128-lang';
-/** The marker attribute, and the attribute it translates ('' for the content). */
-const ATTRIBUTES = [
-  ['data-i18n', ''],
-  ['data-i18n-title', 'title'],
-  ['data-i18n-aria-label', 'aria-label'],
-] as const;
 
 function translate(root: ParentNode): void {
-  for (const [marker, attribute] of ATTRIBUTES) {
+  for (const [marker, attribute] of MARKER_ATTRIBUTES) {
     for (const element of Array.from(root.querySelectorAll<HTMLElement>(`[${marker}]`))) {
       // English (no translation): index.html already holds the text.
       const text = pageText(element.getAttribute(marker) ?? '');
@@ -35,42 +29,18 @@ function translate(root: ParentNode): void {
       else element.innerHTML = text;
     }
   }
-  document.title = t('page.title');
   describe();
 }
 
-/** What search engines and link previews read: one address and one description per language. */
+/** What search engines and link previews read: the head the build gives the language's own page. */
 function describe(): void {
-  const language = currentLanguage();
-  const meta = (selector: string, value: string): void => {
-    document.head.querySelector(selector)?.setAttribute('content', value);
-  };
-  document.head.querySelector('link[rel=canonical]')?.setAttribute('href', ADDRESSES[language]);
-  meta('meta[name=description]', t('page.description'));
-  meta('meta[property="og:description"]', t('page.description'));
-  meta('meta[property="og:title"]', t('page.title'));
-  meta('meta[property="og:locale"]', LOCALES[language]);
+  const meta = pageMeta(currentLanguage());
+  document.title = meta.title;
+  document.head.querySelector('link[rel=canonical]')?.setAttribute('href', meta.address);
+  for (const { attribute, name, content } of meta.tags) {
+    document.head.querySelector(`meta[${attribute}="${name}"]`)?.setAttribute('content', content);
+  }
 }
-
-const SITE = 'https://ink6128.com/';
-/** One fixed address per language (the static pages): nothing typed by the visitor ends up in the page. */
-const ADDRESSES: Readonly<Record<Language, string>> = {
-  en: SITE,
-  fr: `${SITE}fr/`,
-  es: `${SITE}es/`,
-  de: `${SITE}de/`,
-  it: `${SITE}it/`,
-  pt: `${SITE}pt/`,
-};
-
-const LOCALES: Readonly<Record<Language, string>> = {
-  en: 'en_GB',
-  fr: 'fr_FR',
-  es: 'es_ES',
-  de: 'de_DE',
-  it: 'it_IT',
-  pt: 'pt_PT',
-};
 
 /** Picks the language at start-up and fills the language menu. */
 export function bindLanguage(select: HTMLSelectElement): void {
