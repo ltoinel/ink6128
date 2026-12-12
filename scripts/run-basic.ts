@@ -110,6 +110,8 @@ export interface BasicRun {
 /** A CPC 6128 booted to the Ready prompt, as a snapshot: each run starts from it. */
 export function bootedCpc(): Uint8Array {
   const cpc = nodeCpc6128();
+  // the boot screen is not kept: a snapshot holds the memory, not the picture
+  cpc.video.drawsPicture = false;
   cpc.run(BOOT_SECONDS * CPU_CLOCK);
   return saveSnapshot(cpc);
 }
@@ -135,12 +137,15 @@ export interface RunOptions {
   snapshot?: Uint8Array;
   /** Called after each step with the machine. */
   afterStep?: (cpc: Cpc, step: number) => void;
+  /** Whether the machine draws its frames, for screenshots (on unless false). */
+  picture?: boolean;
 }
 
 /** Puts a listing on a disc in drive A, runs it, feeds it the keys, and reports what it printed. */
 export function runBasic(listing: string, options: RunOptions): BasicRun {
   const cpc = nodeCpc6128();
   loadSnapshot(cpc, options.snapshot ?? bootedCpc());
+  cpc.video.drawsPicture = options.picture ?? true;
   const name = exampleDiscName(options.file);
   const disk = createBlankDisk();
   writeFile(disk, name, basicSource(listing));

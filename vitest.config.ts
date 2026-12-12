@@ -3,8 +3,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    // Integration tests boot the real firmware, which is slow under coverage.
-    testTimeout: 60_000,
+    // Boots the firmware and loads the games once for the run, outside the coverage.
+    globalSetup: ['tests/global-setup.ts'],
+    // Integration tests run the real firmware, ten times slower under coverage: each one
+    // resumes a snapshot (tests/helpers/snapshots.ts) rather than booting. No test or hook
+    // should need more than this, even under coverage on a busy machine.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

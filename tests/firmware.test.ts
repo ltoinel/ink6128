@@ -1,6 +1,6 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { cpc6128, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, type Cpc } from '../src/cpc/cpc';
-import { nodeCpc6128, readRoms, type Cpc6128Roms } from '../scripts/roms';
+import { nodeCpc6128 } from '../scripts/roms';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, fileContents, readFile, writeFile } from '../src/disk/amsdos';
@@ -12,15 +12,19 @@ import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
 import { buildCdt, TAPE_FILE_TYPE } from './helpers/cpc-tape';
 import { blankDataDisk } from './helpers/dsk-builder';
 import { readScreenText } from './helpers/screen-text';
+import { BOOT_TIME, testRoms } from './helpers/machines';
+import { readyCpc, readySnapshot } from './helpers/snapshots';
 
 /**
  * End-to-end tests running the real Amstrad firmware. They need the ROM
- * committed in public/roms.
+ * committed in public/roms. The firmware boots once for the run: each test
+ * starts from a snapshot of its Ready prompt.
  */
-const BOOT_TIME = 2 * CPU_CLOCK;
+/** How often a test that waits for the screen looks at it, in seconds of the CPC's time. */
+const CHECK_SECONDS = 0.1;
 
 describe('CPC 6128 with the Amstrad firmware', () => {
-  let roms: Cpc6128Roms;
+  const roms = testRoms();
   let cpc: Cpc;
   let input: KeyboardInput;
 
@@ -31,18 +35,20 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     while (input.pending > 0) cpc.run(CPU_CLOCK / 50);
     cpc.run(seconds * CPU_CLOCK);
   };
-
-  beforeAll(() => {
-    roms = readRoms();
-  });
+  /**
+   * Types text, then lets BASIC run until what the test expects is done (on
+   * the screen, on the disc), for at most this long: the assertions that
+   * follow check it.
+   */
+  const typeUntil = (text: string, done: () => boolean, seconds: number): void => {
+    type(text, 0);
+    for (let t = 0; t < seconds && !done(); t += CHECK_SECONDS) cpc.run(CHECK_SECONDS * CPU_CLOCK);
+  };
+  const showing = (text: string) => (): boolean => screen().join('\n').includes(text);
+  const showingLine = (line: string) => (): boolean => screen().includes(line);
 
   beforeEach(() => {
-    cpc = nodeCpc6128({}, roms);
-    input = new KeyboardInput(cpc.keyboard);
-    cpc.onFrame = () => {
-      input.tick();
-    };
-    cpc.run(BOOT_TIME);
+    ({ cpc, input } = readyCpc());
   });
 
   it('boots to the BASIC 1.1 prompt', () => {
@@ -53,6 +59,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
   });
 
   it('displays the boot screen in mode 1 with the default colours', () => {
+    ({ cpc, input } = readyCpc(readySnapshot(), { picture: true }));
     expect(cpc.gateArray.mode).toBe(1);
     expect(cpc.gateArray.inks[0]).toBe(0x04); // blue paper
     expect(cpc.gateArray.inks[1]).toBe(0x0a); // bright yellow pen
@@ -62,6 +69,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
   });
 
   it('shows whole frames: a screen change appears at the next VSYNC, not half drawn', () => {
+    ({ cpc, input } = readyCpc(readySnapshot(), { picture: true }));
     const SLICE = 64; // T-states: a few instructions at a time
     const toNextFrame = (): void => {
       const frame = cpc.frameCount;
@@ -129,7 +137,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
   it('catalogues an empty disc through AMSDOS', () => {
     cpc.insertDisk(parseDsk(blankDataDisk()));
-    type('CAT\n', 4);
+    typeUntil('CAT\n', showing('178K free'), 4);
     const text = screen().join('\n');
     expect(text).toContain('Drive A: user  0');
     expect(text).toContain('178K free');
@@ -140,7 +148,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     type('10 PRINT "FROM DISC"\nSAVE"HELLO\nNEW\n', 4);
     type('CAT\n', 4);
     expect(screen().join('\n')).toContain('HELLO   .BAS');
-    type('RUN"HELLO\n', 4);
+    typeUntil('RUN"HELLO\n', showingLine('FROM DISC'), 4);
     expect(screen()).toContain('FROM DISC');
   });
 
@@ -164,14 +172,14 @@ describe('CPC 6128 with the Amstrad firmware', () => {
       '50 DATA 1,ab:PRINT a;FN s(&X11)',
       '60 DEF FNs(x)=x^2 MOD 2:|DISC',
     ];
-    type(`${typed.join('\n')}\nSAVE"P\n`, 4);
+    // AMSDOS gives the file its name when it closes it, once written
+    typeUntil(`${typed.join('\n')}\nSAVE"P\n`, () => readFile(disk, 'P.BAS') !== undefined, 4);
     const file = readFile(disk, 'P.BAS');
     expect(file && fileContents(file).header?.type).toBe(FILE_TYPE.basic);
     expect(openBasicFile(disk, 'p')).toBe(`${listed.join('\n')}\n`);
-    type('CLS:LIST\n', 1);
+    typeUntil('CLS:LIST\n', showingLine(listed[listed.length - 1]), 1);
     expect(screen().filter((line) => /^\d+ /.test(line))).toEqual(listed);
-    // Typing the program takes a while under coverage.
-  }, 120_000);
+  });
 
   it('runs a listing the editor saved over a tokenised program', () => {
     const disk = createBlankDisk();
@@ -185,19 +193,19 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const listing = openBasicFile(disk, 'PROG.BAS').replace('OLD', 'NEW VERSION');
     saveBasicFile(disk, 'prog', listing);
     expect(fileContents(readFile(disk, 'PROG.BAS') ?? new Uint8Array()).header).toBeUndefined();
-    type('RUN"PROG\n', 4);
+    typeUntil('RUN"PROG\n', showingLine('NEW VERSION'), 4);
     expect(screen()).toContain('NEW VERSION');
   });
 
   it('reports a missing disc', () => {
-    type('CAT\n', 3);
+    typeUntil('CAT\n', showing('Drive A: disc missing'), 3);
     expect(screen().join('\n')).toContain('Drive A: disc missing');
   });
 
   it('uses drive B with |B, on a disc created by the emulator', () => {
     cpc.insertDisk(createBlankDisk(), 1);
     type('|B\n10 PRINT "ON B"\nSAVE"B\n', 4);
-    type('CAT\n', 4);
+    typeUntil('CAT\n', showing('Drive B: user  0'), 4);
     expect(screen().join('\n')).toContain('Drive B: user  0');
     expect(listFiles(cpc.fdc.disk(1) ?? createBlankDisk())).toEqual(['B.BAS']);
   });
@@ -207,7 +215,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     writeFile(disk, 'MENU.BAS', basicSource('PRINT "BUILT BY INK"\nPRINT PEEK(&4000)'));
     writeFile(disk, 'DATA.BIN', Uint8Array.of(0x99), { type: FILE_TYPE.binary, load: 0x4000 });
     cpc.insertDisk(disk);
-    type('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', 4);
+    typeUntil('MEMORY &3FFF\nLOAD"DATA.BIN"\nRUN"MENU\n', showingLine(' 153'), 4);
     const text = screen();
     expect(text).toContain('BUILT BY INK');
     expect(text).toContain(' 153');
@@ -241,6 +249,7 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const snapshot = saveSnapshot(cpc);
 
     cpc = nodeCpc6128({}, roms);
+    cpc.video.drawsPicture = false;
     input = new KeyboardInput(cpc.keyboard);
     cpc.onFrame = () => {
       input.tick();
@@ -278,8 +287,9 @@ describe('CPC 6128 with the Amstrad firmware', () => {
 
 describe('CPC 6128 firmware on every CRTC type', () => {
   it.each([1, 2, 3, 4] as const)('boots to the BASIC prompt with a type %i CRTC', (crtcType) => {
-    const { system, amsdos } = readRoms();
+    const { system, amsdos } = testRoms();
     const cpc = cpc6128(system, amsdos, { crtcType });
+    cpc.video.drawsPicture = false; // the test reads the screen memory, not the picture
     cpc.run(BOOT_TIME);
     expect(cpc.frameCount).toBeGreaterThanOrEqual(99);
     expect(readScreenText(cpc, system.subarray(0, 0x4000))).toContain('Ready');

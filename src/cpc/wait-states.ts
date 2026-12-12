@@ -71,6 +71,18 @@ const longM1Ed = Uint8Array.from({ length: 256 }, (_, op) => (LONG_M1_ED.has(op)
 const indexedHl = Uint8Array.from({ length: 256 }, (_, op) => (usesHl(op) ? 1 : 0));
 
 const MAX_ACCESSES = 32;
+/**
+ * The length of an instruction depends only on its bus pattern: the kind and
+ * direction of each access, its opcode and prefix bytes, its M1 count and its
+ * T-states. The lengths of patterns with up to this many accesses (nearly
+ * every instruction) are kept: the emulation looks them up rather than
+ * working them out again for every instruction (under coverage, that took
+ * about a third of the emulation).
+ */
+const MEMO_ACCESSES = 6;
+const MEMO_M1 = 3;
+const MEMO_T_STATES = 31;
+const lengths = new Map<number, number>();
 const NONE = -1;
 
 /**
@@ -112,6 +124,24 @@ export class BusTimer {
 
   /** Length of the instruction on a CPC, in microseconds. */
   instructionUs(m1Count: number, tStates: number): number {
+    const { count } = this;
+    if (count > MEMO_ACCESSES || m1Count < 1 || m1Count > MEMO_M1 || tStates > MEMO_T_STATES) {
+      return this.workOutUs(m1Count, tStates);
+    }
+    // the pattern as a number: 2 bits an access, then the count, M1s, T-states, opcode, prefix
+    let key = 0;
+    for (let i = 0; i < count; i++) key = key * 4 + this.io[i] * 2 + this.writes[i];
+    key = ((key * 8 + count) * 4 + m1Count) * 32 + tStates;
+    key = (key * 256 + this.values[m1Count - 1]) * 256 + (m1Count >= 2 ? this.values[m1Count - 2] : 0);
+    let us = lengths.get(key);
+    if (us === undefined) {
+      us = this.workOutUs(m1Count, tStates);
+      lengths.set(key, us);
+    }
+    return us;
+  }
+
+  private workOutUs(m1Count: number, tStates: number): number {
     const fallback = Math.ceil(tStates / T_STATES_PER_US);
     let busStates = 0;
     for (let i = 0; i < this.count; i++) busStates += this.io[i] ? IO.length : MEMORY.length;

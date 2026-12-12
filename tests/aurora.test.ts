@@ -1,24 +1,46 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildGame, hills, lineTable, WORLD_BYTES } from '../disks/aurora/build';
 import { SCREEN_WIDTH } from '../src/cpc/video';
-import { CpcKey } from '../src/cpc/keyboard';
-import { bootDisc, type BootedDisc } from './helpers/boot-disc';
+import type { BootedDisc, DiscOptions } from './helpers/boot-disc';
+import {
+  AURORA_HALF,
+  AURORA_MOVES,
+  auroraFirstHalf,
+  playAurora,
+  startAurora as start,
+} from './helpers/play-throughs';
+import { gameAt } from './helpers/snapshots';
 
-/** Seconds the loader may take to bring the title picture and the game in. */
-const LOAD_SECONDS = 40;
+/**
+ * A CPC that has loaded Aurora Rescue from its disc and shows the title: the
+ * loader brings the title picture and the game in, then the title plays.
+ * Loaded once for the run, resumed by each test; and the same machine where
+ * the first half of the play-through below ends.
+ */
+let bootAurora: (options?: DiscOptions) => BootedDisc;
+let auroraHalfway: () => BootedDisc;
+beforeAll(async () => {
+  bootAurora = await gameAt('aurora');
+  auroraHalfway = await gameAt('aurora', 'aurora-halfway');
+});
 
-/** A CPC that has loaded Aurora Rescue from its disc and shows the title. */
-async function bootAurora(): Promise<BootedDisc> {
-  const aurora = await bootDisc('aurora');
-  // the loader brings the title picture and the game in, then the title plays
-  aurora.input.until(() => aurora.cpc.memory.ram[aurora.symbol('frames')] > 0, LOAD_SECONDS);
-  return aurora;
+/** Game updates in a quarter of a minute: 25 a second, at least 20. */
+const QUARTER_MINUTE_UPDATES = 15 * 20;
+
+/** The code stays as loaded, and the data after the variables too: palette, tables, font, sprites, music. */
+function expectIntact({ cpc, symbol }: BootedDisc): void {
+  const game = buildGame();
+  const ram = cpc.memory.ram;
+  const codeEnd = symbol('txt_press');
+  expect(ram.subarray(0x100, codeEnd)).toEqual(game.code.subarray(0, codeEnd - 0x100));
+  const dataEnd = symbol('data_end');
+  expect(ram.subarray(symbol('palette'), dataEnd)).toEqual(game.code.subarray(symbol('palette') - 0x100));
 }
 
-/** Fire on the title: a new game. */
-const start = (aurora: BootedDisc): void => {
-  aurora.input.hold('f', 0.2);
-  aurora.input.run(1);
+/** After each move: the CPU runs the game's code (below the screens) or the firmware's. */
+const inGameCode = (aurora: BootedDisc) => (): void => {
+  const pc = aurora.cpc.cpu.pc;
+  expect(pc < 0x4000 || pc >= 0xc000).toBe(true);
 };
 
 describe('Aurora Rescue', () => {
@@ -36,45 +58,36 @@ describe('Aurora Rescue', () => {
     expect(lines[199]).toBe(24 * 80 + 7 * 0x800);
   });
 
-  it(
-    'boots from its disc, starts a game and plays half a minute without harm',
-    { timeout: 120_000 },
-    async () => {
-      const aurora = await bootAurora();
-      const { cpc, symbol } = aurora;
-      const game = buildGame();
-      const ram = cpc.memory.ram;
-      expect(ram[symbol('frames')]).toBeGreaterThan(0);
-      aurora.input.run(1);
-      start(aurora);
-      expect(ram[symbol('wave')]).toBe(1);
-      expect(ram[symbol('lives')]).toBe(3);
+  // Half a minute of play with random keys, firing most of the time: the code
+  // stays as loaded, the game keeps updating at 25 updates a second. In two
+  // halves, each within a test's time under coverage: the second resumes the
+  // machine where the first one ends (made once for the run).
+  it('boots from its disc, starts a game and plays the first quarter of a minute without harm', () => {
+    const aurora = bootAurora();
+    expect(aurora.cpc.memory.ram[aurora.symbol('frames')]).toBeGreaterThan(0);
+    const updates = auroraFirstHalf(aurora, inGameCode(aurora));
+    expectIntact(aurora);
+    expect(updates).toBeGreaterThan(QUARTER_MINUTE_UPDATES);
+  });
 
-      // half a minute of play with random keys, firing most of the time: the
-      // code stays as loaded, the game keeps updating, at 25 updates a second
-      const keys = [CpcKey.CursorLeft, CpcKey.CursorRight, CpcKey.CursorUp, CpcKey.CursorDown, CpcKey.Space];
-      let seed = 7;
-      const random = (): number => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-      let updates = 0;
-      for (let t = 0; t < 150; t++) {
-        const down = keys.filter(() => random() < 0.35);
-        if (random() < 0.7) down.push(CpcKey.Space);
-        const before = ram[symbol('ticks')];
-        aurora.input.hold(down, 0.2);
-        updates += (ram[symbol('ticks')] - before + 256) & 255;
-        expect(cpc.cpu.pc < 0x4000 || cpc.cpu.pc >= 0xc000).toBe(true);
-      }
-      const codeEnd = symbol('txt_press');
-      expect(ram.subarray(0x100, codeEnd)).toEqual(game.code.subarray(0, codeEnd - 0x100));
-      // the data after the variables too: palette, tables, font, sprites, music
-      const dataEnd = symbol('data_end');
-      expect(ram.subarray(symbol('palette'), dataEnd)).toEqual(game.code.subarray(symbol('palette') - 0x100));
-      expect(updates).toBeGreaterThan(30 * 20);
-    },
-  );
+  it('starts a game on wave 1 with three lives', () => {
+    const aurora = bootAurora();
+    const ram = aurora.cpc.memory.ram;
+    aurora.input.run(1);
+    start(aurora);
+    expect(ram[aurora.symbol('wave')]).toBe(1);
+    expect(ram[aurora.symbol('lives')]).toBe(3);
+  });
 
-  it('keeps IX in the routines its loops over raiders and shots call', { timeout: 60_000 }, async () => {
-    const aurora = await bootAurora();
+  it('plays the second quarter of a minute without harm', () => {
+    const aurora = auroraHalfway();
+    const updates = playAurora(aurora, AURORA_HALF, AURORA_MOVES, inGameCode(aurora));
+    expectIntact(aurora);
+    expect(updates).toBeGreaterThan(QUARTER_MINUTE_UPDATES);
+  });
+
+  it('keeps IX in the routines its loops over raiders and shots call', () => {
+    const aurora = bootAurora();
     const { cpc, symbol } = aurora;
     start(aurora);
     const ram = cpc.memory.ram;
@@ -109,48 +122,44 @@ describe('Aurora Rescue', () => {
     expect(ram[symbol('ship_dead')]).toBeGreaterThan(0);
   });
 
-  it(
-    'shimmers the title, then paints the sky in bands of colour and shakes when the ship dies',
-    { timeout: 120_000 },
-    async () => {
-      const aurora = await bootAurora();
-      const { cpc, symbol } = aurora;
-      const pen = symbol('PEN_GREEN');
-      // the title turns the aurora's greens round
-      const seen = new Set<number>();
-      for (let i = 0; i < 6; i++) {
-        aurora.input.run(0.1);
-        seen.add(cpc.gateArray.inks[pen]);
-      }
-      expect(seen.size).toBe(3);
+  it('shimmers the title, then paints the sky in bands of colour and shakes when the ship dies', () => {
+    const aurora = bootAurora({ picture: true });
+    const { cpc, symbol } = aurora;
+    const pen = symbol('PEN_GREEN');
+    // the title turns the aurora's greens round
+    const seen = new Set<number>();
+    for (let i = 0; i < 6; i++) {
+      aurora.input.run(0.1);
+      seen.add(cpc.gateArray.inks[pen]);
+    }
+    expect(seen.size).toBe(3);
 
-      start(aurora);
-      aurora.input.run(2);
-      // the most common colour of each line of the picture: the HUD on black,
-      // then the sky's bands and the ground
-      const buffer = cpc.video.frameBuffer;
-      const backgrounds = new Set<number>();
-      for (let y = 0; y < buffer.length / SCREEN_WIDTH; y++) {
-        const count = new Map<number, number>();
-        for (let x = 0; x < SCREEN_WIDTH; x++) {
-          const c = buffer[y * SCREEN_WIDTH + x];
-          count.set(c, (count.get(c) ?? 0) + 1);
-        }
-        backgrounds.add([...count].sort((a, b) => b[1] - a[1])[0][0]);
+    start(aurora);
+    aurora.input.run(2);
+    // the most common colour of each line of the picture: the HUD on black,
+    // then the sky's bands and the ground
+    const buffer = cpc.video.frameBuffer;
+    const backgrounds = new Set<number>();
+    for (let y = 0; y < buffer.length / SCREEN_WIDTH; y++) {
+      const count = new Map<number, number>();
+      for (let x = 0; x < SCREEN_WIDTH; x++) {
+        const c = buffer[y * SCREEN_WIDTH + x];
+        count.set(c, (count.get(c) ?? 0) + 1);
       }
-      expect(backgrounds.size).toBeGreaterThanOrEqual(4);
+      backgrounds.add([...count].sort((a, b) => b[1] - a[1])[0][0]);
+    }
+    expect(backgrounds.size).toBeGreaterThanOrEqual(4);
 
-      // the death of the ship moves the horizontal sync to and fro, then puts it back
-      const hsync = (): number => cpc.crtc.regs[2];
-      const before = hsync();
-      cpc.memory.ram[symbol('shake')] = 6;
-      const positions = new Set<number>();
-      for (let i = 0; i < 12; i++) {
-        aurora.input.run(1 / 25);
-        positions.add(hsync());
-      }
-      expect(positions.size).toBeGreaterThan(1);
-      expect(hsync()).toBe(before);
-    },
-  );
+    // the death of the ship moves the horizontal sync to and fro, then puts it back
+    const hsync = (): number => cpc.crtc.regs[2];
+    const before = hsync();
+    cpc.memory.ram[symbol('shake')] = 6;
+    const positions = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      aurora.input.run(1 / 25);
+      positions.add(hsync());
+    }
+    expect(positions.size).toBeGreaterThan(1);
+    expect(hsync()).toBe(before);
+  });
 });

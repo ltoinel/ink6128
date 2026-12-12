@@ -61,6 +61,12 @@ export class Video {
    */
   private shown = new Uint32Array(SCREEN_WIDTH * SCREEN_HEIGHT);
   private drawing = new Uint32Array(SCREEN_WIDTH * SCREEN_HEIGHT);
+  /**
+   * Off, the beam still moves with the sync pulses but no pixel is drawn:
+   * drawing takes about 40 % of the emulation, which a run without a
+   * picture (a test, a script) does not need.
+   */
+  drawsPicture = true;
   private readonly colours = new Uint32Array(HARDWARE_PALETTE.length);
   private beamX = 0;
   private beamY = 0;
@@ -94,7 +100,7 @@ export class Video {
 
   hsyncStart(): void {
     // The horizontal flyback: what the beam did not reach on this line stays dark.
-    if (this.beamY >= 0 && this.beamY < SCREEN_HEIGHT && this.beamX < CHARS_VISIBLE) {
+    if (this.drawsPicture && this.beamY >= 0 && this.beamY < SCREEN_HEIGHT && this.beamX < CHARS_VISIBLE) {
       const row = this.beamY * SCREEN_WIDTH;
       this.drawing.fill(OPAQUE_BLACK, row + Math.max(this.beamX, 0) * PIXELS_PER_CHAR, row + SCREEN_WIDTH);
     }
@@ -124,7 +130,7 @@ export class Video {
    * reached dark on a real monitor, not showing an older picture.
    */
   private blankRestOfFrame(): void {
-    if (this.beamY >= SCREEN_HEIGHT) return;
+    if (!this.drawsPicture || this.beamY >= SCREEN_HEIGHT) return;
     const x = Math.min(Math.max(this.beamX, 0), CHARS_VISIBLE);
     this.drawing.fill(OPAQUE_BLACK, this.beamY * SCREEN_WIDTH + x * PIXELS_PER_CHAR);
   }
@@ -133,7 +139,7 @@ export class Video {
   renderChar(): void {
     const x = this.beamX++;
     const y = this.beamY;
-    if (x < 0 || x >= CHARS_VISIBLE || y < 0 || y >= SCREEN_HEIGHT) return;
+    if (!this.drawsPicture || x < 0 || x >= CHARS_VISIBLE || y < 0 || y >= SCREEN_HEIGHT) return;
 
     const { crtc, drawing: frameBuffer } = this;
     const offset = y * SCREEN_WIDTH + x * PIXELS_PER_CHAR;

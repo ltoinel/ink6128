@@ -5,47 +5,35 @@ import { replayBytes, SOLUTIONS, type Move } from '../disks/bloblins/assets/solu
 import { maskedShape } from '../disks/bloblins/assets/sprites';
 import { pixelTable } from '../disks/bloblins/assets/terrain';
 import { buildGame, lineTable, RUN_AT } from '../disks/bloblins/build';
-import { CPU_CLOCK } from '../src/cpc/cpc';
+import { CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
-import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
-import { nodeCpc6128 } from '../scripts/roms';
-import { bootDisc } from './helpers/boot-disc';
+import {
+  BLOBLINS_HALF_SECONDS,
+  bloblinsLevel1,
+  bloblinsSymbol as symbol,
+  press,
+  resumeBloblins,
+  startLevel,
+} from './helpers/play-throughs';
+import { snapshot } from './helpers/snapshots';
 
 const game = buildGame();
-const symbol = (name: string): number => {
-  const value = game.symbols.get(name.toUpperCase());
-  if (value === undefined) throw new Error(`No symbol ${name}`);
-  return value;
-};
 
-/** The game's title, loaded once from the disc as the Disks screen boots it: each test starts from a snapshot of it. */
+/**
+ * The game's title, loaded once for the run from the disc as the Disks screen
+ * boots it (the loader shows the title picture, then brings the game in and
+ * its title plays): each test starts from a snapshot of it.
+ */
 let title: Uint8Array = new Uint8Array();
+/** Level 1 half played with its solution at the speed the player sees (made once for the run). */
+let halfway: Uint8Array = new Uint8Array();
 beforeAll(async () => {
-  const { cpc, input } = await bootDisc('bloblins');
-  // the loader shows the title picture, then brings the game in and its title plays
-  expect(input.until(() => cpc.memory.ram[symbol('frames')] >= 25, 80)).toBe(true);
-  title = saveSnapshot(cpc);
-}, 300_000);
+  title = await snapshot('bloblins');
+  halfway = await snapshot('bloblins-halfway');
+});
 
-function bootBloblins(): ReturnType<typeof nodeCpc6128> {
-  const cpc = nodeCpc6128();
-  loadSnapshot(cpc, title);
-  return cpc;
-}
-
-const press = (cpc: ReturnType<typeof nodeCpc6128>, key: CpcKey): void => {
-  cpc.keyboard.press(key);
-  cpc.run(CPU_CLOCK / 10);
-  cpc.keyboard.release(key);
-  cpc.run(CPU_CLOCK / 2);
-};
-
-/** From the title: fire for the level's card, which builds the level, then fire to play it. */
-const startLevel = (cpc: ReturnType<typeof nodeCpc6128>): void => {
-  press(cpc, CpcKey.Space);
-  cpc.run(2 * CPU_CLOCK);
-  press(cpc, CpcKey.Space);
-};
+/** The title in a new machine, which draws no picture: no test looks at it. */
+const bootBloblins = (): Cpc => resumeBloblins(title);
 
 /** Plays level N (from 1) with the moves recorded, without drawing, until it ends; the result. */
 function replay(level: number, moves: readonly Move[]): { saved: number; won: boolean; ticks: number } {
@@ -131,48 +119,44 @@ describe('Bloblins', () => {
     ).toThrow(/order/);
   });
 
-  it(
-    'boots from its disc to the title and plays level 1 with random keys without harm',
-    { timeout: 300_000 },
-    () => {
-      const cpc = bootBloblins();
-      const ram = cpc.memory.ram;
-      expect(ram[symbol('frames')]).toBeGreaterThan(0);
-      startLevel(cpc);
-      cpc.run(CPU_CLOCK);
-      expect(ram[symbol('alive')] + ram[symbol('released')]).toBeGreaterThan(0);
-      const keys = [
-        CpcKey.CursorLeft,
-        CpcKey.CursorRight,
-        CpcKey.CursorUp,
-        CpcKey.CursorDown,
-        CpcKey.Space,
-        CpcKey.K1,
-        CpcKey.K5,
-        CpcKey.K7,
-        CpcKey.Tab,
-      ];
-      let seed = 11;
-      const random = (): number => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-      for (let t = 0; t < 60; t++) {
-        const down = keys.filter(() => random() < 0.3);
-        for (const k of down) cpc.keyboard.press(k);
-        cpc.run(CPU_CLOCK / 5);
-        for (const k of down) cpc.keyboard.release(k);
-        expect(cpc.cpu.pc < 0x4000).toBe(true);
-      }
-      // the code and its data stay as loaded
-      const end = symbol('data_end');
-      expect(ram.subarray(RUN_AT, symbol('ram_config'))).toEqual(
-        game.code.subarray(0, symbol('ram_config') - RUN_AT),
-      );
-      expect(ram.subarray(symbol('palette'), end)).toEqual(
-        game.code.subarray(symbol('palette') - RUN_AT, end - RUN_AT),
-      );
-    },
-  );
+  it('boots from its disc to the title and plays level 1 with random keys without harm', () => {
+    const cpc = bootBloblins();
+    const ram = cpc.memory.ram;
+    expect(ram[symbol('frames')]).toBeGreaterThan(0);
+    startLevel(cpc);
+    cpc.run(CPU_CLOCK);
+    expect(ram[symbol('alive')] + ram[symbol('released')]).toBeGreaterThan(0);
+    const keys = [
+      CpcKey.CursorLeft,
+      CpcKey.CursorRight,
+      CpcKey.CursorUp,
+      CpcKey.CursorDown,
+      CpcKey.Space,
+      CpcKey.K1,
+      CpcKey.K5,
+      CpcKey.K7,
+      CpcKey.Tab,
+    ];
+    let seed = 11;
+    const random = (): number => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let t = 0; t < 60; t++) {
+      const down = keys.filter(() => random() < 0.3);
+      for (const k of down) cpc.keyboard.press(k);
+      cpc.run(CPU_CLOCK / 5);
+      for (const k of down) cpc.keyboard.release(k);
+      expect(cpc.cpu.pc < 0x4000).toBe(true);
+    }
+    // the code and its data stay as loaded
+    const end = symbol('data_end');
+    expect(ram.subarray(RUN_AT, symbol('ram_config'))).toEqual(
+      game.code.subarray(0, symbol('ram_config') - RUN_AT),
+    );
+    expect(ram.subarray(symbol('palette'), end)).toEqual(
+      game.code.subarray(symbol('palette') - RUN_AT, end - RUN_AT),
+    );
+  });
 
-  it('keeps a steady pace with 40 blobs out: 50 frames, 16 or 17 updates', { timeout: 300_000 }, () => {
+  it('keeps a steady pace with 40 blobs out: 50 frames, 16 or 17 updates', () => {
     const cpc = bootBloblins();
     const ram = cpc.memory.ram;
     startLevel(cpc);
@@ -186,7 +170,7 @@ describe('Bloblins', () => {
     expect(updates).toBeGreaterThanOrEqual(49);
   });
 
-  it('finds the level of a code typed on the title', { timeout: 300_000 }, () => {
+  it('finds the level of a code typed on the title', () => {
     const cpc = bootBloblins();
     const ram = cpc.memory.ram;
     press(cpc, CpcKey.P);
@@ -225,7 +209,7 @@ describe('Bloblins', () => {
     expect(ram[symbol('unlocked')]).toBeGreaterThanOrEqual(4);
   });
 
-  it('keeps IX in a splitter going off', { timeout: 300_000 }, () => {
+  it('keeps IX in a splitter going off', () => {
     const cpc = bootBloblins();
     const ram = cpc.memory.ram;
     startLevel(cpc);
@@ -245,31 +229,37 @@ describe('Bloblins', () => {
     expect(cpu.ix).toBe(IX);
   });
 
-  it('loses level 1 when nobody is given a role', { timeout: 300_000 }, () => {
+  it('loses level 1 when nobody is given a role', () => {
     const result = replay(1, []);
     expect(result.won).toBe(false);
   });
 
   for (const [i, moves] of SOLUTIONS.entries())
-    it(`wins level ${i + 1} with its recorded solution`, { timeout: 300_000 }, () => {
+    it(`wins level ${i + 1} with its recorded solution`, () => {
       const level = allLevels()[i];
       const result = replay(i + 1, moves);
       expect(result.saved).toBeGreaterThanOrEqual(level.need);
       expect(result.won).toBe(true);
     });
 
-  it(
-    'wins level 1 with its solution at the speed the player sees, drawing every update',
-    { timeout: 300_000 },
-    () => {
-      const cpc = bootBloblins();
-      const ram = cpc.memory.ram;
-      ram.set(replayBytes(SOLUTIONS[0]), symbol('replay_buf'));
-      startLevel(cpc);
-      for (let s = 0; s < 90 && !ram[symbol('level_over')]; s++) cpc.run(CPU_CLOCK);
-      cpc.run(CPU_CLOCK);
-      expect(ram[symbol('won')]).toBe(1);
-      expect(ram[symbol('saved')]).toBeGreaterThanOrEqual(allLevels()[0].need);
-    },
-  );
+  // Level 1 at the speed the player sees lasts about half a minute: in two
+  // halves, each within a test's time under coverage. The second resumes the
+  // machine where the first one ends (made once for the run).
+  it('plays the first half of level 1 with its solution at the speed the player sees, drawing every update', () => {
+    const cpc = bloblinsLevel1(title);
+    const ram = cpc.memory.ram;
+    cpc.run(BLOBLINS_HALF_SECONDS * CPU_CLOCK);
+    expect(ram[symbol('level_over')]).toBe(0);
+    expect(ram[symbol('alive')] + ram[symbol('saved')]).toBeGreaterThan(0);
+    expect(cpc.cpu.pc < 0x4000).toBe(true);
+  });
+
+  it('wins level 1 with its solution at the speed the player sees, drawing every update', () => {
+    const cpc = resumeBloblins(halfway);
+    const ram = cpc.memory.ram;
+    for (let s = 0; s < 90 - BLOBLINS_HALF_SECONDS && !ram[symbol('level_over')]; s++) cpc.run(CPU_CLOCK);
+    cpc.run(CPU_CLOCK);
+    expect(ram[symbol('won')]).toBe(1);
+    expect(ram[symbol('saved')]).toBeGreaterThanOrEqual(allLevels()[0].need);
+  });
 });

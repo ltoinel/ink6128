@@ -228,10 +228,18 @@ Each game has `tests/<id>.test.ts`:
 - boot from the disc, start a game, play with random input for some seconds, then check that
   the code and data are intact and that updates kept their pace. `bootDisc('<id>')` of
   `tests/helpers/boot-disc.ts` boots it as the page does and returns the machine, the
-  symbols and the input (`hold`, `press`, `run`, `until`), as `tests/aurora.test.ts` uses it;
+  symbols and the input (`hold`, `press`, `run`, `until`). Loading takes tens of seconds of
+  the CPC's time: add the game to `TITLES` in `tests/helpers/machines.ts` and to
+  `SNAPSHOT_USERS` in `tests/helpers/snapshot-makers.ts`, and `gameAt('<id>')` of
+  `tests/helpers/snapshots.ts` resumes its title, loaded once for the run, in a new machine
+  for each test, as `tests/aurora.test.ts` does. A play-through longer than about 15 s of the
+  CPC's time is split in halves, the second resuming a snapshot of where the first ends
+  (`tests/helpers/play-throughs.ts`). The machines draw no picture unless a test asks for one
+  (`{ picture: true }`);
 - a test for each bug found, on the routine itself when it can be called alone.
 
-Keep a test under a minute even under coverage: CI runs them all.
+Keep a test under 30 seconds even under coverage, the timeout of `vitest.config.ts`: CI runs
+them all.
 
 ## lib/
 

@@ -9,8 +9,8 @@ import { diskIds, loadDisk, loadDisks } from '../scripts/build-disks';
 import { programName, scaffoldDisk } from '../scripts/new-disk';
 import { CPU_CLOCK } from '../src/cpc/cpc';
 import { autostartCommand, listFiles, parseDsk, type DiskImage } from '../src/disk/dsk';
-import { KeyboardInput } from '../src/input';
-import { nodeCpc6128, readRoms } from '../scripts/roms';
+import { testRoms } from './helpers/machines';
+import { readyCpc } from './helpers/snapshots';
 import { readScreenText } from './helpers/screen-text';
 import {
   gameLink,
@@ -29,7 +29,7 @@ describe('the discs of disks/', () => {
       expect(autostartCommand(parseDsk(disk.disk()))).toMatch(/^RUN"/);
       expect(pngSize(disk.label)).toEqual({ width: LABEL_WIDTH, height: LABEL_HEIGHT });
     }
-  }, 60_000);
+  });
 
   it('puts a listed game in drive A and boots it with its command', async () => {
     const neonHeat = await loadDisk('disks', 'neonheat');
@@ -75,7 +75,7 @@ describe('the discs of disks/', () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  }, 60_000);
+  });
 
   it('shows no games when the list is missing or unreadable', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
@@ -162,7 +162,7 @@ describe('disk.json', () => {
 
 describe('npm run new-disk', () => {
   let root: string;
-  const roms = readRoms();
+  const roms = testRoms();
 
   beforeAll(() => {
     // The new discs' build.ts import ../lib: the temporary folder links it to disks/lib.
@@ -177,14 +177,9 @@ describe('npm run new-disk', () => {
   /** Long enough for AMSDOS to load the files and the program to print. */
   const LOAD_TIME = 6 * CPU_CLOCK;
 
-  /** Boots a CPC 6128 with the disc in drive A, types its command and a key, returns the screen. */
+  /** Resumes a booted CPC 6128, puts the disc in drive A, types its command and a key, returns the screen. */
   const run = (bytes: Uint8Array): string => {
-    const cpc = nodeCpc6128({}, roms);
-    const input = new KeyboardInput(cpc.keyboard);
-    cpc.onFrame = () => {
-      input.tick();
-    };
-    cpc.run(2 * CPU_CLOCK);
+    const { cpc, input } = readyCpc();
     const disk = parseDsk(bytes);
     cpc.insertDisk(disk);
     input.typeText(`${autostartCommand(disk)}\n`);
@@ -215,7 +210,7 @@ describe('npm run new-disk', () => {
     expect(await buildDisc('hello', root)).toEqual({ disk: bytes, symbols: new Map(), extension: {} });
     // nor a labels file for the debugger
     expect(disk.build()).toEqual({ disk: bytes });
-  }, 60_000);
+  });
 
   it('makes a Z80 assembly disc, with its BASIC loader, that runs', async () => {
     scaffoldDisk(root, 'hello-asm', { title: 'Hello Z80', kind: 'asm' });
@@ -235,7 +230,7 @@ describe('npm run new-disk', () => {
     const { symbols } = (await loadDisk(root, 'hello-asm')).build();
     expect(Object.keys(symbols ?? {}).sort()).toEqual(['MESSAGE', 'START', 'START.DONE', 'START.NEXT']);
     expect(symbols?.START).toBe(0x4000);
-  }, 60_000);
+  });
 
   it('refuses a bad name or a folder that exists', () => {
     expect(() => scaffoldDisk(root, 'Hello')).toThrow('cannot name a disc');

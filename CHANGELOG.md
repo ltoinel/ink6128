@@ -17,6 +17,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
   sound is dropped at 150 ms. The worklet is its own TypeScript module, and its queue and
   the steering are unit-tested (`src/ui/audio-queue.ts`).
+- Faster, steadier tests (#72): the firmware boots and the games load once for the whole
+  run, in `tests/global-setup.ts` outside the coverage, and each test resumes a snapshot
+  (`tests/helpers/snapshots.ts`); the BASIC syntax tests type their error trap once, and the
+  long play-throughs of Aurora Rescue and Bloblins are split in halves, the second resuming
+  a snapshot of where the first ends. The machines of the tests draw no picture unless the
+  test looks at it (`Video.drawsPicture`, about 40 % of the emulation). The Gate Array wait
+  states of an instruction are kept by bus pattern rather than worked out again each time,
+  which makes the emulation about a quarter faster under coverage. The suite takes about
+  half the CPU time, and no test or hook may take more than 30 seconds.
 - `SECURITY.md` says which versions are supported and how to report a vulnerability
   (GitHub private vulnerability reporting), and `docs/ARCHITECTURE.md` is up to date: the
   Bloblins disc, every test file by level, the approximated timing of the interrupt
