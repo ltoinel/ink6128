@@ -8,8 +8,11 @@ export const FILTERS = ['crt', 'sharp', 'smooth'] as const;
 export type Filter = (typeof FILTERS)[number];
 
 export interface Renderer {
-  /** Draws the screen (ABGR pixels, as produced by the video chip); `changed` when they are new. */
-  draw(changed?: boolean): void;
+  /**
+   * Draws the screen: `frame` (ABGR pixels, as produced by the video chip)
+   * when there is a new one to show, nothing to repaint the last one.
+   */
+  draw(frame?: Uint32Array): void;
   filter: Filter;
   /** False when the browser has no WebGL: CRT is then a CSS overlay, and Smooth is unavailable. */
   readonly filtered: boolean;
@@ -108,17 +111,16 @@ const SHADERS: Record<Filter, string> = { sharp: SHARP, smooth: SMOOTH, crt: CRT
 class WebGlRenderer implements Renderer {
   readonly filtered = true;
   private readonly programs = new Map<Filter, WebGLProgram>();
-  private readonly pixels: Uint8Array;
+  /** Byte views of the frames, made once: the video swaps between two buffers. */
+  private readonly views = new WeakMap<Uint32Array, Uint8Array>();
   private current: Filter = 'crt';
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly gl: WebGLRenderingContext,
-    frame: Uint32Array,
     private readonly width: number,
     private readonly height: number,
   ) {
-    this.pixels = new Uint8Array(frame.buffer, frame.byteOffset, frame.byteLength);
     for (const filter of FILTERS) this.programs.set(filter, this.compile(SHADERS[filter]));
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -127,7 +129,7 @@ class WebGlRenderer implements Renderer {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.pixels);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     this.filter = 'crt';
   }
 
@@ -152,21 +154,16 @@ class WebGlRenderer implements Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, sampling);
   }
 
-  draw(changed = true): void {
+  draw(frame?: Uint32Array): void {
     const gl = this.gl;
     this.fitCanvas();
-    if (changed) {
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        this.width,
-        this.height,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        this.pixels,
-      );
+    if (frame) {
+      let pixels = this.views.get(frame);
+      if (!pixels) {
+        pixels = new Uint8Array(frame.buffer, frame.byteOffset, frame.byteLength);
+        this.views.set(frame, pixels);
+      }
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.width, this.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     }
     const program = this.programs.get(this.current);
     if (program) gl.uniform2f(gl.getUniformLocation(program, 'uOut'), this.canvas.width, this.canvas.height);
@@ -215,33 +212,38 @@ class CanvasRenderer implements Renderer {
   readonly filtered = false;
   filter: Filter = 'sharp';
   private readonly context: CanvasRenderingContext2D;
-  private readonly image: ImageData;
+  /** An image over each frame, made once: the video swaps between two buffers. */
+  private readonly images = new WeakMap<Uint32Array, ImageData>();
 
-  constructor(canvas: HTMLCanvasElement, frame: Uint32Array, width: number, height: number) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly width: number,
+    private readonly height: number,
+  ) {
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D is not available');
     this.context = context;
-    this.image = new ImageData(new Uint8ClampedArray(frame.buffer as ArrayBuffer), width, height);
   }
 
-  draw(changed = true): void {
-    if (changed) this.context.putImageData(this.image, 0, 0);
+  draw(frame?: Uint32Array): void {
+    if (!frame) return;
+    let image = this.images.get(frame);
+    if (!image) {
+      image = new ImageData(new Uint8ClampedArray(frame.buffer as ArrayBuffer), this.width, this.height);
+      this.images.set(frame, image);
+    }
+    this.context.putImageData(image, 0, 0);
   }
 }
 
-export function createRenderer(
-  canvas: HTMLCanvasElement,
-  frame: Uint32Array,
-  width: number,
-  height: number,
-): Renderer {
+export function createRenderer(canvas: HTMLCanvasElement, width: number, height: number): Renderer {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
   if (gl) {
     try {
-      return new WebGlRenderer(canvas, gl, frame, width, height);
+      return new WebGlRenderer(canvas, gl, width, height);
     } catch (error) {
       console.warn('WebGL renderer failed, using the 2D canvas', error);
     }
   }
-  return new CanvasRenderer(canvas, frame, width, height);
+  return new CanvasRenderer(canvas, width, height);
 }

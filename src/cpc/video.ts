@@ -53,8 +53,14 @@ function penAt(mode: number, byte: number, px: number): number {
  * electron beam so that borders and overscan land where they would on a CRT.
  */
 export class Video {
-  /** ABGR pixels (little-endian RGBA), ready to back an ImageData. */
-  readonly frameBuffer = new Uint32Array(SCREEN_WIDTH * SCREEN_HEIGHT);
+  /**
+   * Two pictures: the beam draws into one while the other holds the last
+   * whole frame. The monitor's vertical flyback (the CRTC's VSYNC) swaps them,
+   * so whoever looks at the screen between two VSYNCs never sees the top of
+   * one frame over the bottom of the previous one.
+   */
+  private shown = new Uint32Array(SCREEN_WIDTH * SCREEN_HEIGHT);
+  private drawing = new Uint32Array(SCREEN_WIDTH * SCREEN_HEIGHT);
   private readonly colours = new Uint32Array(HARDWARE_PALETTE.length);
   private beamX = 0;
   private beamY = 0;
@@ -70,19 +76,57 @@ export class Video {
     });
   }
 
+  /**
+   * The last complete frame, as the monitor showed it between two VSYNCs:
+   * ABGR pixels (little-endian RGBA), ready to back an ImageData. The array
+   * changes at each VSYNC, so read this property again for each new frame.
+   */
+  get frameBuffer(): Uint32Array {
+    return this.shown;
+  }
+
   reset(): void {
     this.beamX = 0;
     this.beamY = 0;
-    this.frameBuffer.fill(OPAQUE_BLACK);
+    this.shown.fill(OPAQUE_BLACK);
+    this.drawing.fill(OPAQUE_BLACK);
   }
 
   hsyncStart(): void {
+    // The horizontal flyback: what the beam did not reach on this line stays dark.
+    if (this.beamY >= 0 && this.beamY < SCREEN_HEIGHT && this.beamX < CHARS_VISIBLE) {
+      const row = this.beamY * SCREEN_WIDTH;
+      this.drawing.fill(OPAQUE_BLACK, row + Math.max(this.beamX, 0) * PIXELS_PER_CHAR, row + SCREEN_WIDTH);
+    }
     this.beamX = -HSYNC_TO_LEFT_EDGE;
     this.beamY++;
   }
 
+  /**
+   * The vertical flyback ends the monitor's frame: the picture just drawn
+   * becomes the one shown, and the beam starts the next one in the other
+   * buffer (a pointer swap, no copy). A VSYNC that comes again before the
+   * beam reached the visible area (a CRTC reprogrammed mid flyback) drew no
+   * picture, so the last one stays on screen.
+   */
   vsyncStart(): void {
+    if (this.beamY >= 0) {
+      this.blankRestOfFrame();
+      const finished = this.drawing;
+      this.drawing = this.shown;
+      this.shown = finished;
+    }
     this.beamY = -VSYNC_TO_TOP_EDGE;
+  }
+
+  /**
+   * A frame cut short (an early VSYNC) leaves the lines the beam never
+   * reached dark on a real monitor, not showing an older picture.
+   */
+  private blankRestOfFrame(): void {
+    if (this.beamY >= SCREEN_HEIGHT) return;
+    const x = Math.min(Math.max(this.beamX, 0), CHARS_VISIBLE);
+    this.drawing.fill(OPAQUE_BLACK, this.beamY * SCREEN_WIDTH + x * PIXELS_PER_CHAR);
   }
 
   /** Draws the character currently output by the CRTC and advances the beam. */
@@ -91,7 +135,7 @@ export class Video {
     const y = this.beamY;
     if (x < 0 || x >= CHARS_VISIBLE || y < 0 || y >= SCREEN_HEIGHT) return;
 
-    const { crtc, frameBuffer } = this;
+    const { crtc, drawing: frameBuffer } = this;
     const offset = y * SCREEN_WIDTH + x * PIXELS_PER_CHAR;
     const { inks } = this.gateArray;
 
