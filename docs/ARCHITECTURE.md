@@ -33,7 +33,7 @@ src/
 │   ├── syntax.ts         Syntax check of a listing, as the BASIC 1.1 ROM reads it
 │   └── listing.ts        A BASIC file of the disc (tokens or ASCII) as text
 ├── tape/
-│   ├── tzx.ts            .CDT / .TZX parser → pulse durations
+│   ├── tzx.ts            .CDT / .TZX parser → pulse durations (16 million at most)
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
 ├── input.ts              Browser keyboard events → CPC matrix, and which keys stay
 │                         with the page (DOM-free, unit tested)
@@ -89,6 +89,7 @@ scripts/
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 ├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
 ├── llms.ts               Vite plugin: /llms.txt and /llms-full.txt, the help in Markdown
+├── service-worker.ts     Vite plugin: writes the build's id in dist/sw.js (its cache name)
 ├── html-tree.ts          A small HTML reader for the scripts (no DOM)
 ├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
 │                         a file of it is saved, and the page boots it again

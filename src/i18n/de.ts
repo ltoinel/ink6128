@@ -227,6 +227,7 @@ export const de: Translation = {
   'flash.stateRestored': 'Spielstand geladen',
   'flash.loaded': '{name} geladen',
   'file.refused': '{name} wurde nicht geöffnet: {reason}',
+  'file.tooLarge': 'sie ist größer als {limit} MB, zu groß für eine CPC-Datei',
   'file.unknown':
     '{name} wurde nicht geöffnet: keine Diskette (.dsk), keine Kassette (.cdt, .tzx) und kein Snapshot (.sna)',
   'drive.empty': 'Keine Diskette',

@@ -33,6 +33,7 @@ export const en = {
   'flash.stateRestored': 'State restored',
   'flash.loaded': '{name} loaded',
   'file.refused': '{name} was not opened: {reason}',
+  'file.tooLarge': 'it is larger than {limit} MB, too large for a CPC file',
   'file.unknown': '{name} was not opened: it is not a disc (.dsk), a tape (.cdt, .tzx) or a snapshot (.sna)',
   'drive.empty': 'No disc',
   'drive.notKept': 'Drive {drive}: this browser could not keep the disc. Download it to keep your changes.',

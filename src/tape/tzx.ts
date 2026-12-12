@@ -23,10 +23,21 @@ export interface TapeImage {
   readonly blockStarts: readonly number[];
 }
 
+/**
+ * The most signal segments a tape may hold. A block a few bytes long can ask
+ * for 65535 pulses (a pure tone, a pilot), so a crafted file of a few MB could
+ * otherwise ask for billions. Sixteen million is over an hour of signal at the
+ * CPC's 2000 baud: two pulses a bit, about 1 MB of data, far more than any tape.
+ */
+export const MAX_TAPE_SEGMENTS = 16_000_000;
+/** The first size of the segment arrays, doubled as they fill. */
+const INITIAL_SEGMENTS = 1 << 16;
+
 /** Collects segments; a pulse holds the current level, then the signal flips. */
 class SignalBuilder {
-  private readonly durations: number[] = [];
-  private readonly levels: number[] = [];
+  private durations = new Int32Array(INITIAL_SEGMENTS);
+  private levels = new Uint8Array(INITIAL_SEGMENTS);
+  private length = 0;
   readonly blockStarts: number[] = [];
   level = 0;
 
@@ -37,8 +48,23 @@ class SignalBuilder {
 
   hold(cpcStates: number, level: number): void {
     if (cpcStates <= 0) return;
-    this.durations.push(cpcStates);
-    this.levels.push(level);
+    if (this.length === this.durations.length) this.grow();
+    this.durations[this.length] = cpcStates;
+    this.levels[this.length++] = level;
+  }
+
+  /** Doubles the arrays, up to the limit: a longer tape is refused. */
+  private grow(): void {
+    if (this.length >= MAX_TAPE_SEGMENTS) {
+      throw new Error(`Tape too long: more than ${MAX_TAPE_SEGMENTS.toLocaleString('en')} pulses`);
+    }
+    const size = Math.min(this.length * 2, MAX_TAPE_SEGMENTS);
+    const durations = new Int32Array(size);
+    durations.set(this.durations);
+    const levels = new Uint8Array(size);
+    levels.set(this.levels);
+    this.durations = durations;
+    this.levels = levels;
   }
 
   /** Data bits: each bit is two pulses of the zero or one length, most significant bit first. */
@@ -61,13 +87,13 @@ class SignalBuilder {
   }
 
   markBlock(): void {
-    this.blockStarts.push(this.durations.length);
+    this.blockStarts.push(this.length);
   }
 
   build(): TapeImage {
     return {
-      durations: Int32Array.from(this.durations),
-      levels: Uint8Array.from(this.levels),
+      durations: this.durations.slice(0, this.length),
+      levels: this.levels.slice(0, this.length),
       blockStarts: this.blockStarts,
     };
   }

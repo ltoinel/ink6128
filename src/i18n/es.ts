@@ -226,6 +226,7 @@ export const es: Translation = {
   'flash.stateRestored': 'Estado restaurado',
   'flash.loaded': '{name} cargado',
   'file.refused': '{name} no se ha abierto: {reason}',
+  'file.tooLarge': 'supera los {limit} MB, demasiado para un archivo de CPC',
   'file.unknown':
     '{name} no se ha abierto: no es un disco (.dsk), una cinta (.cdt, .tzx) ni una instantánea (.sna)',
   'drive.empty': 'Sin disco',
