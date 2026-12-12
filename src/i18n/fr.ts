@@ -209,6 +209,9 @@ export const fr: Translation = {
   'screen.loading': 'Chargement des ROM…',
   'screen.focus': 'Cliquez pour activer le CPC',
   'screen.noRom': "ROM introuvable : le firmware du CPC 6128 n'a pas pu être chargé.",
+  'crash.message': "L'émulateur s'est arrêté sur une erreur : {error}",
+  'crash.reset': 'Réinitialiser le CPC',
+  'crash.reload': 'Recharger la page',
   'toolbar.pause': 'Pause',
   'toolbar.resume': 'Reprendre',
   'toolbar.soundOn': 'Son activé',
@@ -228,6 +231,7 @@ export const fr: Translation = {
   'flash.stateRestored': 'État restauré',
   'flash.loaded': '{name} chargé',
   'file.refused': "{name} n'a pas été ouvert : {reason}",
+  'file.tooLarge': 'il dépasse {limit} Mo, bien trop pour un fichier de CPC',
   'file.unknown':
     "{name} n'a pas été ouvert : ce n'est ni une disquette (.dsk), ni une cassette (.cdt, .tzx), ni un instantané (.sna)",
   'drive.empty': 'Pas de disquette',

@@ -182,6 +182,34 @@ main {
   border-radius: 12px;
   background: var(--panel);
 }
+/* A failed frame: the error and the ways out, over the stopped screen. */
+.crash {
+  cursor: default;
+}
+.crash[hidden] {
+  display: none;
+}
+.crash-box {
+  display: grid;
+  gap: 12px;
+  max-width: 80%;
+  padding: 14px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.crash-box p {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.crash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
 .statusbar {
   display: flex;
   align-items: center;

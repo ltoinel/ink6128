@@ -33,7 +33,7 @@ src/
 │   ├── syntax.ts         Syntax check of a listing, as the BASIC 1.1 ROM reads it
 │   └── listing.ts        A BASIC file of the disc (tokens or ASCII) as text
 ├── tape/
-│   ├── tzx.ts            .CDT / .TZX parser → pulse durations
+│   ├── tzx.ts            .CDT / .TZX parser → pulse durations (16 million at most)
 │   └── tape.ts           Tape deck: plays the pulses while the motor runs
 ├── input.ts              Browser keyboard events → CPC matrix, and which keys stay
 │                         with the page (DOM-free, unit tested)
@@ -57,8 +57,11 @@ src/
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
 │   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
+│   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
+│   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
+│   ├── boot-command.ts   The command typed once BASIC is ready (RUN"GAME)         │
 │   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
-│   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
+│   ├── renderer.ts       WebGL filters, 2D canvas fallback, context loss restored ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
 │   ├── drives.ts         Drive A and B panels; tape-panel.ts the cassette deck    │ browser only,
@@ -67,7 +70,7 @@ src/
 │   ├── basic-editor.ts   BASIC editor panel; games.ts the Disks screen            │ figures
 │   ├── tabs.ts           Panel tabs; icons.ts button icons; translate-page.ts     │
 │   └── dom.ts            Shared element lookups, action buttons, file inputs      ┘
-└── main.ts               Views, frame loop, wiring (browser only)
+└── main.ts               Wires the machine and the panels to the page (browser only)
 disks/                    One folder per disc, one layout (disks/README.md)
 ├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
 │                         assembling), png.ts (pictures in CPC colours), player.ts (the
@@ -91,6 +94,7 @@ scripts/
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 ├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
 ├── llms.ts               Vite plugin: /llms.txt and /llms-full.txt, the help in Markdown
+├── service-worker.ts     Vite plugin: writes the build's id in dist/sw.js (its cache name)
 ├── html-tree.ts          A small HTML reader for the scripts (no DOM)
 ├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
 │                         a file of it is saved, and the page boots it again

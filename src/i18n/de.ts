@@ -208,6 +208,9 @@ export const de: Translation = {
   'screen.loading': 'ROMs werden geladen…',
   'screen.focus': 'Klicken, um den CPC zu bedienen',
   'screen.noRom': 'ROM nicht gefunden: Die Firmware des CPC 6128 konnte nicht geladen werden.',
+  'crash.message': 'Der Emulator wurde durch einen Fehler angehalten: {error}',
+  'crash.reset': 'CPC zurücksetzen',
+  'crash.reload': 'Seite neu laden',
   'toolbar.pause': 'Pause',
   'toolbar.resume': 'Weiter',
   'toolbar.soundOn': 'Ton an',
@@ -227,6 +230,7 @@ export const de: Translation = {
   'flash.stateRestored': 'Spielstand geladen',
   'flash.loaded': '{name} geladen',
   'file.refused': '{name} wurde nicht geöffnet: {reason}',
+  'file.tooLarge': 'sie ist größer als {limit} MB, zu groß für eine CPC-Datei',
   'file.unknown':
     '{name} wurde nicht geöffnet: keine Diskette (.dsk), keine Kassette (.cdt, .tzx) und kein Snapshot (.sna)',
   'drive.empty': 'Keine Diskette',

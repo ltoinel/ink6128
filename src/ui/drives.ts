@@ -4,7 +4,7 @@ import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
 import { t } from '../i18n/i18n';
 import { bindFileInput, child, onActions } from './dom';
 import { debounce } from './debounce';
-import { openMedium } from './file-kind';
+import { MAX_FILE_BYTES, openMedium } from './file-kind';
 import { restoreSavedDisc } from './saved-disc';
 import { download, storage } from './storage';
 
@@ -73,7 +73,7 @@ export class DrivePanel {
 
   /** Inserts a .dsk file; one that cannot be read leaves the drive and its saved copy alone. */
   async insertFile(file: File): Promise<void> {
-    const opened = await openMedium(file, parseDsk);
+    const opened = await openMedium(file, parseDsk, MAX_FILE_BYTES.disc);
     if ('refused' in opened) this.notify(t('file.refused', { name: file.name, reason: opened.refused }));
     else this.insert(opened.medium, file.name);
   }

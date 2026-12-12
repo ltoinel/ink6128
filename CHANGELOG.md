@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The service worker keeps each build in a cache of its own and deletes the older ones when
+  it takes over, instead of one cache growing with every deployment (#73). The disc list,
+  the discs' labels and the BASIC examples come from the network first, so a new disc shows
+  on the first visit after it is deployed, and from the cache offline.
+
 - Steadier sound (#71): playback starts once 3 CPC frames (60 ms) of sound are queued, and
   again after the queue runs dry, and the queue level the audio worklet reports steers the
   emulation rate by at most 0.5 %, so the latency stays steady instead of drifting until
@@ -23,6 +28,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation stopped in the CPC frame, mixing the top of a new frame with the bottom of the
   old one, and with 50 Hz emulated on a 60 Hz screen the seam moved. The video now draws
   into one buffer while the other holds the last whole frame, and swaps them at VSYNC.
+- An error in the frame loop no longer leaves a frozen screen with the error only in the
+  console (#73): the loop stops and an overlay shows the error, with buttons to reset the
+  CPC or reload the page.
+- The screen comes back after the browser loses the WebGL context (a GPU reset, too many
+  contexts) (#73): the renderer rebuilds its programs and texture and shows the last frame
+  again, even while paused. A frame drawn between the loss and its event no longer throws.
+- The view routing and the command typed after a boot left `src/main.ts` for tested
+  DOM-free modules (`src/ui/views.ts`, `src/ui/boot-command.ts`, `src/ui/frame-loop.ts`).
+  A reset by hand now drops a command still waiting to be typed (#73).
+
+### Security
+
+- A Content-Security-Policy in the page and the language pages (#73): only the site's own
+  scripts, styles, pictures and data load, with no eval, no inline script and no plug-in.
+- A crafted .cdt can no longer exhaust memory (#73): a tape holds at most 16 million pulses
+  (over an hour of signal), and a file larger than any real one (8 MB for a disc, 16 MB for
+  a tape, 1 MB for a snapshot) is refused unread, with a translated message.
+- The site deploys only once CI has passed on main, and deploys the commit CI tested (#73).
 
 ## [1.4.0] - 2026-12-12
 
