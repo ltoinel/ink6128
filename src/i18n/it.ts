@@ -230,6 +230,7 @@ export const it: Translation = {
   'flash.stateRestored': 'Stato ripristinato',
   'flash.loaded': '{name} caricato',
   'file.refused': '{name} non è stato aperto: {reason}',
+  'file.tooLarge': 'supera i {limit} MB, troppo per un file del CPC',
   'file.unknown':
     '{name} non è stato aperto: non è un disco (.dsk), una cassetta (.cdt, .tzx) né uno snapshot (.sna)',
   'drive.empty': 'Nessun disco',

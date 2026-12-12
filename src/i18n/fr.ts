@@ -231,6 +231,7 @@ export const fr: Translation = {
   'flash.stateRestored': 'État restauré',
   'flash.loaded': '{name} chargé',
   'file.refused': "{name} n'a pas été ouvert : {reason}",
+  'file.tooLarge': 'il dépasse {limit} Mo, bien trop pour un fichier de CPC',
   'file.unknown':
     "{name} n'a pas été ouvert : ce n'est ni une disquette (.dsk), ni une cassette (.cdt, .tzx), ni un instantané (.sna)",
   'drive.empty': 'Pas de disquette',
