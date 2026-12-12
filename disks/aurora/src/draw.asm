@@ -1,7 +1,17 @@
 ; ---- Drawing the world on the back screen ---------------------------------------
 ;
-; Everything here is drawn with XOR and recorded (screen.asm), so the next
-; erase_back on this screen takes it all away again.
+; Everything here is drawn with XOR and recorded (the engine's screen.asm), so
+; the next erase_world on this screen takes it all away again.
+
+; Erases the hills the back screen shows, then everything its lists hold.
+erase_world:
+        call terrain_camera
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld (ix+1),NO_TERRAIN >> 8
+        bit 7,h
+        call z,terrain_xor      ; NO_TERRAIN: none drawn
+        jp erase_back
 
 draw_world:
         call draw_flash

@@ -82,7 +82,71 @@ assembles Z80 code with the project's assembler, `readText()` reads a source.
 ## Making a game
 
 What writing Neon Heat and Aurora Rescue taught, for a Z80 program (`--asm`) that takes the
-machine over. `disks/aurora` is the most complete example to copy from.
+machine over. `disks/aurora` is the most complete example to copy from, and the engine
+below gives the plumbing every action game needs.
+
+### The engine
+
+`disks/lib/asm/` holds the routines an action game needs, taken out of Aurora Rescue, which
+is built on them. Each file is included on its own, and its variables are in a file of
+their own (`hw_vars.asm` for `hw.asm`...), to include with the game's variables: the code
+stays as it was loaded, which the tests check.
+
+| File         | What it gives                                                                                                                                                                                                                                                                           | Needs                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `hw.asm`     | `hw_init` (mode 0, ROMs off, its interrupt handler at &0038, the pens), the interrupt: `frames` counted 50 times a second, `band` (0-5) for each of the 6 interrupts of a frame and an optional raster hook, `set_ram`, `show_screen`, `wait_frame`, `psg_write`, `sound_off`, `random` | `palette`                |
+| `input.asm`  | `read_input`: the controls held in `input`, those just pressed in `input_pressed`; `read_line`, `wait_input`                                                                                                                                                                            | `key_table`              |
+| `screen.asm` | Two screens at &8000 and &C000: `xor_sprite` (clipped at the left and right edges), `xor_dot`, each recorded in the back screen's lists; `erase_back` erases them, `flip` shows the screen and swaps; `line_addr`, `next_line`, `clear_screens`, `clear_lines`                          | `hw.asm`, `line_table`   |
+| `text.asm`   | `draw_text`, `draw_char`, `text_both`, `text_centred` in a 3 x 7 byte font, any pen; `bcd_text`, `two_digits`                                                                                                                                                                           | `font`, `line_table`     |
+| `music.asm`  | Three voices of patterns, instruments with envelopes and arpeggios, sound effects on the third voice: `play_music`, `stop_music`, `play_sfx`, `music_tick`                                                                                                                              | `hw.asm`, the music data |
+
+Each file's head says what it takes, what it keeps and what the game defines before
+including it: `ENGINE_RASTER` and `ENGINE_MUSIC` (1 or 0) for `hw.asm`, `MAX_SPRITES`,
+`MAX_DOTS` and `FLIP_FRAMES` for `screen.asm`. With `ENGINE_RASTER`, each interrupt calls
+the game's `raster_band` with HL on `band` (Aurora's sky in `src/sky.asm`); with
+`ENGINE_MUSIC`, the VSYNC one plays the music.
+
+```asm
+ENGINE_RASTER  equ 0
+ENGINE_MUSIC   equ 1
+FLIP_FRAMES    equ 2            ; 25 updates a second
+MAX_SPRITES    equ 32
+MAX_DOTS       equ 64
+        org &0100
+start:  di
+        ld sp,&0100
+        call hw_init
+        ...                     ; an update: erase_back, read_input, move, draw, flip
+        include "hw.asm"
+        include "input.asm"
+        include "screen.asm"
+        include "text.asm"
+        include "music.asm"
+        ...                     ; the game's code and variables
+        include "hw_vars.asm"
+        include "input_vars.asm"
+        include "screen_vars.asm"
+        include "text_vars.asm"
+        include "music_vars.asm"
+        include "keys.asm"      ; generated: the key table
+        include "data.asm"      ; generated: palette, line_table, font, sprites, music
+```
+
+`build.ts` adds `ENGINE_DIR` of `disks/lib/engine.ts` to the folders INCLUDE looks in, after
+the game's own (a game may keep its own copy of a file), and writes the data with the
+generators of `disks/lib/`:
+
+| Generator    | What it writes                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `palette.ts` | `palette()` names 16 pens by their firmware colours: their Gate Array colours (`palette`), `PEN_<NAME>` and `COLOUR_<NAME>`, `mode0Byte`, PNG pictures in the pens |
+| `sprites.ts` | Sprites drawn as text, a character a pixel: `spriteFrames`, `mirror`, `spritesAsm` (`spr_<name>`), `frameSteps` (`SPR_<NAME>_NEXT`)                                |
+| `font.ts`    | The 5 x 7 font: `fontAsm` (`font`), `FONT_CONSTANTS`, `glyph` for pictures                                                                                         |
+| `tables.ts`  | `lineTableAsm` (`line_table`), and `dbLines`, `dwLines`, `equLines` to write generated source                                                                      |
+| `input.ts`   | The controls and their keys (`CpcKey`): `inputConstants` (`INPUT_<NAME>`), `keyTableAsm` (`key_table`), `ARROWS`                                                   |
+| `music.ts`   | Instruments, patterns in text, songs and effects: `musicAsm`, `musicConstants` (`MUSIC_<SONG>`, `SFX_<NAME>`)                                                      |
+
+`tests/engine.test.ts` runs the routines on the Z80: the registers each one keeps, sprite
+clipping, the lists of each screen, the input, the text and the music.
 
 ### The working loop
 
@@ -170,5 +234,7 @@ Keep a test under a minute even under coverage: CI runs them all.
 ## lib/
 
 Shared by the discs: `manifest.ts` (the layout and `disk.json`), `disc.ts` (building a disc),
-`png.ts` (pictures in CPC colours), `player.ts` (the headless player and its profiler) and
-`load.ts` (builds a disc by its id, for the player and the tests).
+`png.ts` (pictures in CPC colours), `player.ts` (the headless player and its profiler),
+`load.ts` (builds a disc by its id, for the player and the tests), and the game engine:
+`asm/` (its Z80 files), `engine.ts` (where they are) and its generators `palette.ts`,
+`sprites.ts`, `font.ts`, `tables.ts`, `input.ts` and `music.ts` (see "The engine").

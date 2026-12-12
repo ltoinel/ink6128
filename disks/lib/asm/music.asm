@@ -1,8 +1,12 @@
-; ---- Music and sound effects on the AY-3-8912 ----------------------------------
+; ---- Engine: music and sound effects on the AY-3-8912 -------------------------
 ;
-; The player of Neon Heat, unchanged but for its radio.
+; Part of the game engine of disks/lib/asm (disks/README.md, "The engine").
+; Its variables are in music_vars.asm; it needs psg_write and sound_off of
+; hw.asm, whose interrupt calls music_tick 50 times a second when the game
+; sets ENGINE_MUSIC to 1. musicAsm() of disks/lib/music.ts writes its data:
+; note_periods, instruments, songs and sfx_table.
 ;
-; Three voices read streams of commands (assets/music.ts writes them):
+; Three voices read streams of commands:
 ;   0-95      note (semitones from C1), then its length in frames
 ;   96        rest, then its length
 ;   128+i     instrument i

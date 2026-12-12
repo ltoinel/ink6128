@@ -27,8 +27,11 @@ headless player, tests).
 2. **Folder.** `npm run new-disk -- <id> [--title "..."] [--tagline "..."] [--asm]` on a
    new branch. Never create the folder by hand.
 3. **Small, running steps.** Build alone with `npx tsx disks/<id>/build.ts`. Get a
-   picture on the screen, then input, then one actor, and so on. Generate graphics, music
-   and tables from TypeScript in `assets/` rather than writing bytes by hand.
+   picture on the screen, then input, then one actor, and so on. For a Z80 action game,
+   start from the engine of `disks/lib/asm` ("The engine" in the guide) rather than
+   copying another game's plumbing. Generate graphics, music and tables from TypeScript
+   (the generators of `disks/lib/`, the game's own in `assets/`) rather than writing bytes
+   by hand.
 4. **Look at it.** `npm run play -- <id> wait:20 hold:space:0.2 shot:title`, then read
    the PNG in `disks/<id>/build/shots/`, after every visible change. Export
    `buildWithSymbols()` from `build.ts` (the `--asm` template does) so that `peek:` and
