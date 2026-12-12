@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { cpc6128, CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
+import { cpc6128, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, type Cpc } from '../src/cpc/cpc';
 import { nodeCpc6128, readRoms, type Cpc6128Roms } from '../scripts/roms';
 import { listFiles, parseDsk } from '../src/disk/dsk';
 import { createBlankDisk } from '../src/disk/dsk-writer';
@@ -59,6 +59,30 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const pixels = new Set(cpc.video.frameBuffer);
     expect(pixels.has(0xff800000)).toBe(true); // blue
     expect(pixels.has(0xff00ffff)).toBe(true); // yellow
+  });
+
+  it('shows whole frames: a screen change appears at the next VSYNC, not half drawn', () => {
+    const SLICE = 64; // T-states: a few instructions at a time
+    const toNextFrame = (): void => {
+      const frame = cpc.frameCount;
+      while (cpc.frameCount === frame) cpc.run(SLICE);
+    };
+    toNextFrame();
+    const before = cpc.video.frameBuffer.slice();
+    // The whole screen to pen 3 (mode 1), just after the VSYNC.
+    cpc.memory.ram.fill(0xff, 0xc000, 0x10000);
+    const frame = cpc.frameCount;
+    cpc.run(CPU_CLOCK / 100); // half a frame: the beam is mid screen
+    expect(cpc.frameCount).toBe(frame);
+    expect(cpc.video.frameBuffer).toEqual(before);
+    toNextFrame();
+    const after = cpc.video.frameBuffer;
+    expect(after).not.toEqual(before);
+    // Every line of the paper area changed, the top as well as the bottom.
+    const pen3 = after[(SCREEN_HEIGHT / 2) * SCREEN_WIDTH + SCREEN_WIDTH / 2];
+    expect(pen3).not.toBe(before[(SCREEN_HEIGHT / 2) * SCREEN_WIDTH + SCREEN_WIDTH / 2]);
+    expect(after[60 * SCREEN_WIDTH + SCREEN_WIDTH / 2]).toBe(pen3);
+    expect(after[230 * SCREEN_WIDTH + SCREEN_WIDTH / 2]).toBe(pen3);
   });
 
   it('evaluates a BASIC expression typed on the keyboard', () => {

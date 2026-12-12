@@ -127,6 +127,11 @@ Chips never reference `Cpc`: they receive what they need through small interface
   the mode/ROM register).
 - `Cpc.run(tStates)` carries any overshoot over to the next call, so the browser can run
   exactly `elapsed ms × 4000` T-states per animation frame.
+- `Video` keeps two pictures: the beam draws into one while `Video.frameBuffer` returns the
+  other, the last whole frame. VSYNC (the monitor's vertical flyback) swaps them, a pointer
+  swap with no copy, so the page, the screenshots and the tests never see a frame half drawn
+  wherever `run()` stops. What the beam did not reach before an early HSYNC or VSYNC is left
+  black, as on the monitor. Read `frameBuffer` again after each frame: the array changes.
 
 ## CRTC types
 

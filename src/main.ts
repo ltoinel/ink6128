@@ -76,7 +76,7 @@ class Emulator {
     private readonly page: Page,
     private readonly status: StatusBar,
   ) {
-    this.renderer = createRenderer(page.canvas, cpc.video.frameBuffer, SCREEN_WIDTH, SCREEN_HEIGHT);
+    this.renderer = createRenderer(page.canvas, SCREEN_WIDTH, SCREEN_HEIGHT);
     this.input = new KeyboardInput(cpc.keyboard);
     this.input.attach(window);
     // The machine sounds: the drive's head steps and the key clicks, reported by the core.
@@ -202,8 +202,10 @@ class Emulator {
     this.audio.setMotor(running && this.cpc.fdc.motorOn);
     this.debugger.tick();
     this.status.frame(elapsed, running);
-    // A new CPC frame is uploaded once; on 120 Hz screens every other draw only repaints.
-    this.renderer.draw(this.cpc.frameCount !== this.drawnFrame);
+    // The last whole CPC frame (swapped in at VSYNC, so never half drawn) is
+    // uploaded once; on 120 Hz screens every other draw only repaints.
+    const fresh = this.cpc.frameCount !== this.drawnFrame;
+    this.renderer.draw(fresh ? this.cpc.video.frameBuffer : undefined);
     this.drawnFrame = this.cpc.frameCount;
     requestAnimationFrame(this.frame);
   };

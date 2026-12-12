@@ -48,7 +48,23 @@ describe('Video', () => {
     for (let line = 0; line < 40; line++) video.hsyncStart();
     for (let char = 0; char < 14; char++) video.renderChar();
   };
-  const firstPixels = (count: number): number[] => Array.from(video.frameBuffer.subarray(0, count));
+  /** The pixels shown once the frame being drawn is complete (at the next VSYNC). */
+  const shownFrame = (): Uint32Array => {
+    video.vsyncStart();
+    return video.frameBuffer;
+  };
+  const firstPixels = (count: number): number[] => Array.from(shownFrame().subarray(0, count));
+  /** Draws a whole visible frame of one mode 2 byte value, then VSYNC. */
+  const drawFrame = (byte: number): void => {
+    ram.fill(byte, 0xc000, 0x10000);
+    beamToOrigin();
+    for (let line = 0; line < SCREEN_HEIGHT; line++) {
+      for (let char = 0; char < 48; char++) video.renderChar();
+      video.hsyncStart();
+      for (let char = 0; char < 14; char++) video.renderChar();
+    }
+    video.vsyncStart();
+  };
 
   beforeEach(() => {
     ram = new Uint8Array(0x20000);
@@ -67,7 +83,7 @@ describe('Video', () => {
     video.vsyncStart();
     ram[0xc000] = 0xff;
     video.renderChar();
-    expect(video.frameBuffer.every((pixel) => pixel === BLACK)).toBe(true);
+    expect(shownFrame().every((pixel) => pixel === BLACK)).toBe(true);
   });
 
   it('decodes mode 2 as one bit per pixel', () => {
@@ -141,8 +157,75 @@ describe('Video', () => {
     video.hsyncStart();
     for (let char = 0; char < 14; char++) video.renderChar();
     video.renderChar();
-    expect(video.frameBuffer[0]).toBe(BLACK);
-    expect(video.frameBuffer[SCREEN_WIDTH]).toBe(WHITE);
+    const frame = shownFrame();
+    expect(frame[0]).toBe(BLACK);
+    expect(frame[SCREEN_WIDTH]).toBe(WHITE);
+  });
+
+  describe('double buffer (the monitor shows whole frames)', () => {
+    beforeEach(() => {
+      setMode(2);
+    });
+
+    it('keeps showing the last whole frame while the next one is drawn', () => {
+      drawFrame(0xff);
+      const shown = video.frameBuffer;
+      expect(shown.every((pixel) => pixel === WHITE)).toBe(true);
+      // Half of the next frame, black: the screen still shows the white one.
+      ram.fill(0x00, 0xc000, 0x10000);
+      beamToOrigin();
+      for (let line = 0; line < SCREEN_HEIGHT / 2; line++) {
+        for (let char = 0; char < 48; char++) video.renderChar();
+        video.hsyncStart();
+        for (let char = 0; char < 14; char++) video.renderChar();
+      }
+      expect(video.frameBuffer).toBe(shown);
+      expect(shown.every((pixel) => pixel === WHITE)).toBe(true);
+    });
+
+    it('swaps the two buffers at VSYNC, without copying', () => {
+      drawFrame(0xff);
+      const first = video.frameBuffer;
+      drawFrame(0x00);
+      const second = video.frameBuffer;
+      expect(second).not.toBe(first);
+      expect(second.every((pixel) => pixel === BLACK)).toBe(true);
+      drawFrame(0xff);
+      expect(video.frameBuffer).toBe(first);
+      expect(first.every((pixel) => pixel === WHITE)).toBe(true);
+    });
+
+    it('leaves dark what the beam did not reach before an early VSYNC', () => {
+      drawFrame(0xff);
+      drawFrame(0xff);
+      // A short frame: one character on one line, then VSYNC.
+      beamToOrigin();
+      video.renderChar();
+      const frame = shownFrame();
+      expect(frame.subarray(0, 16).every((pixel) => pixel === WHITE)).toBe(true);
+      expect(frame.subarray(16).every((pixel) => pixel === BLACK)).toBe(true);
+    });
+
+    it('leaves dark the rest of a line ended by an early HSYNC', () => {
+      drawFrame(0xff);
+      drawFrame(0xff);
+      beamToOrigin();
+      video.renderChar();
+      video.hsyncStart();
+      for (let char = 0; char < 14 + 48; char++) video.renderChar();
+      const frame = shownFrame();
+      expect(frame.subarray(0, 16).every((pixel) => pixel === WHITE)).toBe(true);
+      expect(frame.subarray(16, SCREEN_WIDTH).every((pixel) => pixel === BLACK)).toBe(true);
+      expect(frame.subarray(SCREEN_WIDTH, 2 * SCREEN_WIDTH).every((pixel) => pixel === WHITE)).toBe(true);
+    });
+
+    it('keeps the last frame when VSYNC comes again before the visible area', () => {
+      drawFrame(0xff);
+      const shown = video.frameBuffer;
+      video.vsyncStart();
+      video.vsyncStart();
+      expect(video.frameBuffer).toBe(shown);
+    });
   });
 
   it('clears the frame buffer on reset', () => {

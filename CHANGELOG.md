@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The screen no longer tears (#70). The page showed the frame buffer wherever the
+  emulation stopped in the CPC frame, mixing the top of a new frame with the bottom of the
+  old one, and with 50 Hz emulated on a 60 Hz screen the seam moved. The video now draws
+  into one buffer while the other holds the last whole frame, and swaps them at VSYNC.
+
 ## [1.4.0] - 2026-12-12
 
 ### Added
