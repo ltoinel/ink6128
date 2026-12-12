@@ -276,11 +276,12 @@ The files behind each level:
 - **Machine**: `cpc-bus`, `cpc` (breakpoints and stepping).
 - **Page logic**: `ui-logic`, `shortcuts`, `input`, `joystick`, `accessibility` (keys of the
   tab bar), `toolbar-labels`, `editor-status`, `machine-sounds`, `audio-queue`,
-  `safe-storage`, `file-store` (IndexedDB, with `helpers/fake-indexeddb.ts`), `disc-reload`.
+  `safe-storage`, `file-store` (IndexedDB, with `helpers/fake-indexeddb.ts`), `disc-reload`,
+  `page-logic` (screens, frame loop, boot command), `file-limits`.
 - **Discs**: `disks` (every disc of `disks/` builds with its layout), `engine` (the shared
   Z80 engine run routine by routine), `aurora`, `bloblins`, `player` (the headless player
   and its scripts), `basic-examples` (the listings of `basic/`).
-- **Site**: `i18n`, `language-pages`, `structured-data`, `llms`.
+- **Site**: `i18n`, `language-pages`, `structured-data`, `llms`, `csp`, `service-worker`.
 
 Disc tests build their images in memory (`tests/helpers/dsk-builder.ts`): no commercial
 software is needed or stored.
