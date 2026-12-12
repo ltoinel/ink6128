@@ -114,6 +114,10 @@ class WebGlRenderer implements Renderer {
   /** Byte views of the frames, made once: the video swaps between two buffers. */
   private readonly views = new WeakMap<Uint32Array, Uint8Array>();
   private current: Filter = 'crt';
+  /** The GPU dropped the context (driver reset, too many contexts): nothing is drawn until it is back. */
+  private lost = false;
+  /** The last frame given, uploaded again when the context comes back. */
+  private last: Uint32Array | undefined;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -121,6 +125,30 @@ class WebGlRenderer implements Renderer {
     private readonly width: number,
     private readonly height: number,
   ) {
+    this.build();
+    // A lost context loses the programs, the buffer and the texture. Cancelling
+    // the event asks the browser to restore it; they are then built again.
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.lost = true;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      try {
+        this.build();
+      } catch (error) {
+        console.warn('WebGL context restored, but the renderer could not be rebuilt', error);
+        return;
+      }
+      this.lost = false;
+      this.draw(this.last);
+    });
+  }
+
+  /** Makes the GPU objects: the three filter programs, the screen quad and the frame texture. */
+  private build(): void {
+    const gl = this.gl;
+    const { width, height } = this;
+    this.programs.clear();
     for (const filter of FILTERS) this.programs.set(filter, this.compile(SHADERS[filter]));
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -130,7 +158,7 @@ class WebGlRenderer implements Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    this.filter = 'crt';
+    this.filter = this.current;
   }
 
   get filter(): Filter {
@@ -156,6 +184,9 @@ class WebGlRenderer implements Renderer {
 
   draw(frame?: Uint32Array): void {
     const gl = this.gl;
+    if (frame) this.last = frame;
+    // The lost event comes after the loss itself: until then, the context answers nothing.
+    if (this.lost || gl.isContextLost()) return;
     this.fitCanvas();
     if (frame) {
       let pixels = this.views.get(frame);

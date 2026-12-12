@@ -33,6 +33,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   emulation stopped in the CPC frame, mixing the top of a new frame with the bottom of the
   old one, and with 50 Hz emulated on a 60 Hz screen the seam moved. The video now draws
   into one buffer while the other holds the last whole frame, and swaps them at VSYNC.
+- An error in the frame loop no longer leaves a frozen screen with the error only in the
+  console (#73): the loop stops and an overlay shows the error, with buttons to reset the
+  CPC or reload the page.
+- The screen comes back after the browser loses the WebGL context (a GPU reset, too many
+  contexts) (#73): the renderer rebuilds its programs and texture and shows the last frame
+  again, even while paused. A frame drawn between the loss and its event no longer throws.
+- The view routing and the command typed after a boot left `src/main.ts` for tested
+  DOM-free modules (`src/ui/views.ts`, `src/ui/boot-command.ts`, `src/ui/frame-loop.ts`).
+  A reset by hand now drops a command still waiting to be typed (#73).
 
 ## [1.4.0] - 2026-12-12
 

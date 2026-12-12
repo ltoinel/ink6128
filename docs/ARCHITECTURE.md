@@ -57,8 +57,11 @@ src/
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
 │   ├── tab-keys.ts       The keys of the tab bar (arrows, Home, End)              │
+│   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
+│   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
+│   ├── boot-command.ts   The command typed once BASIC is ready (RUN"GAME)         │
 │   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
-│   ├── renderer.ts       WebGL filters (CRT, sharp, smooth), 2D canvas fallback   ┐
+│   ├── renderer.ts       WebGL filters, 2D canvas fallback, context loss restored ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
 │   ├── drives.ts         Drive A and B panels; tape-panel.ts the cassette deck    │ browser only,
@@ -67,7 +70,7 @@ src/
 │   ├── basic-editor.ts   BASIC editor panel; games.ts the Disks screen            │ figures
 │   ├── tabs.ts           Panel tabs; icons.ts button icons; translate-page.ts     │
 │   └── dom.ts            Shared element lookups, action buttons, file inputs      ┘
-└── main.ts               Views, frame loop, wiring (browser only)
+└── main.ts               Wires the machine and the panels to the page (browser only)
 disks/                    One folder per disc, one layout (disks/README.md)
 ├── lib/                  manifest.ts (the layout, disk.json), disc.ts (writing a disc,
 │                         assembling), png.ts (pictures in CPC colours), player.ts (the
