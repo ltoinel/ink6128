@@ -18,6 +18,7 @@ export const pt: Translation = {
     'Modo joystick: as setas movem, X é o disparo 1, Z é o disparo 2. Os comandos de jogo funcionam sempre.',
   'toolbar.joystick': 'Joystick',
   'toolbar.fullscreen': 'Ecrã inteiro',
+  'toolbar.leaveFullscreen': 'Sair do ecrã inteiro',
   'screen.label': 'Ecrã do CPC',
   'page.skip': 'Saltar para o conteúdo principal',
   'screen.help':

@@ -3,6 +3,7 @@ import type { Psg } from '../cpc/psg';
 import { t } from '../i18n/i18n';
 import type { KeyboardInput } from '../input';
 import { byId } from './dom';
+import { fullscreenAction, fullscreenWay, lockLandscape, unlockOrientation } from './fullscreen';
 import { setIconButton } from './icons';
 import { loadMachineSounds, saveMachineSounds } from './machine-sounds';
 import { FILTERS, type Filter, type Renderer } from './renderer';
@@ -24,6 +25,12 @@ export interface ToolbarDevices {
   readonly monitor: HTMLElement;
 }
 
+/** The document as older Safari, with only the prefixed fullscreen, shows it. */
+interface WebkitDocument {
+  readonly webkitFullscreenElement?: Element | null;
+  readonly webkitExitFullscreen?: () => void;
+}
+
 /** What the toolbar asks of the emulator. */
 export interface ToolbarHost {
   readonly paused: boolean;
@@ -40,6 +47,7 @@ export class Toolbar {
   private readonly filterButton = byId('btn-filter');
   private readonly joystickButton = byId('btn-joystick');
   private readonly crtOverlay = byId('crt');
+  private readonly fullscreenExitButton = byId('btn-fullscreen-exit');
   /** The browser refused to start audio. */
   private soundFailed = false;
 
@@ -72,10 +80,27 @@ export class Toolbar {
       this.backToScreen(event);
     });
     byId('btn-fullscreen').addEventListener('click', () => {
-      this.devices.monitor.requestFullscreen().catch((error: unknown) => {
-        console.warn('Fullscreen refused', error);
-      });
+      this.toggleFullscreen();
     });
+    this.fullscreenExitButton.addEventListener('click', () => {
+      this.toggleFullscreen();
+    });
+    // Escape leaves the page fullscreen as it leaves the browser's, which keeps the key from the CPC too.
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || !this.fillsPage) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.fillPage(false);
+      },
+      { capture: true },
+    );
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(type, () => {
+        if (!this.browserFullscreen) unlockOrientation(screen.orientation);
+      });
+    }
     this.soundButton.addEventListener('click', (event) => {
       this.toggleMute();
       this.backToScreen(event);
@@ -102,6 +127,62 @@ export class Toolbar {
       this.nextFilter();
       this.backToScreen(event);
     });
+  }
+
+  private get browserFullscreen(): boolean {
+    return (
+      (document.fullscreenElement ?? (document as WebkitDocument).webkitFullscreenElement ?? null) !== null
+    );
+  }
+
+  private get fillsPage(): boolean {
+    return this.devices.monitor.classList.contains('fills-page');
+  }
+
+  /**
+   * Fullscreen through the browser where it can show the monitor so. Safari on
+   * iPhone cannot: there the monitor covers the page instead, with its own
+   * button to leave (the toolbar is under it).
+   */
+  private toggleFullscreen(): void {
+    const monitor = this.devices.monitor as HTMLElement & { webkitRequestFullscreen?: () => void };
+    const action = fullscreenAction(
+      { browser: this.browserFullscreen, page: this.fillsPage },
+      fullscreenWay(monitor),
+    );
+    switch (action) {
+      case 'leave-page':
+        this.fillPage(false);
+        break;
+      case 'leave-browser':
+        if (typeof document.exitFullscreen === 'function')
+          void document.exitFullscreen().catch(() => undefined);
+        else (document as WebkitDocument).webkitExitFullscreen?.();
+        break;
+      case 'enter-standard':
+        monitor
+          .requestFullscreen()
+          .then(() => lockLandscape(screen.orientation))
+          .catch((error: unknown) => {
+            console.warn('Fullscreen refused', error);
+            this.fillPage(true);
+          });
+        break;
+      case 'enter-webkit':
+        monitor.webkitRequestFullscreen?.();
+        break;
+      case 'enter-page':
+        this.fillPage(true);
+        break;
+    }
+  }
+
+  /** The monitor covering the page, for browsers that cannot show it fullscreen. */
+  private fillPage(on: boolean): void {
+    this.devices.monitor.classList.toggle('fills-page', on);
+    document.documentElement.classList.toggle('monitor-fills-page', on);
+    this.fullscreenExitButton.hidden = !on;
+    this.devices.screen.focus();
   }
 
   /**

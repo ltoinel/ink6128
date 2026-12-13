@@ -19,6 +19,7 @@ export const fr: Translation = {
     'Mode joystick : les flèches dirigent, X est le tir 1, Z le tir 2. Les manettes fonctionnent toujours.',
   'toolbar.joystick': 'Joystick',
   'toolbar.fullscreen': 'Plein écran',
+  'toolbar.leaveFullscreen': 'Quitter le plein écran',
   'screen.label': 'Écran du CPC',
   'page.skip': 'Aller au contenu principal',
   'screen.help':

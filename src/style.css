@@ -263,7 +263,8 @@ kbd {
   padding: 1px 6px;
   background: var(--panel);
 }
-.monitor:fullscreen {
+.monitor:fullscreen,
+.monitor.fills-page {
   border-radius: 0;
   aspect-ratio: auto;
   display: grid;
@@ -278,6 +279,43 @@ kbd {
   width: min(100vw, 100vh * 768 / 544);
   height: auto;
   aspect-ratio: 768 / 544;
+}
+/*
+ * Safari on iPhone cannot show an element fullscreen: the monitor covers the
+ * page instead. dvh follows the address bar as it shows and hides.
+ */
+.monitor.fills-page {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  box-shadow: none;
+}
+.monitor.fills-page #screen {
+  width: min(100vw, 100dvh * 768 / 544);
+  height: auto;
+  aspect-ratio: 768 / 544;
+}
+.monitor-fills-page,
+.monitor-fills-page body {
+  overflow: hidden;
+}
+.fullscreen-exit {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #0d1238cc;
+  color: var(--text);
+  cursor: pointer;
+}
+.fullscreen-exit[hidden] {
+  display: none;
 }
 .drives {
   display: grid;

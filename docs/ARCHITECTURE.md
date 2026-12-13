@@ -60,6 +60,7 @@ src/
 │   ├── saved-listings.ts BASIC listings kept in the browser                       │
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
+│   ├── fullscreen.ts     Fullscreen way (browser, or the page) and landscape      │
 │   ├── tab-keys.ts       The keys of every tab bar (arrows, Home, End)            │
 │   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
 │   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
@@ -287,7 +288,7 @@ The files behind each level:
 - **Page logic**: `ui-logic`, `shortcuts`, `input`, `joystick`, `accessibility` (keys of the
   tab bar), `toolbar-labels`, `editor-status`, `machine-sounds`, `audio-queue`,
   `safe-storage`, `file-store` (IndexedDB, with `helpers/fake-indexeddb.ts`), `disc-reload`,
-  `page-logic` (screens, frame loop, boot command), `file-limits`.
+  `page-logic` (screens, frame loop, boot command), `file-limits`, `fullscreen`.
 - **Discs**: `disks` (every disc of `disks/` builds with its layout), `engine` (the shared
   Z80 engine run routine by routine), `aurora`, `bloblins`, `player` (the headless player
   and its scripts), `basic-examples` (the listings of `basic/`).

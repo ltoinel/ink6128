@@ -18,6 +18,7 @@ export const es: Translation = {
     'Modo joystick: las flechas mueven, X es disparo 1, Z es disparo 2. Los mandos siempre funcionan.',
   'toolbar.joystick': 'Joystick',
   'toolbar.fullscreen': 'Pantalla completa',
+  'toolbar.leaveFullscreen': 'Salir de pantalla completa',
   'screen.label': 'Pantalla del CPC',
   'page.skip': 'Saltar al contenido principal',
   'screen.help':
