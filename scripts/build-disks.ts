@@ -27,6 +27,7 @@ import {
 } from '../disks/lib/manifest';
 import { pngSize } from '../disks/lib/png';
 import { SYMBOLS_EXTENSION, symbolsFile } from '../src/cpc/symbols';
+import { errorText } from '../src/ui/fetch';
 import type { GameListing } from '../src/ui/game-list';
 import { BUILD_ERROR_PREFIX } from './disk-watch';
 
@@ -139,7 +140,7 @@ if (process.argv[1]?.endsWith('build-disks.ts')) {
   await main().catch((error: unknown) => {
     // For the dev server: the message alone, on one line (an assembler error names file and line).
     if (process.argv.includes('--only')) {
-      console.error(`${BUILD_ERROR_PREFIX}${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${BUILD_ERROR_PREFIX}${errorText(error)}`);
       process.exit(1);
     }
     throw error;

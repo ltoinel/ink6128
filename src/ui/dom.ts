@@ -43,8 +43,3 @@ export function bindFileInput(root: ParentNode, onFile: (file: File) => void): (
     input.click();
   };
 }
-
-/** The message of an error, whatever was thrown. */
-export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

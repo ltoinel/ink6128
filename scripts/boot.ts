@@ -6,7 +6,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../src/cpc/cpc';
+import { BOOT_SECONDS, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH } from '../src/cpc/cpc';
 import { parseDsk } from '../src/disk/dsk';
 import { KeyboardInput } from '../src/input';
 import { nodeCpc6128 } from './roms';
@@ -28,11 +28,11 @@ cpc.onFrame = () => {
 };
 
 const start = performance.now();
-cpc.run(2 * CPU_CLOCK);
+cpc.run(BOOT_SECONDS * CPU_CLOCK);
 if (values.type) input.typeText(`${values.type}\n`);
 cpc.run(Number(values.seconds) * CPU_CLOCK);
 const elapsed = performance.now() - start;
-const emulated = 2 + Number(values.seconds);
+const emulated = BOOT_SECONDS + Number(values.seconds);
 console.log(
   `${emulated}s emulated in ${elapsed.toFixed(0)} ms (${((emulated * 100_000) / elapsed).toFixed(0)}% speed), ` +
     `pc=${cpc.cpu.pc.toString(16)}`,

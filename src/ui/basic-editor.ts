@@ -18,8 +18,10 @@ import {
 import { exampleDiscName, loadExample, loadExampleList, type ExampleListing } from './basic-examples';
 import { checkListing, type Diagnostic } from '../basic/syntax';
 import { debounce } from './debounce';
-import { child, errorText, onActions } from './dom';
-import { caretOffset, caretPlace, nextTab, readTab, rowCount, type EditorTab } from './editor-status';
+import { child, onActions } from './dom';
+import { errorText } from './fetch';
+import { caretOffset, caretPlace, EDITOR_TABS, readTab, rowCount, type EditorTab } from './editor-status';
+import { tabAfterKey } from './tab-keys';
 import { renderIcons, type IconName } from './icons';
 import { listingName, SavedListings } from './saved-listings';
 import { settings } from './safe-storage';
@@ -206,10 +208,10 @@ class EditorPanel {
         this.selectTab(name);
       });
       tab.addEventListener('keydown', (event) => {
-        const next = nextTab(name, event.key);
+        const next = tabAfterKey(event.key, EDITOR_TABS.indexOf(name), EDITOR_TABS.length);
         if (next === undefined) return;
         event.preventDefault();
-        this.selectTab(next, true);
+        this.selectTab(EDITOR_TABS[next], true);
       });
     }
     this.selectTab(this.tab);

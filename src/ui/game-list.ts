@@ -5,6 +5,7 @@
 import { siteRoot, t } from '../i18n/i18n';
 import { autostartCommand, parseDsk, type DiskImage } from '../disk/dsk';
 import { parseSymbols, type SymbolTable } from '../cpc/symbols';
+import { errorText, fetchOk } from './fetch';
 
 /** One entry of disks/index.json, written by npm run disks. */
 export interface GameListing {
@@ -78,13 +79,23 @@ export function parseGameList(list: unknown): GameListing[] {
   return games;
 }
 
-/** The games next to the page; none when they were not built. */
+/** HTTP's "not found": the games were not built (npm run disks), which is no error. */
+const NOT_FOUND = 404;
+
+/**
+ * The games next to the page; none when they were not built. A list that
+ * cannot be read (the network, a broken index.json) gives none too, and says
+ * why in the console.
+ */
 export async function loadGameList(base = gamesUrl()): Promise<GameListing[]> {
   try {
     const response = await fetch(`${base}index.json`);
-    if (!response.ok) return [];
+    if (response.status === NOT_FOUND) return [];
+    if (!response.ok)
+      throw new Error(`${base}index.json: ${response.status} ${response.statusText}`.trimEnd());
     return parseGameList(await response.json());
-  } catch {
+  } catch (error) {
+    console.warn(`No games: ${errorText(error)}`);
     return [];
   }
 }
@@ -96,8 +107,7 @@ export async function launchGame(
   base = gamesUrl(),
   cache: RequestCache = 'default',
 ): Promise<void> {
-  const response = await fetch(`${base}${game.disk}`, { cache });
-  if (!response.ok) throw new Error(`${game.disk}: ${response.status} ${response.statusText}`);
+  const response = await fetchOk(`${base}${game.disk}`, { cache });
   const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
   const command = autostartCommand(disk);
   if (!command) throw new Error(`${game.disk} has no program to run`);

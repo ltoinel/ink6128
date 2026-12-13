@@ -4,10 +4,10 @@ import {
   caretPlace,
   DEFAULT_TAB,
   EDITOR_TABS,
-  nextTab,
   readTab,
   rowCount,
 } from '../src/ui/editor-status';
+import { tabAfterKey } from '../src/ui/tab-keys';
 
 describe("the BASIC editor's status bar", () => {
   it('counts the rows the text area shows, the empty last one included', () => {
@@ -47,13 +47,16 @@ describe("the BASIC editor's file tabs", () => {
     expect(readTab('elsewhere')).toBe('examples');
   });
 
-  it('moves with the arrows, wrapping round, and jumps with Home and End', () => {
-    expect(nextTab('disc', 'ArrowRight')).toBe('browser');
-    expect(nextTab('examples', 'ArrowRight')).toBe('disc');
-    expect(nextTab('disc', 'ArrowLeft')).toBe('examples');
-    expect(nextTab('browser', 'ArrowLeft')).toBe('disc');
-    expect(nextTab('browser', 'Home')).toBe(EDITOR_TABS[0]);
-    expect(nextTab('disc', 'End')).toBe('examples');
-    expect(nextTab('disc', 'Enter')).toBeUndefined();
+  it('moves between its tabs with the keys of every tab bar (tabAfterKey)', () => {
+    const after = (from: (typeof EDITOR_TABS)[number], key: string): string | undefined => {
+      const next = tabAfterKey(key, EDITOR_TABS.indexOf(from), EDITOR_TABS.length);
+      return next === undefined ? undefined : EDITOR_TABS[next];
+    };
+    expect(after('disc', 'ArrowRight')).toBe('browser');
+    expect(after('examples', 'ArrowRight')).toBe('disc');
+    expect(after('disc', 'ArrowLeft')).toBe('examples');
+    expect(after('browser', 'Home')).toBe(EDITOR_TABS[0]);
+    expect(after('disc', 'End')).toBe('examples');
+    expect(after('disc', 'Enter')).toBeUndefined();
   });
 });

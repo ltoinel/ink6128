@@ -4,6 +4,7 @@
  * gets on the CPC's disc. No DOM here; basic-editor.ts shows them.
  */
 import { siteRoot } from '../i18n/i18n';
+import { fetchOk } from './fetch';
 
 /** One entry of basic/index.json. */
 export interface ExampleListing {
@@ -97,12 +98,6 @@ export function parseExampleList(list: unknown): ExampleListing[] {
 /** Where npm run basic writes the examples, next to the page. */
 export const examplesUrl = (): string =>
   `${typeof location === 'undefined' ? './' : siteRoot(location.pathname)}basic/`;
-
-async function fetchOk(url: string): Promise<Response> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-  return response;
-}
 
 /** The examples next to the page; throws when they cannot be read. */
 export async function loadExampleList(base = examplesUrl()): Promise<ExampleListing[]> {

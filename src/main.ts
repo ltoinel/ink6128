@@ -16,7 +16,8 @@ import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
 import { TapePanel } from './ui/tape-panel';
 import { DebuggerPanel } from './ui/debugger-panel';
 import { Tabs } from './ui/tabs';
-import { byId, child, errorText } from './ui/dom';
+import { byId, child } from './ui/dom';
+import { errorText, fetchOk } from './ui/fetch';
 import { listenShortcuts, onShortcut } from './ui/shortcuts';
 import { StatusBar } from './ui/status-bar';
 import { Toolbar } from './ui/toolbar';
@@ -55,9 +56,7 @@ function findPage(): Page {
 }
 
 async function loadRom(url: string): Promise<Uint8Array> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
+  return new Uint8Array(await (await fetchOk(url)).arrayBuffer());
 }
 
 /** Drives the emulator from requestAnimationFrame and paints its frame buffer. */

@@ -8,7 +8,7 @@
  * It holds no file access: scripts/play.ts writes the screenshots, and
  * tests/helpers/boot-disc.ts boots a disc for the tests.
  */
-import { CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, type Cpc } from '../../src/cpc/cpc';
+import { BOOT_SECONDS, CPU_CLOCK, SCREEN_HEIGHT, SCREEN_WIDTH, type Cpc } from '../../src/cpc/cpc';
 import { charToCpc, CpcKey } from '../../src/cpc/keyboard';
 import { autostartCommand, type DiskImage } from '../../src/disk/dsk';
 import { KeyboardInput } from '../../src/input';
@@ -277,8 +277,6 @@ export interface PlayerOptions extends PlayerExtension {
   profile?: boolean;
 }
 
-/** The firmware's start-up, before the command can be typed (BASIC's Ready). */
-const BOOT_SECONDS = 2;
 /** After hold: lets the game see the keys go up before the next action. */
 const RELEASE_SECONDS = 0.1;
 /** The step between two checks of until(). */

@@ -2,7 +2,7 @@ import { t } from '../i18n/i18n';
 import type { Cpc } from '../cpc/cpc';
 import { parseTzx } from '../tape/tzx';
 import { bindFileInput, child, onActions } from './dom';
-import { MAX_FILE_BYTES, openMedium } from './file-kind';
+import { MAX_FILE_BYTES, openOrReport } from './file-kind';
 import { setButton } from './icons';
 
 /** Typed by Run: switch the firmware to tape, load the first program, then "any key". */
@@ -32,12 +32,9 @@ export class TapePanel {
 
   /** Inserts a .cdt or .tzx file; one that cannot be read leaves the tape in the deck. */
   async insertFile(file: File): Promise<void> {
-    const opened = await openMedium(file, parseTzx, MAX_FILE_BYTES.tape);
-    if ('refused' in opened) {
-      this.notify(t('file.refused', { name: file.name, reason: opened.refused }));
-      return;
-    }
-    this.cpc.tape.insert(opened.medium);
+    const tape = await openOrReport(file, parseTzx, MAX_FILE_BYTES.tape, this.notify);
+    if (!tape) return;
+    this.cpc.tape.insert(tape);
     this.name = file.name;
     this.show();
   }

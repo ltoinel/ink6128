@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TAPE_SEGMENTS, parseTzx } from '../src/tape/tzx';
-import { MAX_FILE_BYTES, openMedium } from '../src/ui/file-kind';
+import { errorText } from '../src/ui/fetch';
+import { MAX_FILE_BYTES, openMedium, openOrReport } from '../src/ui/file-kind';
 
 /** A TZX header followed by `count` pure tone blocks (&12) of 65535 pulses: 5 bytes each. */
 function toneTape(count: number): Uint8Array {
@@ -44,5 +45,39 @@ describe('the size of an opened file', () => {
     expect(MAX_FILE_BYTES.disc).toBeGreaterThan(84 * 2 * (256 + 9 * 512 * 2));
     expect(MAX_FILE_BYTES.snapshot).toBeGreaterThan(256 + 128 * 1024);
     expect(MAX_FILE_BYTES.tape).toBeGreaterThanOrEqual(MAX_FILE_BYTES.disc);
+  });
+});
+
+describe('a file opened for a drive, the deck or a snapshot', () => {
+  it('gives the medium and says nothing when it can be read', async () => {
+    const said: string[] = [];
+    const file = new File([new Uint8Array(3)], 'game.dsk');
+    expect(
+      await openOrReport(
+        file,
+        (bytes) => bytes.length,
+        10,
+        (text) => said.push(text),
+      ),
+    ).toBe(3);
+    expect(said).toEqual([]);
+  });
+
+  it('says which file was refused and why, and gives nothing', async () => {
+    const said: string[] = [];
+    const file = new File([new Uint8Array(3)], 'photo.dsk');
+    const parse = (bytes: Uint8Array): number => {
+      throw new Error(`not a disc image (${bytes.length} bytes)`);
+    };
+    const opened = await openOrReport(file, parse, 10, (text) => said.push(text));
+    expect(opened).toBeUndefined();
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain('photo.dsk');
+    expect(said[0]).toContain('not a disc image');
+  });
+
+  it('reads the message of anything thrown', () => {
+    expect(errorText(new Error('broken'))).toBe('broken');
+    expect(errorText('plain')).toBe('plain');
   });
 });

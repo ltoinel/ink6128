@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n';
+import { errorText } from './fetch';
 
 /** What a file opened or dropped on the page is, by its extension. */
 export type FileKind = 'snapshot' | 'tape' | 'disc' | 'unknown';
@@ -51,6 +52,23 @@ export async function openMedium<T>(
   try {
     return { medium: parse(new Uint8Array(await file.arrayBuffer())) };
   } catch (error) {
-    return { refused: error instanceof Error ? error.message : String(error) };
+    return { refused: errorText(error) };
   }
+}
+
+/**
+ * Opens a file for a drive, the tape deck or a snapshot. A refused one is
+ * reported through notify, naming the file and the reason, and gives
+ * undefined: the caller then leaves everything as it was.
+ */
+export async function openOrReport<T>(
+  file: Blob & { readonly name: string },
+  parse: (bytes: Uint8Array) => T,
+  maxBytes: number,
+  notify: (text: string) => void,
+): Promise<T | undefined> {
+  const opened = await openMedium(file, parse, maxBytes);
+  if ('medium' in opened) return opened.medium;
+  notify(t('file.refused', { name: file.name, reason: opened.refused }));
+  return undefined;
 }
