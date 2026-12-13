@@ -206,7 +206,6 @@ export const de: Translation = {
   'status.running': 'Läuft: CPC 6128 · 128K · BASIC 1.1',
   'status.paused': 'Pausiert',
   'screen.loading': 'ROMs werden geladen…',
-  'screen.focus': 'Klicken, um den CPC zu bedienen',
   'screen.noRom': 'ROM nicht gefunden: Die Firmware des CPC 6128 konnte nicht geladen werden.',
   'crash.message': 'Der Emulator wurde durch einen Fehler angehalten: {error}',
   'crash.reset': 'CPC zurücksetzen',

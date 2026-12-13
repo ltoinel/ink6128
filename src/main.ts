@@ -502,11 +502,10 @@ async function main(): Promise<void> {
   const games = bindControls(emulator, page);
   // The discs left in the drives last time are put back.
   await Promise.all(emulator.drives.map((drive) => drive.restore()));
-  page.overlayText.textContent = t('screen.focus');
-  setTimeout(() => {
-    page.overlay.classList.add('hidden');
-  }, 1500);
+  page.overlay.classList.add('hidden');
   emulator.start();
+  // Keys reach the CPC at once, without a click, unless the user has focused something else meanwhile.
+  router.machineStarted(document.activeElement !== null && document.activeElement !== document.body);
   if (import.meta.hot) bindDiscRebuilds(import.meta.hot, emulator, await games);
   // A shared link (?disk=neonheat) starts that game straight away.
   const shared = sharedGame(await games, location.search);

@@ -109,6 +109,29 @@ describe('the view router', () => {
     router.hashChanged();
     expect(page.focused).toEqual(['disks']);
   });
+
+  it('gives the keyboard to the CPC screen once the machine has started on the Emulator screen', () => {
+    const page = fakePage('#emulator');
+    const router = new ViewRouter(page);
+    router.start();
+    router.machineStarted(false);
+    expect(page.focused).toEqual(['emulator']);
+  });
+
+  it('leaves the focus alone at start on another screen or when the user has moved it', () => {
+    for (const hash of ['#disks', '#editor', '#help']) {
+      const page = fakePage(hash);
+      const router = new ViewRouter(page);
+      router.start();
+      router.machineStarted(false);
+      expect(page.focused).toEqual([]);
+    }
+    const page = fakePage('#emulator');
+    const router = new ViewRouter(page);
+    router.start();
+    router.machineStarted(true);
+    expect(page.focused).toEqual([]);
+  });
 });
 
 describe('the command typed after a boot', () => {
