@@ -9,26 +9,19 @@
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { en } from '../src/i18n/en';
-import { LANGUAGES, TRANSLATIONS, type Language, type Translation } from '../src/i18n/i18n';
+import { TRANSLATIONS, type Language, type Translation } from '../src/i18n/i18n';
+import {
+  FEATURE_KEYS,
+  languageAddress,
+  languageText,
+  OTHER_LANGUAGES,
+  pageMeta,
+  SITE,
+} from '../src/i18n/page-meta';
 import { markedTexts } from './page-texts';
 import { setStructuredData, structuredData } from './structured-data';
 
-export const SITE = 'https://ink6128.com/';
-
-/** The address of a language's page: the site root for English, /fr/ and so on for the others. */
-export function languageAddress(language: Language): string {
-  return language === 'en' ? SITE : `${SITE}${language}/`;
-}
-
-const LOCALES: Readonly<Record<Language, string>> = {
-  en: 'en_GB',
-  fr: 'fr_FR',
-  es: 'es_ES',
-  de: 'de_DE',
-  it: 'it_IT',
-  pt: 'pt_PT',
-};
+export { languageAddress, SITE };
 
 const escapeAttribute = (text: string): string =>
   text.replace(/&(?![#\w]+;)/g, '&amp;').replace(/"/g, '&quot;');
@@ -45,9 +38,6 @@ function setLink(html: string, rel: string, href: string): string {
   if (!link.test(html)) throw new Error(`No <link rel="${rel}">`);
   return html.replace(link, `$1${href}$2`);
 }
-
-/** The features listed in the structured data: the schema.feature.* texts, in the order of en.ts. */
-const FEATURE_KEYS = Object.keys(en).filter((key) => key.startsWith('schema.feature.'));
 
 /** What the build adds to the structured data: the version and the day it was built. */
 export interface BuildFacts {
@@ -67,8 +57,7 @@ export function buildFacts(root = '.'): BuildFacts {
  * kept from the page when `facts` is left out.
  */
 export function withStructuredData(html: string, language: Language, facts?: BuildFacts): string {
-  const translation: Readonly<Partial<Translation>> = language === 'en' ? en : TRANSLATIONS[language];
-  const text = (key: string): string => translation[key] ?? (en as Partial<Translation>)[key] ?? '';
+  const text = (key: string): string => languageText(language, key);
   return setStructuredData(
     html,
     structuredData(html, {
@@ -91,24 +80,15 @@ export function translatePage(html: string, language: Exclude<Language, 'en'>): 
     if (text === undefined) throw new Error(`${language}: no translation for ${key}`);
     page = page.slice(0, start) + (target ? escapeAttribute(text) : text) + page.slice(end);
   }
-  const title = translation['page.title'] ?? en['page.title'];
-  const description = translation['page.description'] ?? en['page.description'];
+  const meta = pageMeta(language);
   page = page.replace(/<html lang="en">/, `<html lang="${language}">`);
-  page = page.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
-  page = setMeta(page, 'name', 'description', description);
-  page = setMeta(page, 'property', 'og:title', title);
-  page = setMeta(page, 'property', 'og:description', description);
-  page = setMeta(page, 'property', 'og:url', languageAddress(language));
-  page = setMeta(page, 'property', 'og:locale', LOCALES[language]);
-  page = setMeta(page, 'name', 'twitter:title', title);
-  page = setMeta(page, 'name', 'twitter:description', description);
-  page = setLink(page, 'canonical', languageAddress(language));
+  page = page.replace(/<title>[^<]*<\/title>/, `<title>${meta.title}</title>`);
+  for (const { attribute, name, content } of meta.tags) page = setMeta(page, attribute, name, content);
+  page = setLink(page, 'canonical', meta.address);
   page = withStructuredData(page, language);
   // The page sits one folder down: ./assets/x.js becomes ../assets/x.js.
   return page.replace(/(\s(?:src|href)=")\.\//g, '$1../');
 }
-
-const OTHER_LANGUAGES = Object.keys(LANGUAGES).filter((code) => code !== 'en') as Exclude<Language, 'en'>[];
 
 /**
  * Writes fr/index.html… next to the built index.html, and serves them in

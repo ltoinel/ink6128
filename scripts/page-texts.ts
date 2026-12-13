@@ -5,12 +5,7 @@
  * npx tsx scripts/page-texts.ts > en.json
  */
 import { readFileSync } from 'node:fs';
-
-const MARKERS = [
-  ['data-i18n', ''],
-  ['data-i18n-title', 'title'],
-  ['data-i18n-aria-label', 'aria-label'],
-] as const;
+import { MARKER_ATTRIBUTES as MARKERS } from '../src/i18n/page-meta';
 
 const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
