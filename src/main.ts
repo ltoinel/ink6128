@@ -21,6 +21,7 @@ import { errorText, fetchOk } from './ui/fetch';
 import { listenShortcuts, onShortcut } from './ui/shortcuts';
 import { StatusBar } from './ui/status-bar';
 import { Toolbar } from './ui/toolbar';
+import { TouchKeyboard } from './ui/touch-keyboard';
 import { BootCommand } from './ui/boot-command';
 import { FrameLoop } from './ui/frame-loop';
 import { VIEW_SHOWN, ViewRouter, VIEWS, type View } from './ui/views';
@@ -40,6 +41,8 @@ const T_STATES_PER_MS = CPU_CLOCK / 1000;
 interface Page {
   readonly canvas: HTMLCanvasElement;
   readonly monitor: HTMLElement;
+  /** The monitor and the touch keyboard: what goes fullscreen. */
+  readonly console: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayText: HTMLElement;
   /** Shown when a frame fails: the error, and buttons to reset the CPC or reload the page. */
@@ -50,6 +53,7 @@ function findPage(): Page {
   return {
     canvas: byId('screen', HTMLCanvasElement),
     monitor: byId('monitor'),
+    console: byId('console'),
     overlay: byId('overlay'),
     overlayText: byId('overlay-text'),
     crash: byId('crash'),
@@ -66,6 +70,7 @@ class Emulator {
   private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
   private readonly toolbar: Toolbar;
+  private readonly touchKeyboard: TouchKeyboard;
   private isPaused = false;
   readonly drives: DrivePanel[];
   readonly snapshots: SnapshotControls;
@@ -96,8 +101,13 @@ class Emulator {
     this.input.onKeyPress = () => {
       this.audio.keyClick();
     };
+    this.touchKeyboard = new TouchKeyboard(byId('touch-keyboard'), this.input, [
+      byId('btn-keyboard'),
+      byId('btn-keyboard-corner'),
+    ]);
     cpc.onFrame = () => {
       this.input.tick();
+      this.touchKeyboard.tick();
       const command = this.bootCommand.frame();
       if (command) this.input.typeText(command);
     };
@@ -108,7 +118,7 @@ class Emulator {
         psg: cpc.psg,
         input: this.input,
         screen: page.canvas,
-        monitor: page.monitor,
+        fullscreenArea: page.console,
       },
       this,
     );

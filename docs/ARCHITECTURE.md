@@ -61,6 +61,8 @@ src/
 │   ├── syntax-check.ts   The editor's syntax marks, problem list and summary      │
 │   ├── toolbar-labels.ts Names and tooltips of the icon-only toolbar buttons      │
 │   ├── fullscreen.ts     Fullscreen way (browser, or the page) and landscape      │
+│   ├── touch-keys.ts     Keys held by fingers: minimum hold, SHIFT/CTRL latched   │
+│   ├── touch-layout.ts   The touch keyboard's keys and its joystick face          │
 │   ├── tab-keys.ts       The keys of every tab bar (arrows, Home, End)            │
 │   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
 │   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
@@ -68,6 +70,7 @@ src/
 │   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
 │   ├── renderer.ts       WebGL filters, 2D canvas fallback, context loss restored ┐
 │   ├── toolbar.ts        Pause, reset, full screen, sound, joystick, filter       │
+│   ├── touch-keyboard.ts The on-screen keyboard under the monitor                 │
 │   ├── status-bar.ts     Running light, short messages, speed readout             │
 │   ├── drives.ts         Drive A and B panels; tape-panel.ts the cassette deck    │ browser only,
 │   ├── snapshots.ts      Quick state, .SNA files; storage.ts (IndexedDB)          │ left out of
@@ -288,7 +291,7 @@ The files behind each level:
 - **Page logic**: `ui-logic`, `shortcuts`, `input`, `joystick`, `accessibility` (keys of the
   tab bar), `toolbar-labels`, `editor-status`, `machine-sounds`, `audio-queue`,
   `safe-storage`, `file-store` (IndexedDB, with `helpers/fake-indexeddb.ts`), `disc-reload`,
-  `page-logic` (screens, frame loop, boot command), `file-limits`, `fullscreen`.
+  `page-logic` (screens, frame loop, boot command), `file-limits`, `fullscreen`, `touch-keyboard`.
 - **Discs**: `disks` (every disc of `disks/` builds with its layout), `engine` (the shared
   Z80 engine run routine by routine), `aurora`, `bloblins`, `player` (the headless player
   and its scripts), `basic-examples` (the listings of `basic/`).

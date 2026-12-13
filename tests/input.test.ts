@@ -297,4 +297,15 @@ describe('KeyboardInput', () => {
     input.setExternal('pad', [CpcKey.JoyUp]);
     expect(pressed).toEqual([]);
   });
+
+  it('keeps the SHIFT held by the on-screen keyboard, and clicks its keys', () => {
+    const pressed: CpcKey[] = [];
+    input.onKeyPress = (key) => pressed.push(key);
+    input.setExternal('touch', [CpcKey.Shift, CpcKey.K2]);
+    expect(isDown(CpcKey.Shift)).toBe(true);
+    expect(isDown(CpcKey.K2)).toBe(true);
+    expect(pressed).toEqual([CpcKey.K2, CpcKey.Shift]);
+    input.setExternal('touch', []);
+    expect(isDown(CpcKey.Shift)).toBe(false);
+  });
 });

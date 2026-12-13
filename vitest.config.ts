@@ -34,6 +34,7 @@ export default defineConfig({
           'tabs',
           'tape-panel',
           'toolbar',
+          'touch-keyboard',
           'translate-page',
         ].map((name) => `src/ui/${name}.ts`),
       ],

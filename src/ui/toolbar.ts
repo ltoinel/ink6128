@@ -21,8 +21,8 @@ export interface ToolbarDevices {
   readonly input: KeyboardInput;
   /** The canvas, given the focus back after a click. */
   readonly screen: HTMLElement;
-  /** What goes full screen. */
-  readonly monitor: HTMLElement;
+  /** What goes full screen: the monitor and the touch keyboard under it. */
+  readonly fullscreenArea: HTMLElement;
 }
 
 /** The document as older Safari, with only the prefixed fullscreen, shows it. */
@@ -136,7 +136,7 @@ export class Toolbar {
   }
 
   private get fillsPage(): boolean {
-    return this.devices.monitor.classList.contains('fills-page');
+    return this.devices.fullscreenArea.classList.contains('fills-page');
   }
 
   /**
@@ -145,10 +145,10 @@ export class Toolbar {
    * button to leave (the toolbar is under it).
    */
   private toggleFullscreen(): void {
-    const monitor = this.devices.monitor as HTMLElement & { webkitRequestFullscreen?: () => void };
+    const area = this.devices.fullscreenArea as HTMLElement & { webkitRequestFullscreen?: () => void };
     const action = fullscreenAction(
       { browser: this.browserFullscreen, page: this.fillsPage },
-      fullscreenWay(monitor),
+      fullscreenWay(area),
     );
     switch (action) {
       case 'leave-page':
@@ -160,7 +160,7 @@ export class Toolbar {
         else (document as WebkitDocument).webkitExitFullscreen?.();
         break;
       case 'enter-standard':
-        monitor
+        area
           .requestFullscreen()
           .then(() => lockLandscape(screen.orientation))
           .catch((error: unknown) => {
@@ -169,7 +169,7 @@ export class Toolbar {
           });
         break;
       case 'enter-webkit':
-        monitor.webkitRequestFullscreen?.();
+        area.webkitRequestFullscreen?.();
         break;
       case 'enter-page':
         this.fillPage(true);
@@ -179,9 +179,8 @@ export class Toolbar {
 
   /** The monitor covering the page, for browsers that cannot show it fullscreen. */
   private fillPage(on: boolean): void {
-    this.devices.monitor.classList.toggle('fills-page', on);
+    this.devices.fullscreenArea.classList.toggle('fills-page', on);
     document.documentElement.classList.toggle('monitor-fills-page', on);
-    this.fullscreenExitButton.hidden = !on;
     this.devices.screen.focus();
   }
 
