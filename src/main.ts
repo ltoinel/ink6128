@@ -9,7 +9,7 @@ import { bindGames } from './ui/games';
 import { launchGame, sharedGame, symbolsInUse, type GameHost, type GameListing } from './ui/game-list';
 import type { SymbolTable } from './cpc/symbols';
 import { DISC_BUILT_EVENT, DISC_FAILED_EVENT, discTitle, rebootsAfterBuild } from './ui/disc-reload';
-import { fileKind } from './ui/file-kind';
+import { fileKind, splitDropped } from './ui/file-kind';
 import { siteRoot, t } from './i18n/i18n';
 import { bindLanguage } from './ui/translate-page';
 import { bindSnapshots, type SnapshotControls } from './ui/snapshots';
@@ -149,6 +149,16 @@ class Emulator {
     this.status.flash(text);
   }
 
+  /**
+   * Opens files dropped together: their discs go in the given drive, as a set
+   * when there are several (a game on several discs); each other file is opened on its own.
+   */
+  openFiles(files: readonly File[], drive = 0): void {
+    const { discs, others } = splitDropped(files);
+    if (discs.length > 0) void this.drives[drive].insertFiles(discs);
+    for (const file of others) this.openFile(file, drive);
+  }
+
   /** Opens a file dropped or chosen by the user: a snapshot, a tape, or a disc for the given drive. */
   openFile(file: File, drive = 0): void {
     switch (fileKind(file.name)) {
@@ -159,7 +169,7 @@ class Emulator {
         void this.tape.insertFile(file);
         break;
       case 'disc':
-        void this.drives[drive].insertFile(file);
+        void this.drives[drive].insertFiles([file]);
         break;
       case 'unknown':
         // Not a disc, a tape or a snapshot: nothing is touched.
@@ -447,7 +457,7 @@ function bindDisks(session: GameSession): Promise<GameListing[]> {
   });
 }
 
-/** Files dropped on the page: .dsk in a drive (B when dropped on its panel), .sna, .cdt, .tzx. */
+/** Files dropped on the page: .dsk in a drive (B when dropped on its panel), several as a set; .sna, .cdt, .tzx. */
 function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): void {
   const setDragging = (on: boolean): void => {
     monitor.classList.toggle('dragging', on);
@@ -462,15 +472,15 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
   window.addEventListener('drop', (event) => {
     event.preventDefault();
     setDragging(false);
-    const file = event.dataTransfer?.files[0];
-    if (!file) return;
+    const files = [...(event.dataTransfer?.files ?? [])];
+    if (files.length === 0) return;
     // Dropped on drive B's panel or tab: drive B; anywhere else: drive A.
     const target =
       event.target instanceof Element
         ? (event.target.closest('.drive') ?? tabs.panelOf(event.target) ?? null)
         : null;
     const panel = emulator.drives.find((d) => d.root === target) ?? emulator.drives[0];
-    emulator.openFile(file, panel.drive);
+    emulator.openFiles(files, panel.drive);
   });
 }
 

@@ -47,7 +47,8 @@ src/
 │   ├── file-kind.ts      Routes an opened or dropped file: disc, snapshot, tape   ┐ DOM-free,
 │   ├── fetch.ts          Files next to the page (fetchOk), error messages         │
 │   ├── game-list.ts      disks/index.json (validated), shared links, game start   │ unit tested
-│   ├── saved-disc.ts     A drive's disc from the last visit; damaged ones dropped │ and counted
+│   ├── saved-disc.ts     A drive's discs from the last visit; damaged ones gone   │ and counted
+│   ├── disc-set.ts       A drive's set of discs (multi-disc games), their order   │
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
 │   ├── debounce.ts       Batches disc saves, flushed when the page goes           │
 │   ├── idb-store.ts      The IndexedDB store: settles when the transaction does   │

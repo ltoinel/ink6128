@@ -8,6 +8,7 @@
 export const SHORTCUTS = {
   pause: 'F12',
   saveState: 'F2',
+  nextDisc: 'F3',
   loadState: 'F4',
   debugStep: 'F7',
   debugOver: 'F8',

@@ -440,6 +440,17 @@ kbd {
 .drive.loaded .drive-name {
   color: var(--text);
 }
+.drive-discs {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
 .drive-modified {
   padding: 1px 8px;
   border-radius: 999px;

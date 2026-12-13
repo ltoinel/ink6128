@@ -32,11 +32,22 @@ export function onActions(root: ParentNode, handlers: Record<string, () => void>
  * Returns the function that opens the file chooser.
  */
 export function bindFileInput(root: ParentNode, onFile: (file: File) => void): () => void {
+  return bindFilesInput(root, (files) => {
+    onFile(files[0]);
+  });
+}
+
+/**
+ * Binds the hidden file input under root: the files chosen (several when it
+ * has the multiple attribute) go to onFiles. Returns the function that opens
+ * the file chooser.
+ */
+export function bindFilesInput(root: ParentNode, onFiles: (files: File[]) => void): () => void {
   const input = child(root, 'input[type=file]', HTMLInputElement);
   input.addEventListener('change', () => {
-    const file = input.files?.[0];
-    if (file) onFile(file);
-    // The same file can be chosen again.
+    const files = [...(input.files ?? [])];
+    if (files.length > 0) onFiles(files);
+    // The same files can be chosen again.
     input.value = '';
   });
   return () => {

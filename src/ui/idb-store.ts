@@ -12,6 +12,8 @@ export interface StoredFile {
   bytes: Uint8Array;
   /** The CPC wrote to it since it was inserted. */
   modified?: boolean;
+  /** A disc in a drive that holds a set of several: its place in the set (see saved-disc.ts). */
+  slot?: number;
 }
 
 export interface FileStore {

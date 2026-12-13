@@ -3,6 +3,8 @@ export interface Debounced {
   (): void;
   /** Runs the pending call now, if there is one (the page is going away). */
   flush(): void;
+  /** Drops the pending call, if there is one (what it would save is saved another way). */
+  cancel(): void;
 }
 
 /** Runs a function at most once per delay, after the last call (to batch disc writes). */
@@ -21,6 +23,10 @@ export function debounce(action: () => void, delayMs: number): Debounced {
       if (timer === undefined) return;
       clearTimeout(timer);
       run();
+    },
+    cancel: (): void => {
+      clearTimeout(timer);
+      timer = undefined;
     },
   });
 }
