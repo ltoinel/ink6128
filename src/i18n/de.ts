@@ -24,6 +24,7 @@ export const de: Translation = {
     'Joystick-Modus: Pfeiltasten bewegen, X ist Feuer 1, Z ist Feuer 2. Gamepads funktionieren immer.',
   'toolbar.joystick': 'Joystick',
   'toolbar.fullscreen': 'Vollbild',
+  'toolbar.leaveFullscreen': 'Vollbild verlassen',
   'screen.label': 'CPC-Bildschirm',
   'page.skip': 'Zum Hauptinhalt springen',
   'screen.help':

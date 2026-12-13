@@ -18,6 +18,7 @@ export const it: Translation = {
     'Modalità joystick: le frecce muovono, X è fuoco 1, Z è fuoco 2. I gamepad funzionano sempre.',
   'toolbar.joystick': 'Joystick',
   'toolbar.fullscreen': 'Schermo intero',
+  'toolbar.leaveFullscreen': 'Esci da schermo intero',
   'screen.label': 'Schermo del CPC',
   'page.skip': 'Vai al contenuto principale',
   'screen.help':
