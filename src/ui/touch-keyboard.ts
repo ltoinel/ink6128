@@ -17,6 +17,7 @@ const SOURCE = 'touch';
 export class TouchKeyboard {
   private readonly keys: TouchKeys;
   private panel: TouchPanel = 'keys';
+  private open = false;
   /** The modifier keys on show, lit while latched. */
   private modifierButtons = new Map<CpcKey, HTMLElement>();
 
@@ -31,7 +32,7 @@ export class TouchKeyboard {
     });
     for (const toggle of toggles) {
       toggle.addEventListener('click', () => {
-        this.show(root.hidden);
+        this.show(!this.open);
       });
     }
     this.render();
@@ -43,6 +44,7 @@ export class TouchKeyboard {
   }
 
   private show(on: boolean): void {
+    this.open = on;
     this.root.hidden = !on;
     if (!on) this.keys.releaseAll();
     for (const toggle of this.toggles) toggle.setAttribute('aria-pressed', String(on));
