@@ -249,6 +249,7 @@ export const fr: Translation = {
   'debugger.toggle': "Activer/désactiver le point d'arrêt",
   'debugger.jump': 'Désassembler à partir de {address}',
   'debugger.noBreakpoints': 'Aucun : cliquez sur une ligne de code',
+  'debugger.remove': "Retirer ce point d'arrêt",
   'games.play': 'Jouer à {title}',
   'games.copyLink': 'Copier le lien',
   'games.linkCopied': 'Lien copié : partagez-le pour lancer le jeu directement',

@@ -3,7 +3,7 @@ import type { Cpc } from '../cpc/cpc';
 import { Debugger, parseAddress, type Register } from '../cpc/debugger';
 import type { SymbolTable } from '../cpc/symbols';
 import { hex16 } from '../z80/disasm';
-import { child } from './dom';
+import { child, make } from './dom';
 import { onShortcut, type Shortcut } from './shortcuts';
 
 /** What the panel needs from the emulator loop. */
@@ -181,13 +181,15 @@ export class DebuggerPanel {
   }
 
   private renderRegisters(registers: Register[]): void {
-    field(this.root, 'registers').innerHTML = registers
-      .map((r) => `<span class="name">${r.name}</span><span class="value">${plain(r.value, r.digits)}</span>`)
-      .join('');
-    field(this.root, 'flags').innerHTML = this.debug
-      .flags()
-      .map((f) => `<span class="${f.set ? 'set' : ''}">${f.name}</span>`)
-      .join('');
+    field(this.root, 'registers').replaceChildren(
+      ...registers.flatMap((r) => [
+        make('span', 'name', r.name),
+        make('span', 'value', plain(r.value, r.digits)),
+      ]),
+    );
+    field(this.root, 'flags').replaceChildren(
+      ...this.debug.flags().map((f) => make('span', f.set ? 'set' : '', f.name)),
+    );
     field(this.root, 'interrupts').textContent = this.debug.interruptState();
   }
 
@@ -195,51 +197,62 @@ export class DebuggerPanel {
     const pc = this.cpc.cpu.pc;
     const lines = this.debug.disassembly(CODE_LINES, this.codeAddress ?? pc);
     const symbols = this.symbols();
-    field(this.root, 'code').innerHTML = lines
-      .map((line) => {
+    field(this.root, 'code').replaceChildren(
+      ...lines.flatMap((line) => {
         const classes = [
           line.address === pc ? 'current' : '',
           this.cpc.breakpoints.has(line.address) ? 'breakpoint' : '',
-        ].join(' ');
-        const bytes = line.bytes.map((b) => plain(b, 2)).join(' ');
-        // Label names are letters, digits, _ . and @ (parseSymbols keeps no other): no escaping needed.
+        ]
+          .join(' ')
+          .trim();
         const label = symbols?.labelAt(line.address);
         const target = symbols?.jumpTarget(line.text);
-        return (
-          (label ? `<li class="label" data-address="${line.address}">${label}:</li>` : '') +
-          `<li class="${classes}" data-address="${line.address}">` +
-          `<span class="gutter" title="${t('debugger.toggle')}"></span>` +
-          `<span class="address">${plain(line.address, 4)}</span>` +
-          `<span class="bytes">${bytes}</span><span class="text">${line.text}` +
-          `${target ? ` <span class="symbol">${target}</span>` : ''}</span></li>`
+        const text = make('span', 'text', line.text);
+        if (target) text.append(' ', make('span', 'symbol', target));
+        const row = make('li', classes, undefined, { 'data-address': line.address });
+        row.append(
+          make('span', 'gutter', undefined, { title: t('debugger.toggle') }),
+          make('span', 'address', plain(line.address, 4)),
+          make('span', 'bytes', line.bytes.map((b) => plain(b, 2)).join(' ')),
+          text,
         );
-      })
-      .join('');
+        return label ? [make('li', 'label', `${label}:`, { 'data-address': line.address }), row] : [row];
+      }),
+    );
   }
 
   private renderStack(): void {
-    field(this.root, 'stack').innerHTML = this.debug
-      .stack()
-      .map(
-        (entry) =>
-          `<li data-address="${entry.value}" data-kind="jump" title="${t('debugger.jump', { address: hex16(entry.value) })}">` +
-          `<span class="address">${plain(entry.address, 4)}</span> ${plain(entry.value, 4)}</li>`,
-      )
-      .join('');
+    field(this.root, 'stack').replaceChildren(
+      ...this.debug.stack().map((entry) => {
+        const row = make('li', '', undefined, {
+          'data-address': entry.value,
+          'data-kind': 'jump',
+          title: t('debugger.jump', { address: hex16(entry.value) }),
+        });
+        row.append(make('span', 'address', plain(entry.address, 4)), ` ${plain(entry.value, 4)}`);
+        return row;
+      }),
+    );
   }
 
   private renderBreakpoints(): void {
     const breakpoints = this.debug.breakpoints();
     const symbols = this.symbols();
-    field(this.root, 'breakpoints').innerHTML = breakpoints.length
-      ? breakpoints
-          .map((address) => {
+    field(this.root, 'breakpoints').replaceChildren(
+      ...(breakpoints.length
+        ? breakpoints.map((address) => {
+            const row = make('li', '', hex16(address), {
+              'data-address': address,
+              'data-kind': 'breakpoint',
+              title: t('debugger.remove'),
+            });
             const label = symbols?.labelAt(address);
-            const name = label ? ` <span class="symbol">${label}</span>` : '';
-            return `<li data-address="${address}" data-kind="breakpoint" title="Remove">${hex16(address)}${name} ✕</li>`;
+            if (label) row.append(' ', make('span', 'symbol', label));
+            row.append(' ✕');
+            return row;
           })
-          .join('')
-      : `<li class="empty">${t('debugger.noBreakpoints')}</li>`;
+        : [make('li', 'empty', t('debugger.noBreakpoints'))]),
+    );
   }
 
   private renderMemory(): void {

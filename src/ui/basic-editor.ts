@@ -5,6 +5,7 @@ import { t } from '../i18n/i18n';
 import {
   basicFiles,
   discFileName,
+  discImageName,
   fileName,
   hasFile,
   listedName,
@@ -190,12 +191,12 @@ class EditorPanel {
       'insert-run': () => {
         const built = this.build();
         if (!built) return;
-        this.actions.insert(built.disk, `${built.file.split('.')[0].toLowerCase()}.dsk`);
+        this.actions.insert(built.disk, discImageName(built.file));
         this.actions.type(`RUN"${built.file}\n`);
       },
       download: () => {
         const built = this.build();
-        if (built) download(serializeDsk(built.disk), `${built.file.split('.')[0].toLowerCase()}.dsk`);
+        if (built) download(serializeDsk(built.disk), discImageName(built.file));
       },
     });
   }

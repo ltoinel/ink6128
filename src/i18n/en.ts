@@ -50,6 +50,7 @@ export const en = {
   'debugger.toggle': 'Toggle breakpoint',
   'debugger.jump': 'Disassemble from {address}',
   'debugger.noBreakpoints': 'None: click a line of code',
+  'debugger.remove': 'Remove this breakpoint',
   'games.play': 'Play {title}',
   'games.copyLink': 'Copy link',
   'games.linkCopied': 'Link copied: share it to start the game straight away',

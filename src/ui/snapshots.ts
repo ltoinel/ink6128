@@ -3,7 +3,7 @@ import type { Cpc } from '../cpc/cpc';
 import { loadSnapshot, saveSnapshot } from '../cpc/snapshot';
 import { child } from './dom';
 import { errorText } from './fetch';
-import { MAX_FILE_BYTES, openOrReport } from './file-kind';
+import { MAX_FILE_BYTES, openOrReport, snapshotFileName } from './file-kind';
 import { onShortcut } from './shortcuts';
 import { download, storage } from './storage';
 
@@ -44,7 +44,7 @@ export function bindSnapshots(cpc: Cpc, root: HTMLElement, notify: (text: string
     restore().catch(report);
   });
   button('export-state').addEventListener('click', () => {
-    download(saveSnapshot(cpc), `ink6128-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.sna`);
+    download(saveSnapshot(cpc), snapshotFileName(new Date()));
   });
   onShortcut('saveState', () => {
     save().catch(report);

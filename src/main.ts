@@ -23,7 +23,8 @@ import { StatusBar } from './ui/status-bar';
 import { Toolbar } from './ui/toolbar';
 import { BootCommand } from './ui/boot-command';
 import { FrameLoop } from './ui/frame-loop';
-import { ViewRouter, VIEWS, type View } from './ui/views';
+import { VIEW_SHOWN, ViewRouter, VIEWS, type View } from './ui/views';
+import type { DiskImage } from './disk/dsk';
 import { KeyboardInput } from './input';
 import { gamepadKeys } from './joystick';
 
@@ -65,7 +66,7 @@ class Emulator {
   private readonly renderer: Renderer;
   private readonly audio = new AudioOutput();
   private readonly toolbar: Toolbar;
-  paused = false;
+  private isPaused = false;
   readonly drives: DrivePanel[];
   readonly snapshots: SnapshotControls;
   readonly tape: TapePanel;
@@ -184,13 +185,18 @@ class Emulator {
     this.input.setExternal('gamepad', pad ? gamepadKeys(pad) : []);
   }
 
+  /** Whether the machine is paused; setPaused changes it, with the toolbar and the status bar. */
+  get paused(): boolean {
+    return this.isPaused;
+  }
+
   togglePause(): void {
     this.setPaused(!this.paused);
   }
 
   setPaused(paused: boolean): void {
     if (paused === this.paused) return;
-    this.paused = paused;
+    this.isPaused = paused;
     this.toolbar.showPause();
     this.status.show(paused);
     this.debugger.update();
@@ -207,7 +213,7 @@ class Emulator {
   /** Restarts the CPC and types a command once BASIC is ready, e.g. RUN"GAME. */
   boot(command: string): void {
     this.reset();
-    if (this.paused) this.togglePause();
+    this.setPaused(false);
     this.bootCommand.schedule(command);
   }
 
@@ -242,7 +248,33 @@ class Emulator {
   };
 }
 
-function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
+/** Shows one screen of the page at a time (src/ui/views.ts decides which). */
+const router = new ViewRouter({
+  get hash() {
+    return location.hash;
+  },
+  replaceHash: (hash) => {
+    history.replaceState(null, '', hash);
+  },
+  display: (view) => {
+    for (const name of VIEWS) {
+      byId(`view-${name}`).hidden = name !== view;
+      const link = document.querySelector(`[data-view="${name}"]`);
+      if (name === view) link?.setAttribute('aria-current', 'page');
+      else link?.removeAttribute('aria-current');
+    }
+    if (view === 'editor') {
+      byId(`view-${view}`).dispatchEvent(new Event(VIEW_SHOWN));
+      byId('basic-editor').querySelector('textarea')?.focus();
+    }
+  },
+  focus: focusView,
+  scrollTo: (id) => {
+    document.getElementById(id)?.scrollIntoView();
+  },
+});
+
+function bindControls(emulator: Emulator, page: Page): void {
   window.addEventListener('gamepadconnected', (event) => {
     emulator.flash(t('flash.gamepad', { name: event.gamepad.id.slice(0, 40) }));
   });
@@ -258,7 +290,6 @@ function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
     emulator.typeText(text);
   });
   bindDiskDrop(emulator, tabs, page.monitor);
-  const games = bindDisks(emulator);
   const driveA = emulator.drives[0];
   const editor = bindBasicEditor(byId('basic-editor'), {
     insert: (disk, name) => {
@@ -274,16 +305,20 @@ function bindControls(emulator: Emulator, page: Page): Promise<GameListing[]> {
       driveA.written();
     },
   });
-  // The editor lists the files of drive A: again when the disc changes or the CPC writes to it.
-  driveA.onChange = refreshEditor = () => {
-    if (!byId('view-editor').hidden) editor.refresh();
+  // The editor lists the files of drive A: when its screen is shown, and again when the
+  // disc changes or the CPC writes to it.
+  const editorView = byId('view-editor');
+  editorView.addEventListener(VIEW_SHOWN, () => {
+    editor.refresh();
+  });
+  driveA.onChange = () => {
+    if (!editorView.hidden) editor.refresh();
   };
   page.overlay.addEventListener('click', () => {
     page.overlay.classList.add('hidden');
     emulator.focus();
   });
   bindCrash(emulator, page.crash);
-  return games;
 }
 
 /** The error overlay: a failed frame stops the machine and says so, with a way out. */
@@ -321,30 +356,43 @@ function bindTabs(emulator: Emulator): Tabs {
   return tabs;
 }
 
-/** The game last started from the Disks screen or a shared link. */
-let startedGame: GameListing | undefined;
-/** Its program's labels (npm run disks writes them for a disc assembled from Z80 sources). */
-let startedSymbols: SymbolTable | undefined;
+/**
+ * What the Disks screen, shared links and rebuilt discs do with a game: insert
+ * it, restart, show the emulator. It remembers the game last started, whose
+ * labels the debugger shows while its disc is in drive A.
+ */
+class GameSession implements GameHost {
+  /** The game last started from the Disks screen or a shared link. */
+  private game: GameListing | undefined;
+  /** Its program's labels (npm run disks writes them for a disc assembled from Z80 sources). */
+  private symbols: SymbolTable | undefined;
 
-/** What the Disks screen and shared links do with a game: insert it, restart, show the emulator. */
-function gameHost(emulator: Emulator): GameHost {
-  return {
-    insert: (disk, name) => {
-      emulator.drives[0].insert(disk, name);
-    },
-    boot: (command) => {
-      router.show('emulator');
-      emulator.boot(command);
-    },
-    flash: (text) => {
-      emulator.flash(text);
-    },
-    started: (game, symbols) => {
-      startedGame = game;
-      startedSymbols = symbols;
-      emulator.debugger.update();
-    },
-  };
+  constructor(private readonly emulator: Emulator) {
+    emulator.debugger.symbols = () => symbolsInUse(this.game, this.symbols, emulator.drives[0].fileName);
+  }
+
+  get startedGame(): GameListing | undefined {
+    return this.game;
+  }
+
+  insert(disk: DiskImage, name: string): void {
+    this.emulator.drives[0].insert(disk, name);
+  }
+
+  boot(command: string): void {
+    router.show('emulator');
+    this.emulator.boot(command);
+  }
+
+  flash(text: string): void {
+    this.emulator.flash(text);
+  }
+
+  started(game: GameListing, symbols: SymbolTable | undefined): void {
+    this.game = game;
+    this.symbols = symbols;
+    this.emulator.debugger.update();
+  }
 }
 
 /**
@@ -355,6 +403,7 @@ function gameHost(emulator: Emulator): GameHost {
 function bindDiscRebuilds(
   hot: NonNullable<ImportMeta['hot']>,
   emulator: Emulator,
+  session: GameSession,
   games: readonly GameListing[],
 ): void {
   const notice = document.createElement('p');
@@ -362,9 +411,9 @@ function bindDiscRebuilds(
   notice.style.cssText = 'color: #ff7a7a; font-family: monospace; white-space: pre-wrap';
   hot.on(DISC_BUILT_EVENT, ({ id }) => {
     if (notice.dataset.disc === id) notice.remove();
-    const game = startedGame;
+    const game = session.startedGame;
     if (game && rebootsAfterBuild(id, game, emulator.drives[0].fileName)) {
-      launchGame(game, gameHost(emulator), undefined, 'no-cache').catch((error: unknown) => {
+      launchGame(game, session, undefined, 'no-cache').catch((error: unknown) => {
         emulator.flash(`${game.title}: ${errorText(error)}`);
       });
     } else {
@@ -379,10 +428,8 @@ function bindDiscRebuilds(
 }
 
 /** The Disks screen: the discs built next to the page (npm run disks), started in one click. */
-function bindDisks(emulator: Emulator): Promise<GameListing[]> {
-  // The debugger names addresses with the started game's labels while its disc is in drive A.
-  emulator.debugger.symbols = () => symbolsInUse(startedGame, startedSymbols, emulator.drives[0].fileName);
-  return bindGames(byId('games'), gameHost(emulator)).then((games) => {
+function bindDisks(session: GameSession): Promise<GameListing[]> {
+  return bindGames(byId('games'), session).then((games) => {
     byId('games')
       .querySelector<HTMLElement>('.disks-empty')
       ?.toggleAttribute('hidden', games.length > 0);
@@ -416,35 +463,6 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
     emulator.openFile(file, panel.drive);
   });
 }
-
-/** Lists the files of drive A in the editor, once it is bound. */
-let refreshEditor = (): void => undefined;
-
-/** Shows one screen of the page at a time (src/ui/views.ts decides which). */
-const router = new ViewRouter({
-  get hash() {
-    return location.hash;
-  },
-  replaceHash: (hash) => {
-    history.replaceState(null, '', hash);
-  },
-  display: (view) => {
-    for (const name of VIEWS) {
-      byId(`view-${name}`).hidden = name !== view;
-      const link = document.querySelector(`[data-view="${name}"]`);
-      if (name === view) link?.setAttribute('aria-current', 'page');
-      else link?.removeAttribute('aria-current');
-    }
-    if (view === 'editor') {
-      refreshEditor();
-      byId('basic-editor').querySelector('textarea')?.focus();
-    }
-  },
-  focus: focusView,
-  scrollTo: (id) => {
-    document.getElementById(id)?.scrollIntoView();
-  },
-});
 
 function bindViews(): void {
   window.addEventListener('hashchange', () => {
@@ -528,7 +546,9 @@ async function main(): Promise<void> {
   // ?crtc=0 to ?crtc=4 picks the CRTC chip, for software that behaves differently on each.
   const crtcType = parseCrtcType(new URLSearchParams(location.search).get('crtc'));
   const emulator = new Emulator(cpc6128(system, amsdos, { crtcType }), page, status);
-  const games = bindControls(emulator, page);
+  bindControls(emulator, page);
+  const session = new GameSession(emulator);
+  const games = bindDisks(session);
   exposeToConsole(emulator);
   // The discs left in the drives last time are put back.
   await Promise.all(emulator.drives.map((drive) => drive.restore()));
@@ -536,11 +556,11 @@ async function main(): Promise<void> {
   emulator.start();
   // Keys reach the CPC at once, without a click, unless the user has focused something else meanwhile.
   router.machineStarted(document.activeElement !== null && document.activeElement !== document.body);
-  if (import.meta.hot) bindDiscRebuilds(import.meta.hot, emulator, await games);
+  if (import.meta.hot) bindDiscRebuilds(import.meta.hot, emulator, session, await games);
   // A shared link (?disk=neonheat) starts that game straight away.
   const shared = sharedGame(await games, location.search);
   if (shared) {
-    launchGame(shared, gameHost(emulator)).catch((error: unknown) => {
+    launchGame(shared, session).catch((error: unknown) => {
       console.error(error);
     });
   }

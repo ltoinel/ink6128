@@ -103,3 +103,8 @@ export function readEditorState(saved: string | null): EditorState {
   }
   return state;
 }
+
+/** The .dsk file holding a program built by the editor: its name before the extension, in lower case (PROGRAM.BAS gives program.dsk). */
+export function discImageName(file: string): string {
+  return `${file.split('.')[0].toLowerCase()}.dsk`;
+}

@@ -54,3 +54,17 @@ export function soundFace(state: SoundState): ButtonFace {
         : 'toolbar.soundOff';
   return { icon: on ? 'sound-on' : 'sound-off', name: 'toolbar.sound', title };
 }
+
+/**
+ * The display filter at start-up: ?filter= in the address, then the one kept
+ * from the last visit, then the default, among the filters this browser can draw.
+ */
+export function initialFilter<F extends string>(
+  search: string,
+  saved: string | null,
+  available: readonly F[],
+  fallback: F,
+): F {
+  const wanted = new URLSearchParams(search).get('filter') ?? saved;
+  return available.find((filter) => filter === wanted) ?? fallback;
+}

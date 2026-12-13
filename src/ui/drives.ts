@@ -23,6 +23,8 @@ export class DrivePanel {
   private readonly nameText: HTMLElement;
   private readonly commandText: HTMLElement;
   private readonly modifiedBadge: HTMLElement;
+  /** The disc was written since it was inserted: saved with it, shown by the badge. */
+  private modified = false;
   private readonly buttons: Record<'run' | 'download' | 'eject', HTMLElement>;
   private readonly save = debounce(() => {
     void this.persist();
@@ -65,7 +67,7 @@ export class DrivePanel {
     this.cpc.insertDisk(disk, this.drive);
     this.name = disk ? name : '';
     this.runCommand = disk && this.drive === 0 ? autostartCommand(disk) : undefined;
-    this.modifiedBadge.hidden = !modified;
+    this.modified = disk !== undefined && modified;
     this.show();
     void this.persist();
     this.onChange?.();
@@ -79,6 +81,7 @@ export class DrivePanel {
 
   /** The CPC (or the BASIC editor) wrote to the disc: mark it and save it shortly. */
   written(): void {
+    this.modified = true;
     this.modifiedBadge.hidden = false;
     this.save();
     this.onChange?.();
@@ -111,10 +114,6 @@ export class DrivePanel {
     }
   }
 
-  private get modified(): boolean {
-    return !this.modifiedBadge.hidden;
-  }
-
   private bind(): void {
     const chooseFile = bindFileInput(this.root, (file) => {
       void this.insertFile(file);
@@ -145,7 +144,7 @@ export class DrivePanel {
     this.commandText.textContent = this.runCommand ?? '';
     this.commandText.hidden = this.buttons.run.hidden = this.runCommand === undefined;
     this.buttons.download.hidden = this.buttons.eject.hidden = !loaded;
-    if (!loaded) this.modifiedBadge.hidden = true;
+    this.modifiedBadge.hidden = !this.modified;
   }
 }
 

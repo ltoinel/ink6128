@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TAPE_SEGMENTS, parseTzx } from '../src/tape/tzx';
 import { errorText } from '../src/ui/fetch';
-import { MAX_FILE_BYTES, openMedium, openOrReport } from '../src/ui/file-kind';
+import { MAX_FILE_BYTES, openMedium, openOrReport, snapshotFileName } from '../src/ui/file-kind';
+import { discImageName } from '../src/ui/basic-files';
 
 /** A TZX header followed by `count` pure tone blocks (&12) of 65535 pulses: 5 bytes each. */
 function toneTape(count: number): Uint8Array {
@@ -79,5 +80,16 @@ describe('a file opened for a drive, the deck or a snapshot', () => {
   it('reads the message of anything thrown', () => {
     expect(errorText(new Error('broken'))).toBe('broken');
     expect(errorText('plain')).toBe('plain');
+  });
+});
+
+describe('the names of the files saved to the computer', () => {
+  it('names a snapshot after the moment it was taken, without characters some systems refuse', () => {
+    expect(snapshotFileName(new Date('2026-12-12T23:05:09.123Z'))).toBe('ink6128-2026-12-12T23-05-09.sna');
+  });
+
+  it('names the disc of an edited program after the program, in lower case', () => {
+    expect(discImageName('PROGRAM.BAS')).toBe('program.dsk');
+    expect(discImageName('GAME')).toBe('game.dsk');
   });
 });

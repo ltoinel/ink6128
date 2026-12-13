@@ -14,6 +14,8 @@ export class TapePanel {
   private readonly nameText: HTMLElement;
   private readonly progressBar: HTMLProgressElement;
   private readonly playButton: HTMLElement;
+  /** Whether the play button shows the tape playing, so it is redrawn only when that changes. */
+  private shownPlaying: boolean | undefined;
 
   constructor(
     private readonly root: HTMLElement,
@@ -44,8 +46,7 @@ export class TapePanel {
     const tape = this.cpc.tape;
     this.progressBar.value = tape.progress;
     this.root.classList.toggle('spinning', tape.playing && tape.motorOn);
-    const playing = this.playButton.getAttribute('aria-pressed') === 'true';
-    if (playing !== tape.playing) this.showPlay();
+    if (this.shownPlaying !== tape.playing) this.showPlay();
   }
 
   private bind(): void {
@@ -79,6 +80,7 @@ export class TapePanel {
 
   private showPlay(): void {
     const playing = this.cpc.tape.playing;
+    this.shownPlaying = playing;
     this.playButton.setAttribute('aria-pressed', String(playing));
     setButton(this.playButton, playing ? 'stop' : 'play', t(playing ? 'tape.stop' : 'tape.play'));
   }

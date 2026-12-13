@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { pageTexts } from '../scripts/page-texts';
 import { en } from '../src/i18n/en';
 import { TRANSLATIONS } from '../src/i18n/i18n';
-import { pauseFace, soundFace, soundOn } from '../src/ui/toolbar-labels';
+import { initialFilter, pauseFace, soundFace, soundOn } from '../src/ui/toolbar-labels';
 
 const html = readFileSync('index.html', 'utf8');
 const toolbar = /<nav class="actions"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
@@ -77,5 +77,20 @@ describe('the toolbar button names', () => {
     expect(toolbar).toContain(`title="${en['toolbar.sound.title']}"`);
     const filter = en['toolbar.filter'].replace('{name}', en['filter.crt']);
     expect(toolbar).toContain(`aria-label="${filter}" title="${filter}"`);
+  });
+});
+
+describe('the display filter at start-up', () => {
+  const all = ['crt', 'sharp', 'smooth'] as const;
+  it('takes ?filter= first, then the one kept from the last visit, then the default', () => {
+    expect(initialFilter('?filter=sharp', 'smooth', all, 'crt')).toBe('sharp');
+    expect(initialFilter('', 'smooth', all, 'crt')).toBe('smooth');
+    expect(initialFilter('', null, all, 'crt')).toBe('crt');
+  });
+
+  it('falls back to the default for a filter this browser cannot draw or that does not exist', () => {
+    // Without WebGL there is no smoothing.
+    expect(initialFilter('?filter=smooth', null, ['crt', 'sharp'], 'crt')).toBe('crt');
+    expect(initialFilter('', 'sepia', all, 'crt')).toBe('crt');
   });
 });

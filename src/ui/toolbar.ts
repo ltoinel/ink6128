@@ -7,7 +7,7 @@ import { setIconButton } from './icons';
 import { loadMachineSounds, saveMachineSounds } from './machine-sounds';
 import { FILTERS, type Filter, type Renderer } from './renderer';
 import { settings } from './safe-storage';
-import { pauseFace, soundFace, soundOn } from './toolbar-labels';
+import { initialFilter, pauseFace, soundFace, soundOn } from './toolbar-labels';
 
 /** The display filter is remembered between visits. */
 const FILTER_KEY = 'ink6128-filter';
@@ -48,8 +48,12 @@ export class Toolbar {
     private readonly host: ToolbarHost,
   ) {
     // ?filter=sharp in the URL overrides the remembered choice.
-    const saved = new URLSearchParams(location.search).get('filter') ?? settings.getItem(FILTER_KEY);
-    devices.renderer.filter = this.filters().find((f) => f === saved) ?? 'crt';
+    devices.renderer.filter = initialFilter(
+      location.search,
+      settings.getItem(FILTER_KEY),
+      this.filters(),
+      'crt',
+    );
     devices.audio.machineSounds = loadMachineSounds(settings);
     this.showPause();
     this.showSound();
