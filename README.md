@@ -42,6 +42,7 @@ and `6128` is the machine it brings back to life. No plugin, no install, just a 
 - 📸 **Save states**: one-key save and restore (`F2` / `F4`), `.SNA` import and export
   (versions 1–3).
 - 🕹️ **Joystick**: arrows + `X`/`Z` in joystick mode, or any gamepad (Gamepad API).
+- 📱 **Touch screens**: an on-screen CPC keyboard with a joystick face, also in fullscreen.
 - 🎮 **Disks screen**: the games that come with Ink6128 (starting with **Neon Heat**, an
   original top-down crime game in Z80) shown as Amstrad 3" discs with their picture on the
   label. One click puts the disc in drive A, restarts the CPC and starts the game.

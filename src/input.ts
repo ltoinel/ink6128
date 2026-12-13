@@ -208,7 +208,14 @@ export class KeyboardInput {
       if (!JOYSTICK_LINE_KEYS.has(key.key)) down.add(key.key);
       if (key.shift !== null) shift = key.shift;
     }
-    for (const keys of this.external.values()) for (const key of keys) this.matrix.press(key);
+    // A device may hold SHIFT itself (the on-screen keyboard), and its keys click as typed ones do.
+    for (const keys of this.external.values()) {
+      for (const key of keys) {
+        this.matrix.press(key);
+        if (key === CpcKey.Shift) shift = true;
+        else if (!JOYSTICK_LINE_KEYS.has(key)) down.add(key);
+      }
+    }
     if (shift) {
       this.matrix.press(CpcKey.Shift);
       down.add(CpcKey.Shift);

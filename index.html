@@ -191,6 +191,18 @@
           <span class="icon" data-icon="crt"></span>
         </button>
         <button
+          id="btn-keyboard"
+          class="touch-only"
+          type="button"
+          aria-pressed="false"
+          aria-label="Touch keyboard"
+          data-i18n-aria-label="toolbar.keyboard"
+          title="Touch keyboard"
+          data-i18n-title="toolbar.keyboard"
+        >
+          <span class="icon" data-icon="keyboard"></span>
+        </button>
+        <button
           id="btn-fullscreen"
           type="button"
           aria-label="Fullscreen"
@@ -208,47 +220,69 @@
         <h1 class="visually-hidden" data-i18n="page.heading">
           Ink6128, an Amstrad CPC 6128 emulator in your browser
         </h1>
-        <section class="monitor" id="monitor">
-          <canvas
-            id="screen"
-            width="768"
-            height="272"
-            tabindex="0"
-            role="application"
-            aria-label="CPC screen"
-            data-i18n-aria-label="screen.label"
-            aria-describedby="screen-help"
-          ></canvas>
-          <p id="screen-help" class="visually-hidden" data-i18n="screen.help">
-            Keys typed here go to the CPC. Tab moves on to the next control, F12 pauses or resumes, and the
-            Help screen lists every key.
-          </p>
-          <div class="crt" id="crt" aria-hidden="true" hidden></div>
-          <button
-            id="btn-fullscreen-exit"
-            class="fullscreen-exit"
-            type="button"
-            aria-label="Leave fullscreen"
-            data-i18n-aria-label="toolbar.leaveFullscreen"
-            title="Leave fullscreen"
-            data-i18n-title="toolbar.leaveFullscreen"
-            hidden
-          >
-            <span class="icon" data-icon="leaveFullscreen"></span>
-          </button>
-          <div class="overlay" id="overlay">
-            <p id="overlay-text" aria-live="polite">Loading ROMs…</p>
-          </div>
-          <div class="overlay crash" id="crash" role="alert" hidden>
-            <div class="crash-box">
-              <p data-crash="text"></p>
-              <div class="crash-actions">
-                <button type="button" data-crash="reset"></button>
-                <button type="button" data-crash="reload"></button>
+        <div class="console" id="console">
+          <section class="monitor" id="monitor">
+            <canvas
+              id="screen"
+              width="768"
+              height="272"
+              tabindex="0"
+              role="application"
+              aria-label="CPC screen"
+              data-i18n-aria-label="screen.label"
+              aria-describedby="screen-help"
+            ></canvas>
+            <p id="screen-help" class="visually-hidden" data-i18n="screen.help">
+              Keys typed here go to the CPC. Tab moves on to the next control, F12 pauses or resumes, and the
+              Help screen lists every key.
+            </p>
+            <div class="crt" id="crt" aria-hidden="true" hidden></div>
+            <div class="corner-buttons">
+              <button
+                id="btn-keyboard-corner"
+                class="touch-only"
+                type="button"
+                aria-pressed="false"
+                aria-label="Touch keyboard"
+                data-i18n-aria-label="toolbar.keyboard"
+                title="Touch keyboard"
+                data-i18n-title="toolbar.keyboard"
+              >
+                <span class="icon" data-icon="keyboard"></span>
+              </button>
+              <button
+                id="btn-fullscreen-exit"
+                type="button"
+                aria-label="Leave fullscreen"
+                data-i18n-aria-label="toolbar.leaveFullscreen"
+                title="Leave fullscreen"
+                data-i18n-title="toolbar.leaveFullscreen"
+              >
+                <span class="icon" data-icon="leaveFullscreen"></span>
+              </button>
+            </div>
+            <div class="overlay" id="overlay">
+              <p id="overlay-text" aria-live="polite">Loading ROMs…</p>
+            </div>
+            <div class="overlay crash" id="crash" role="alert" hidden>
+              <div class="crash-box">
+                <p data-crash="text"></p>
+                <div class="crash-actions">
+                  <button type="button" data-crash="reset"></button>
+                  <button type="button" data-crash="reload"></button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+          <div
+            class="touch-keyboard"
+            id="touch-keyboard"
+            role="group"
+            aria-label="CPC keyboard"
+            data-i18n-aria-label="touch.label"
+            hidden
+          ></div>
+        </div>
 
         <footer class="statusbar">
           <span id="status-led" class="led"></span>

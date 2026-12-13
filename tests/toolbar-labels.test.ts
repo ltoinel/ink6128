@@ -11,7 +11,7 @@ const buttons = toolbar.match(/<button[\s\S]*?<\/button>/g) ?? [];
 
 describe('the machine toolbar', () => {
   it('shows icons only: no text label in any button', () => {
-    expect(buttons).toHaveLength(7);
+    expect(buttons).toHaveLength(8);
     for (const button of buttons) {
       expect(button).not.toMatch(/class="label"|class="visually-hidden"/);
       // Nothing but the icon between the tags.
@@ -34,7 +34,7 @@ describe('the machine toolbar', () => {
         title: /data-i18n-title="([^"]+)"/.exec(button)?.[1],
       }))
       .filter((keys) => keys.name !== undefined && keys.title !== undefined);
-    expect(marked).toHaveLength(4);
+    expect(marked).toHaveLength(5);
     for (const translation of [Object.fromEntries(page), ...Object.values(TRANSLATIONS)]) {
       for (const { name = '', title = '' } of marked) {
         const shown = translation[title] ?? '';

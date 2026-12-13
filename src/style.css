@@ -263,35 +263,43 @@ kbd {
   padding: 1px 6px;
   background: var(--panel);
 }
-.monitor:fullscreen,
-.monitor.fills-page {
-  border-radius: 0;
-  aspect-ratio: auto;
-  display: grid;
-  place-items: center;
-}
 /*
- * Sized from the viewport, never from the canvas's own size: the renderer sets
- * that to the displayed size times devicePixelRatio, so a size taken from it
- * would double every frame on a Retina display until WebGL gave up.
+ * Fullscreen shows the console: the monitor, and the touch keyboard under it
+ * when it is open. The picture takes the room the keyboard leaves, sized from
+ * the monitor's box (container units), never from the canvas's own size: the
+ * renderer sets that to the displayed size times devicePixelRatio, so a size
+ * taken from it would double every frame on a Retina display until WebGL gave up.
  */
-.monitor:fullscreen #screen {
-  width: min(100vw, 100vh * 768 / 544);
-  height: auto;
-  aspect-ratio: 768 / 544;
+.console:fullscreen,
+.console.fills-page {
+  display: flex;
+  flex-direction: column;
+  background: #000;
 }
 /*
- * Safari on iPhone cannot show an element fullscreen: the monitor covers the
+ * Safari on iPhone cannot show an element fullscreen: the console covers the
  * page instead. dvh follows the address bar as it shows and hides.
  */
-.monitor.fills-page {
+.console.fills-page {
   position: fixed;
   inset: 0;
   z-index: 100;
-  box-shadow: none;
+  height: 100dvh;
 }
-.monitor.fills-page #screen {
-  width: min(100vw, 100dvh * 768 / 544);
+.console:fullscreen .monitor,
+.console.fills-page .monitor {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.console:fullscreen #screen,
+.console.fills-page #screen {
+  width: min(100cqw, 100cqh * 768 / 544);
   height: auto;
   aspect-ratio: 768 / 544;
 }
@@ -299,11 +307,20 @@ kbd {
 .monitor-fills-page body {
   overflow: hidden;
 }
-.fullscreen-exit {
+/* Leave fullscreen and the keyboard: over the picture, only while fullscreen (the toolbar is hidden). */
+.corner-buttons {
   position: absolute;
-  top: max(8px, env(safe-area-inset-top));
-  right: max(8px, env(safe-area-inset-right));
+  top: 8px;
+  right: 8px;
   z-index: 3;
+  display: none;
+  gap: 8px;
+}
+.console:fullscreen .corner-buttons,
+.console.fills-page .corner-buttons {
+  display: flex;
+}
+.corner-buttons button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -314,8 +331,82 @@ kbd {
   color: var(--text);
   cursor: pointer;
 }
-.fullscreen-exit[hidden] {
+.corner-buttons button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* The touch keyboard is offered on touch screens only. */
+@media not (pointer: coarse) {
+  .touch-only {
+    display: none !important;
+  }
+}
+.touch-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 18px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d1238;
+  /* No scrolling, zoom or text selection under the fingers. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-keyboard[hidden] {
   display: none;
+}
+.console:fullscreen .touch-keyboard,
+.console.fills-page .touch-keyboard {
+  margin: 0;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.touch-row {
+  display: flex;
+  gap: 4px;
+}
+.touch-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: clamp(34px, 7dvh, 48px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font:
+    600 0.8rem ui-monospace,
+    monospace;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.touch-key .long {
+  font-size: 0.68rem;
+}
+.touch-key small {
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+.touch-keyboard[data-panel='joystick'] .touch-key {
+  height: clamp(48px, 14dvh, 72px);
+}
+.touch-key.down {
+  background: var(--accent);
+  color: #000;
+}
+.touch-key.latched {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .drives {
   display: grid;
