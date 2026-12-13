@@ -1025,12 +1025,6 @@
                 or use <b>Insert…</b>.
               </li>
               <li>
-                <b>Games on several discs</b>: choose or drop all their <code>.dsk</code> files at once. They
-                make a set, in the order of their names (Disk 1, Disk 2, Side A, Side B), with the first one
-                in the drive. When the game asks for another disc, pick it in the drive's list or press
-                <b>Next disc</b> (<kbd>F3</kbd> for drive A, even in full screen).
-              </li>
-              <li>
                 <b>Run</b>: the drive A panel suggests the command that starts the disc
                 (<code>RUN"DISC</code>, <code>|CPM</code>…) and types it for you. Nothing starts on its own.
               </li>
@@ -1046,6 +1040,48 @@
               <li>
                 <code>CAT</code> lists the files, <code>|A</code> and <code>|B</code> switch drives,
                 <code>|ERA,"name"</code> deletes a file.
+              </li>
+            </ul>
+            <h3>Games on several discs</h3>
+            <p>
+              Many games came on several discs, or on both sides of one disc, and ask for the next one while
+              they load ("Insert disc 2 and press a key"). Ink6128 holds all the discs of a game in the drive
+              as a set, so you swap them in a second, even in full screen.
+            </p>
+            <ol>
+              <li>
+                <b>Insert the set</b>: select all the game's <code>.dsk</code> files at once in the file
+                chooser of <b>Insert…</b>, or drop them together on the screen. They go in the order of their
+                names: Disk 1, Disk 2, Disk 10, then Side A, Side B. The first one is in the drive, and the
+                panel lists them all in place of the disc name.
+              </li>
+              <li><b>Start the game</b> with <b>Run</b>, as with a single disc.</li>
+              <li>
+                <b>Swap when asked</b>: press <kbd>F3</kbd> or <b>Next disc</b> to insert the next disc of the
+                set (after the last one comes the first), or pick a disc in the drive's list. The status bar
+                says which disc went in. Then press the key the game asks for.
+              </li>
+            </ol>
+            <ul>
+              <li>
+                Do not swap while the game is saving (a high score, a position): as on a real CPC, taking a
+                disc out during a write spoils the file being written.
+              </li>
+              <li>
+                Each disc keeps what the CPC wrote to it when it is swapped out, and the whole set stays in
+                your browser, with the disc that was in the drive.
+              </li>
+              <li>
+                <b>Eject</b>, or inserting other discs, replaces the whole set. A file that is not a disc
+                image is reported and left out of the set.
+              </li>
+              <li>
+                Drop the files on the drive B panel for a set in drive B, and swap with its <b>Next disc</b>:
+                <kbd>F3</kbd> swaps drive A only.
+              </li>
+              <li>
+                Both sides in a single <code>.dsk</code> file cannot be swapped: the CPC's drive reads one
+                side of a disc. Use one file per side.
               </li>
             </ul>
           </section>
@@ -1244,8 +1280,10 @@
             <h3>How do I load a .dsk game?</h3>
             <p>
               Drop the <code>.dsk</code> file on the screen, or use <b>Insert…</b> in the drive A panel, then
-              press <b>Run</b>. You can also type <code>CAT</code> to list the files and <code>RUN"name</code>
-              to start one.
+              press <b>Run</b>. You can also type <code>CAT</code> to list the files and
+              <code>RUN"name</code> to start one. A game on several discs, or on both sides of one: insert all
+              its <code>.dsk</code> files at once, then press <kbd>F3</kbd> when it asks for the next disc
+              (see <a href="#help-discs">Discs</a>).
             </p>
             <h3>Does it work offline?</h3>
             <p>
