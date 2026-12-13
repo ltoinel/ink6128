@@ -1,11 +1,10 @@
 import { CPU_CLOCK } from '../cpc/cpc';
 import { t } from '../i18n/i18n';
 import { byId } from './dom';
+import { SpeedMeter } from './speed-meter';
 
 /** How long a flashed message stays before the state shows again. */
 const FLASH_MS = 2000;
-/** The speed readout is refreshed once a second. */
-const SPEED_PERIOD_MS = 1000;
 
 /** The bar under the screen: running or paused light, short messages, emulation speed. */
 export class StatusBar {
@@ -16,9 +15,7 @@ export class StatusBar {
   private readonly announcer = byId('status-announcer');
   private paused = false;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Emulated and elapsed milliseconds since the speed readout was last updated. */
-  private emulatedMs = 0;
-  private elapsedMs = 0;
+  private readonly meter = new SpeedMeter();
 
   /** Shows a message until the state is shown. */
   message(text: string): void {
@@ -28,6 +25,9 @@ export class StatusBar {
   /** Shows whether the machine runs, in the current language. */
   show(paused: boolean, announce = true): void {
     this.paused = paused;
+    if (paused) this.speed.textContent = '';
+    // The time spent paused is not a slow CPC: the next readout measures from the resume.
+    this.meter.reset();
     this.led.className = `led ${paused ? 'paused' : 'on'}`;
     this.say(t(paused ? 'status.paused' : 'status.running'), announce);
   }
@@ -47,16 +47,12 @@ export class StatusBar {
     if (announce) this.announcer.textContent = text;
   }
 
-  /** Counts an animation frame of elapsedMs, during which the machine ran or not. */
-  frame(elapsedMs: number, emulated: boolean): void {
-    if (emulated) this.emulatedMs += elapsedMs;
-    this.elapsedMs += elapsedMs;
-    if (this.elapsedMs >= SPEED_PERIOD_MS) this.showSpeed();
-  }
-
-  private showSpeed(): void {
-    const percent = Math.round((this.emulatedMs / this.elapsedMs) * 100);
-    this.speed.textContent = this.paused ? '' : `${percent}% · ${CPU_CLOCK / 1_000_000} MHz`;
-    this.emulatedMs = this.elapsedMs = 0;
+  /**
+   * Counts an animation frame of the running machine: realMs since the previous
+   * frame, during which the CPC ran emulatedMs of its own time.
+   */
+  frame(realMs: number, emulatedMs: number): void {
+    const percent = this.meter.frame(realMs, emulatedMs);
+    if (percent !== undefined) this.speed.textContent = `${percent}% · ${CPU_CLOCK / 1_000_000} MHz`;
   }
 }
