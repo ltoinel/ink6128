@@ -14,8 +14,16 @@ import {
 import { debounce } from '../src/ui/debounce';
 import { parseDsk } from '../src/disk/dsk';
 import { parseTzx } from '../src/tape/tzx';
-import { fileKind, openMedium } from '../src/ui/file-kind';
-import { restoreSavedDisc, type DiscStore } from '../src/ui/saved-disc';
+import { fileKind, openMedium, splitDropped } from '../src/ui/file-kind';
+import { DiscSet, orderDiscs, type Disc } from '../src/ui/disc-set';
+import {
+  restoreSavedDiscs,
+  saveDiscInDrive,
+  saveDiscOfSet,
+  saveDiscSet,
+  type DiscStore,
+  type SavedDiscs,
+} from '../src/ui/saved-disc';
 import { listingName, MAX_LISTING_NAME, SavedListings, type ListingStore } from '../src/ui/saved-listings';
 import type { StoredFile } from '../src/ui/storage';
 
@@ -79,6 +87,20 @@ describe('debounce', () => {
     expect(action).toHaveBeenCalledTimes(2);
   });
 
+  it('drops a pending call when cancelled', () => {
+    vi.useFakeTimers();
+    const action = vi.fn();
+    const call = debounce(action, 1000);
+    call();
+    call.cancel();
+    vi.advanceTimersByTime(2000);
+    call.flush();
+    expect(action).not.toHaveBeenCalled();
+    call();
+    vi.advanceTimersByTime(1000);
+    expect(action).toHaveBeenCalledOnce();
+  });
+
   it('runs a pending call at once when flushed, and only that one', () => {
     vi.useFakeTimers();
     const action = vi.fn();
@@ -95,49 +117,180 @@ describe('debounce', () => {
   });
 });
 
-describe('the disc a drive kept between visits', () => {
-  const store = (file: StoredFile | undefined): DiscStore & { removed: string[] } => {
+describe('the discs a drive kept between visits', () => {
+  /** A store in memory, with the keys it was asked to remove. */
+  const memoryStore = (
+    entries: Record<string, StoredFile> = {},
+  ): DiscStore & {
+    files: Map<string, StoredFile>;
+    removed: string[];
+  } => {
+    const files = new Map(Object.entries(entries));
     const removed: string[] = [];
     return {
+      files,
       removed,
-      get: () => Promise.resolve(file),
+      keys: () => Promise.resolve([...files.keys()]),
+      get: (key) => Promise.resolve(files.get(key)),
+      put: (key, file) => {
+        files.set(key, file);
+        return Promise.resolve();
+      },
       remove: (key) => {
         removed.push(key);
+        files.delete(key);
         return Promise.resolve();
       },
     };
   };
+  const blank = (): Uint8Array => serializeDsk(createBlankDisk());
+  const disc = (name: string, modified = false): Disc => ({ name, disk: createBlankDisk(), modified });
+  const names = (saved: SavedDiscs | undefined): string[] => saved?.discs.map((d) => d.name) ?? [];
 
   it('comes back with its name and modified mark', async () => {
-    const saved = await restoreSavedDisc(
-      store({ name: 'work.dsk', bytes: serializeDsk(createBlankDisk()), modified: true }),
+    const saved = await restoreSavedDiscs(
+      memoryStore({ 'drive-A': { name: 'work.dsk', bytes: blank(), modified: true } }),
       'drive-A',
     );
-    expect(saved?.name).toBe('work.dsk');
-    expect(saved?.modified).toBe(true);
-    expect(saved?.disk.tracks.length).toBeGreaterThan(0);
+    expect(saved?.slot).toBe(0);
+    expect(saved?.discs[0].name).toBe('work.dsk');
+    expect(saved?.discs[0].modified).toBe(true);
+    expect(saved?.discs[0].disk.tracks.length).toBeGreaterThan(0);
   });
 
   it('is nothing when none was kept or the store cannot be read', async () => {
-    expect(await restoreSavedDisc(store(undefined), 'drive-A')).toBeUndefined();
+    expect(await restoreSavedDiscs(memoryStore(), 'drive-A')).toBeUndefined();
     const broken: DiscStore = {
+      ...memoryStore(),
       get: () => Promise.reject(new Error('IndexedDB unavailable')),
-      remove: () => Promise.resolve(),
     };
-    expect(await restoreSavedDisc(broken, 'drive-A')).toBeUndefined();
+    expect(await restoreSavedDiscs(broken, 'drive-A')).toBeUndefined();
   });
 
   it('is dropped from the store when damaged, without throwing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const damaged = store({ name: 'bad.dsk', bytes: Uint8Array.of(1, 2, 3) });
-    await expect(restoreSavedDisc(damaged, 'drive-B')).resolves.toBeUndefined();
+    const damaged = memoryStore({ 'drive-B': { name: 'bad.dsk', bytes: Uint8Array.of(1, 2, 3) } });
+    await expect(restoreSavedDiscs(damaged, 'drive-B')).resolves.toBeUndefined();
     expect(damaged.removed).toEqual(['drive-B']);
     const stuck: DiscStore = {
-      get: () => Promise.resolve({ name: 'bad.dsk', bytes: new Uint8Array(0) }),
+      ...memoryStore({ 'drive-A': { name: 'bad.dsk', bytes: new Uint8Array(0) } }),
       remove: () => Promise.reject(new Error('IndexedDB unavailable')),
     };
-    await expect(restoreSavedDisc(stuck, 'drive-A')).resolves.toBeUndefined();
+    await expect(restoreSavedDiscs(stuck, 'drive-A')).resolves.toBeUndefined();
     warn.mockRestore();
+  });
+
+  it('brings a set back in its order, with the disc that was in the drive', async () => {
+    const store = memoryStore();
+    const discs = [disc('Game (Disk 1).dsk'), disc('Game (Disk 2).dsk'), disc('Game (Disk 3).dsk')];
+    await saveDiscSet(store, 'drive-A', discs, 1);
+    expect([...store.files.keys()].sort()).toEqual([
+      'drive-A',
+      'drive-A-set-0',
+      'drive-A-set-1',
+      'drive-A-set-2',
+    ]);
+    const saved = await restoreSavedDiscs(store, 'drive-A');
+    expect(names(saved)).toEqual(['Game (Disk 1).dsk', 'Game (Disk 2).dsk', 'Game (Disk 3).dsk']);
+    expect(saved?.slot).toBe(1);
+  });
+
+  it('keeps the latest writes of the disc in the drive, and those of the discs taken out', async () => {
+    const store = memoryStore();
+    await saveDiscSet(store, 'drive-A', [disc('save.dsk'), disc('game.dsk')], 0);
+    // The CPC wrote to the save disc, then it was swapped for the game disc.
+    const written = disc('save.dsk', true);
+    await saveDiscInDrive(store, 'drive-A', written, 0);
+    await saveDiscOfSet(store, 'drive-A', written, 0);
+    await saveDiscInDrive(store, 'drive-A', disc('game.dsk'), 1);
+    const saved = await restoreSavedDiscs(store, 'drive-A');
+    expect(saved?.slot).toBe(1);
+    expect(saved?.discs.map((d) => d.modified)).toEqual([true, false]);
+    // In the drive, its own key wins over its older copy in the set.
+    await saveDiscInDrive(store, 'drive-A', disc('game.dsk', true), 1);
+    expect((await restoreSavedDiscs(store, 'drive-A'))?.discs[1].modified).toBe(true);
+  });
+
+  it('replaces the previous set entirely, down to one disc or none', async () => {
+    const store = memoryStore();
+    await saveDiscSet(store, 'drive-B', [disc('a.dsk'), disc('b.dsk'), disc('c.dsk')], 2);
+    await saveDiscSet(store, 'drive-B', [disc('x.dsk'), disc('y.dsk')], 0);
+    expect(names(await restoreSavedDiscs(store, 'drive-B'))).toEqual(['x.dsk', 'y.dsk']);
+    await saveDiscSet(store, 'drive-B', [disc('only.dsk')], 0);
+    expect([...store.files.keys()]).toEqual(['drive-B']);
+    expect(store.files.get('drive-B')?.slot).toBeUndefined();
+    await saveDiscSet(store, 'drive-B', [], 0);
+    expect(store.files.size).toBe(0);
+  });
+
+  it("leaves the other drive's discs alone", async () => {
+    const store = memoryStore();
+    await saveDiscSet(store, 'drive-A', [disc('a1.dsk'), disc('a2.dsk')], 0);
+    await saveDiscSet(store, 'drive-B', [disc('b1.dsk'), disc('b2.dsk')], 0);
+    await saveDiscSet(store, 'drive-A', [], 0);
+    expect(names(await restoreSavedDiscs(store, 'drive-B'))).toEqual(['b1.dsk', 'b2.dsk']);
+  });
+
+  it('brings back the readable discs of a set when one is damaged or its copies are gone', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const store = memoryStore();
+    await saveDiscSet(store, 'drive-A', [disc('1.dsk'), disc('2.dsk'), disc('3.dsk')], 2);
+    store.files.set('drive-A-set-0', { name: '1.dsk', bytes: Uint8Array.of(1) });
+    const saved = await restoreSavedDiscs(store, 'drive-A');
+    expect(names(saved)).toEqual(['2.dsk', '3.dsk']);
+    expect(saved?.slot).toBe(1);
+    for (const key of ['drive-A-set-0', 'drive-A-set-1', 'drive-A-set-2']) store.files.delete(key);
+    const alone = await restoreSavedDiscs(store, 'drive-A');
+    expect(names(alone)).toEqual(['3.dsk']);
+    expect(alone?.slot).toBe(0);
+    warn.mockRestore();
+  });
+});
+
+describe('a set of discs in a drive', () => {
+  const disc = (name: string): Disc => ({ name, disk: createBlankDisk(), modified: false });
+
+  it('orders the files of a multi-disc game as a person reads them', () => {
+    const files = [
+      'Game (Disk 10).dsk',
+      'game (disk 2) side b.dsk',
+      'Game (Disk 1).dsk',
+      'Game (Disk 2) Side A.dsk',
+    ];
+    expect(orderDiscs(files.map((name) => ({ name }))).map((file) => file.name)).toEqual([
+      'Game (Disk 1).dsk',
+      'Game (Disk 2) Side A.dsk',
+      'game (disk 2) side b.dsk',
+      'Game (Disk 10).dsk',
+    ]);
+  });
+
+  it('puts the next disc in, and the first one after the last', () => {
+    const set = new DiscSet();
+    expect(set.current).toBeUndefined();
+    expect(set.next()).toBeUndefined();
+    expect(set.swappable).toBe(false);
+    set.replace([disc('1.dsk'), disc('2.dsk'), disc('3.dsk')]);
+    expect(set.size).toBe(3);
+    expect(set.swappable).toBe(true);
+    expect(set.current?.name).toBe('1.dsk');
+    expect(set.next()?.name).toBe('2.dsk');
+    expect(set.next()?.name).toBe('3.dsk');
+    expect(set.next()?.name).toBe('1.dsk');
+    expect(set.all.map((d) => d.name)).toEqual(['1.dsk', '2.dsk', '3.dsk']);
+  });
+
+  it('puts in the disc chosen, and ignores a place outside the set', () => {
+    const set = new DiscSet();
+    set.replace([disc('a.dsk'), disc('b.dsk')], 5);
+    expect(set.slot).toBe(1);
+    expect(set.select(0)?.name).toBe('a.dsk');
+    expect(set.select(2)).toBeUndefined();
+    expect(set.select(-1)).toBeUndefined();
+    expect(set.slot).toBe(0);
+    set.replace([], 3);
+    expect(set.slot).toBe(0);
+    expect(set.swappable).toBe(false);
   });
 });
 
@@ -260,5 +413,14 @@ describe('the listings kept in the browser', () => {
     expect(listingName('   ')).toBeUndefined();
     expect(listingName(null)).toBeUndefined();
     expect(listingName('x'.repeat(100))).toHaveLength(MAX_LISTING_NAME);
+  });
+});
+
+describe('files dropped together', () => {
+  it('puts the discs together for one drive and opens the others one by one', () => {
+    const files = ['Disk 2.DSK', 'game.sna', 'Disk 1.dsk', 'photo.png'].map((name) => ({ name }));
+    const { discs, others } = splitDropped(files);
+    expect(discs.map((file) => file.name)).toEqual(['Disk 2.DSK', 'Disk 1.dsk']);
+    expect(others.map((file) => file.name)).toEqual(['game.sna', 'photo.png']);
   });
 });

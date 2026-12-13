@@ -51,6 +51,8 @@ export const en = {
   'file.tooLarge': 'it is larger than {limit} MB, too large for a CPC file',
   'file.unknown': '{name} was not opened: it is not a disc (.dsk), a tape (.cdt, .tzx) or a snapshot (.sna)',
   'drive.empty': 'No disc',
+  'drive.setInserted': 'Drive {drive}: {count} discs, {name} is in the drive',
+  'drive.swapped': 'Drive {drive}: {name} inserted',
   'drive.notKept': 'Drive {drive}: this browser could not keep the disc. Download it to keep your changes.',
   'tape.empty': 'No tape',
   'tape.play': 'Play',

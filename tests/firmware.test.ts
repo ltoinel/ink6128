@@ -6,6 +6,7 @@ import { createBlankDisk } from '../src/disk/dsk-writer';
 import { basicSource, FILE_TYPE, fileContents, readFile, writeFile } from '../src/disk/amsdos';
 import { basicFiles, fileName, openBasicFile, saveBasicFile } from '../src/ui/basic-files';
 import { KeyboardInput } from '../src/input';
+import { DiscSet, orderDiscs } from '../src/ui/disc-set';
 import type { HeadStep } from '../src/disk/fdc';
 import { parseTzx } from '../src/tape/tzx';
 import { loadSnapshot, saveSnapshot } from '../src/cpc/snapshot';
@@ -219,6 +220,28 @@ describe('CPC 6128 with the Amstrad firmware', () => {
     const text = screen();
     expect(text).toContain('BUILT BY INK');
     expect(text).toContain(' 153');
+  });
+
+  it('loads a game from its second disc when the player swaps discs as it asks', () => {
+    // A game on two discs: the loader on disc 1 waits for disc 2, then runs its next part.
+    const disc1 = createBlankDisk();
+    writeFile(disc1, 'LOADER.BAS', basicSource('PRINT "INSERT DISC 2"\nWHILE INKEY$="":WEND\nRUN"PART2"'));
+    const disc2 = createBlankDisk();
+    writeFile(disc2, 'PART2.BAS', basicSource('PRINT "PART TWO LOADED"'));
+    const set = new DiscSet();
+    set.replace(
+      orderDiscs([
+        { name: 'Game (Disk 2).dsk', disk: disc2, modified: false },
+        { name: 'Game (Disk 1).dsk', disk: disc1, modified: false },
+      ]),
+    );
+    cpc.insertDisk(set.current?.disk);
+    typeUntil('RUN"LOADER\n', showingLine('INSERT DISC 2'), 4);
+    expect(screen()).toContain('INSERT DISC 2');
+    // AMSDOS reads the directory again for each file: the disc changed under it is seen at once.
+    cpc.insertDisk(set.next()?.disk);
+    typeUntil(' ', showingLine('PART TWO LOADED'), 4);
+    expect(screen()).toContain('PART TWO LOADED');
   });
 
   it("runs the drive motor and steps the head at AMSDOS's rate while loading", () => {

@@ -17,6 +17,17 @@ export function fileKind(name: string): FileKind {
 }
 
 /**
+ * Files dropped or chosen together: the discs go in one drive as a set
+ * (a game on several discs), each of the others is opened on its own.
+ */
+export function splitDropped<T extends { readonly name: string }>(
+  files: readonly T[],
+): { discs: T[]; others: T[] } {
+  const discs = files.filter((file) => fileKind(file.name) === 'disc');
+  return { discs, others: files.filter((file) => !discs.includes(file)) };
+}
+
+/**
  * A file read for a drive or the tape deck: the disc or tape it holds, or why
  * it was refused. A refused file changes nothing: the medium already in the
  * drive or the deck stays there, and so does its copy saved in the browser.

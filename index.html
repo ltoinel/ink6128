@@ -334,6 +334,12 @@
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label" data-i18n="drive.a">Drive A</span>
             <span class="drive-name" aria-live="polite">No disc</span>
+            <select
+              class="drive-discs"
+              hidden
+              aria-label="Disc in drive A"
+              data-i18n-aria-label="drive.discs.a"
+            ></select>
             <span
               class="drive-modified"
               hidden
@@ -355,9 +361,19 @@
               Run
             </button>
             <button
+              data-action="next"
+              type="button"
+              hidden
+              title="Take this disc out and insert the next one of the set (F3)"
+              data-i18n-title="drive.next.titleA"
+              data-i18n="drive.next"
+            >
+              Next disc
+            </button>
+            <button
               data-action="insert"
               type="button"
-              title="Insert a .dsk file"
+              title="Insert one or more .dsk files: several make a set to swap between"
               data-i18n-title="drive.insert.title"
               data-i18n="common.insert"
             >
@@ -392,12 +408,18 @@
             >
               Eject
             </button>
-            <input type="file" accept=".dsk" hidden />
+            <input type="file" accept=".dsk" multiple hidden />
           </div>
           <div class="drive" data-drive="1" data-panel="drive-b" role="tabpanel">
             <span class="drive-icon" data-icon="disc"></span>
             <span class="drive-label" data-i18n="drive.b">Drive B</span>
             <span class="drive-name" aria-live="polite">No disc</span>
+            <select
+              class="drive-discs"
+              hidden
+              aria-label="Disc in drive B"
+              data-i18n-aria-label="drive.discs.b"
+            ></select>
             <span
               class="drive-modified"
               hidden
@@ -419,9 +441,19 @@
               Run
             </button>
             <button
+              data-action="next"
+              type="button"
+              hidden
+              title="Take this disc out and insert the next one of the set"
+              data-i18n-title="drive.next.title"
+              data-i18n="drive.next"
+            >
+              Next disc
+            </button>
+            <button
               data-action="insert"
               type="button"
-              title="Insert a .dsk file"
+              title="Insert one or more .dsk files: several make a set to swap between"
               data-i18n-title="drive.insert.title"
               data-i18n="common.insert"
             >
@@ -456,7 +488,7 @@
             >
               Eject
             </button>
-            <input type="file" accept=".dsk" hidden />
+            <input type="file" accept=".dsk" multiple hidden />
           </div>
           <div class="drive" id="tape" data-panel="tape" role="tabpanel">
             <span class="drive-icon" data-icon="tape"></span>
@@ -964,6 +996,10 @@
                   <td><kbd>F4</kbd></td>
                   <td>Restore the saved state</td>
                 </tr>
+                <tr>
+                  <td><kbd>F3</kbd></td>
+                  <td>Next disc of the set in drive A</td>
+                </tr>
               </tbody>
             </table>
           </section>
@@ -987,6 +1023,12 @@
               <li>
                 <b>Insert</b>: drop a <code>.dsk</code> file on the screen (drive A) or on the drive B panel,
                 or use <b>Insert…</b>.
+              </li>
+              <li>
+                <b>Games on several discs</b>: choose or drop all their <code>.dsk</code> files at once. They
+                make a set, in the order of their names (Disk 1, Disk 2, Side A, Side B), with the first one
+                in the drive. When the game asks for another disc, pick it in the drive's list or press
+                <b>Next disc</b> (<kbd>F3</kbd> for drive A, even in full screen).
               </li>
               <li>
                 <b>Run</b>: the drive A panel suggests the command that starts the disc

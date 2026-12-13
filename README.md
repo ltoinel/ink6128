@@ -140,6 +140,10 @@ Sound starts on the first click or key press (browsers block audio before that).
 - **Drag and drop** a `.dsk` file anywhere on the page to insert it into drive A (onto
   drive B's panel or tab for drive B). `.sna` snapshots and `.cdt` / `.tzx` tapes can be
   dropped too.
+- **Games on several discs**: drop or choose all their `.dsk` files at once. They make a set
+  in the order of their names (Disk 1, Disk 2, Side A, Side B); the drive panel lists them,
+  and **Next disc** (or F3 for drive A) swaps to the next one when the game asks for it.
+  Each disc keeps what the CPC wrote to it, and the whole set is restored on the next visit.
 - **Disks screen**: a click on one of the bundled games starts it by itself (see [Games](#games)).
 - Any other disc waits for you: the drive panel suggests the command that starts it
   (`RUN"DISC`, `|CPM`…) and its **Run** button types it. `CAT` lists the files.
