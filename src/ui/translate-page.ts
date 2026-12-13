@@ -32,13 +32,25 @@ function translate(root: ParentNode): void {
   describe();
 }
 
-/** What search engines and link previews read: the head the build gives the language's own page. */
+/**
+ * What link previews read, in the language shown. The address (canonical link,
+ * og:url) is left as the page was served: the root page shown in French is
+ * still the root page, and /fr/ already carries its own.
+ */
 function describe(): void {
   const meta = pageMeta(currentLanguage());
   document.title = meta.title;
-  document.head.querySelector('link[rel=canonical]')?.setAttribute('href', meta.address);
   for (const { attribute, name, content } of meta.tags) {
     document.head.querySelector(`meta[${attribute}="${name}"]`)?.setAttribute('content', content);
+  }
+  const locale = document.head.querySelector('meta[property="og:locale"]');
+  for (const old of Array.from(document.head.querySelectorAll('meta[property="og:locale:alternate"]')))
+    old.remove();
+  for (const code of [...meta.alternateLocales].reverse()) {
+    const alternate = document.createElement('meta');
+    alternate.setAttribute('property', 'og:locale:alternate');
+    alternate.content = code;
+    locale?.after(alternate);
   }
 }
 

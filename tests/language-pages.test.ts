@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { languageAddress, translatePage } from '../scripts/language-pages';
+import { languageAddress, setAlternateLocales, translatePage, withLastmod } from '../scripts/language-pages';
 import { markedTexts } from '../scripts/page-texts';
 import { TRANSLATIONS } from '../src/i18n/i18n';
-import { OTHER_LANGUAGES, pageMeta } from '../src/i18n/page-meta';
+import { LOCALES, OTHER_LANGUAGES, pageMeta } from '../src/i18n/page-meta';
+import { LANGUAGES, type Language } from '../src/i18n/i18n';
 
 const html = readFileSync('index.html', 'utf8');
 const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -68,5 +69,49 @@ describe('static language pages', () => {
     expect(meta.address).toBe('https://ink6128.com/');
     expect(meta.tags).toContainEqual({ attribute: 'property', name: 'og:locale', content: 'en_GB' });
     expect(meta.tags).toContainEqual({ attribute: 'name', name: 'twitter:title', content: meta.title });
+  });
+
+  it('lists every other locale as an alternate, never the page own locale', () => {
+    for (const language of OTHER_LANGUAGES) {
+      const built = translatePage(html, language);
+      const alternates = [...built.matchAll(/property="og:locale:alternate" content="([^"]*)"/g)].map(
+        (m) => m[1],
+      );
+      const others = Object.entries(LOCALES)
+        .filter(([code]) => code !== language)
+        .map(([, locale]) => locale);
+      expect(alternates.sort(), language).toEqual(others.sort());
+      // right after og:locale, as in index.html
+      expect(built).toMatch(/content="\w\w_\w\w" \/>\n\s*<meta property="og:locale:alternate"/);
+    }
+    expect(() => setAlternateLocales('<head></head>', ['fr_FR'])).toThrow(/og:locale/);
+  });
+
+  it('keeps the address out of the tags the browser rewrites, so a root page shown in French stays the root page', () => {
+    for (const language of Object.keys(LANGUAGES) as Language[]) {
+      const names = pageMeta(language).tags.map((tag) => tag.name);
+      expect(names).not.toContain('og:url');
+      expect(names).toEqual(expect.arrayContaining(['og:image:alt', 'twitter:image:alt']));
+    }
+  });
+
+  it('keeps every description short enough for a search result (at most 160 characters)', () => {
+    for (const language of Object.keys(LANGUAGES) as Language[]) {
+      const description = pageMeta(language).tags.find((tag) => tag.name === 'description')?.content ?? '';
+      expect(description.length, language).toBeGreaterThan(100);
+      expect(description.length, language).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it('dates every sitemap address with the day of the build', () => {
+    const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+    const dated = withLastmod(sitemap, '2026-12-12');
+    const addresses = [...sitemap.matchAll(/<loc>/g)].length;
+    expect(addresses).toBe(6);
+    expect([...dated.matchAll(/<loc>[^<]*<\/loc>\n\s*<lastmod>2026-12-12<\/lastmod>/g)]).toHaveLength(
+      addresses,
+    );
+    // built twice, still one date per address
+    expect(withLastmod(dated, '2026-12-13').match(/<lastmod>/g)).toHaveLength(addresses);
   });
 });

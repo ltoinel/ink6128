@@ -5,7 +5,8 @@
 export const en = {
   'page.title': 'Ink6128: Amstrad CPC 6128 emulator in your browser',
   'page.description':
-    'Play and program the Amstrad CPC 6128 in your browser: Locomotive BASIC, .dsk discs, .cdt tapes, save states, joystick, CRT filter and free games. Open source, works offline.',
+    'Play and program the Amstrad CPC 6128 in your browser: Locomotive BASIC, .dsk discs, .cdt tapes, CRT filter and free games. Open source, works offline.',
+  'page.imageAlt': 'Ink6128 showing the BASIC 1.1 Ready screen of an emulated Amstrad CPC 6128',
   'page.language': 'Language',
   'status.booting': 'Booting',
   'status.running': 'Running: CPC 6128 · 128K · BASIC 1.1',
