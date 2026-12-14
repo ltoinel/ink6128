@@ -1,9 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildFacts,
   languageAddress,
+  languagePages,
   sourceDate,
   translatePage,
   withStructuredData,
@@ -104,20 +107,29 @@ describe('structured data', () => {
     });
   }
 
-  it.skipIf(!existsSync('dist/fr/index.html'))(
-    'is valid JSON in every built page, each in its language',
-    () => {
+  it('is valid JSON in every page the build writes, each in its language', () => {
+    // The build plugin itself, writing into a folder of its own: no dist/ needed, none stale.
+    const outDir = mkdtempSync(join(tmpdir(), 'language-pages-'));
+    try {
+      const plugin = languagePages();
+      (plugin.configResolved as (config: unknown) => void)({ root: '.', build: { outDir } });
+      const page = (plugin.transformIndexHtml as (html: string) => string)(html);
+      writeFileSync(join(outDir, 'index.html'), page);
+      copyFileSync('public/sitemap.xml', join(outDir, 'sitemap.xml'));
+      (plugin.closeBundle as () => void)();
       for (const language of ['en', ...OTHERS] as Language[]) {
-        const page = readFileSync(
-          language === 'en' ? 'dist/index.html' : `dist/${language}/index.html`,
+        const built = readFileSync(
+          join(outDir, language === 'en' ? 'index.html' : `${language}/index.html`),
           'utf8',
         );
-        const { app, faq } = jsonLd(page);
+        const { app, faq } = jsonLd(built);
         expect(app.softwareVersion).toBe(buildFacts().version);
         expect(faq.inLanguage).toBe(language);
       }
-    },
-  );
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
 
   it('reads the version from package.json and dates the build by its last commit', () => {
     const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };

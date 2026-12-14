@@ -1,6 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  llmsFiles,
   absoluteUrl,
   brokenLinks,
   helpSections,
@@ -292,13 +295,34 @@ describe('the links of llms.txt and llms-full.txt', () => {
       );
   });
 
-  it.skipIf(!existsSync('dist/llms.txt'))('point to files that exist in dist/ after a build', () => {
-    for (const name of ['llms.txt', 'llms-full.txt']) {
-      const markdown = readFileSync(`dist/${name}`, 'utf8');
-      expect(
-        brokenLinks(markdown, (file) => existsSync(`dist/${file}`)),
-        name,
-      ).toEqual([]);
+  it('are written by the build next to the pages and discs they point to, and stop a build that lacks one', () => {
+    // The build plugin itself, on a folder laid out as the build leaves dist/: no dist/ needed, none stale.
+    const outDir = mkdtempSync(join(tmpdir(), 'llms-'));
+    try {
+      const html = readFileSync('index.html', 'utf8');
+      writeFileSync(join(outDir, 'index.html'), html);
+      for (const code of Object.keys(TRANSLATIONS)) {
+        mkdirSync(join(outDir, code));
+        writeFileSync(join(outDir, code, 'index.html'), translatePage(html, code as 'fr'));
+      }
+      mkdirSync(join(outDir, 'disks'));
+      for (const disc of sources.discs) writeFileSync(join(outDir, 'disks', `${disc.id}.dsk`), '');
+      const plugin = llmsFiles();
+      (plugin.configResolved as (config: unknown) => void)({ root: '.', build: { outDir } });
+      const closeBundle = (plugin.closeBundle as { handler: () => void }).handler;
+      closeBundle();
+      for (const name of ['llms.txt', 'llms-full.txt']) {
+        const markdown = readFileSync(join(outDir, name), 'utf8');
+        expect(markdown, name).toContain('https://ink6128.com/');
+        expect(
+          brokenLinks(markdown, (file) => existsSync(join(outDir, file))),
+          name,
+        ).toEqual([]);
+      }
+      rmSync(join(outDir, 'disks', `${sources.discs[0].id}.dsk`));
+      expect(closeBundle).toThrow(/links to files the build does not have/);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
     }
   });
 });

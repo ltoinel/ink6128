@@ -25,16 +25,27 @@ interface Input {
   header?: AmsdosHeader;
 }
 
-/** "game.bin@4000,4010" → the path and its load address and entry point. */
-function parseInput(spec: string): Input {
-  const [path, addresses] = spec.split('@') as [string, string?];
-  if (addresses === undefined) return { path };
+/** A load address and an optional entry point, in hexadecimal (4000, &4000, 0x4000 or $4000). */
+const ADDRESSES = /^(?:&|0x|\$)?[0-9a-f]+(?:,(?:&|0x|\$)?[0-9a-f]+)?$/i;
+
+/**
+ * "game.bin@4000,4010" → the path and its load address and entry point. Only
+ * a last '@' followed by addresses starts them, so a path may hold one
+ * ("me@home/game.bin@4000", "me@home/notes.txt").
+ */
+export function parseInput(spec: string): Input {
+  const at = spec.lastIndexOf('@');
+  if (at <= 0 || !ADDRESSES.test(spec.slice(at + 1))) return { path: spec };
+  const path = spec.slice(0, at);
+  const addresses = spec.slice(at + 1);
   const hex = (text: string): number => parseInt(text.replace(/^(&|0x|\$)/i, ''), 16);
   const parts = addresses.split(',');
   const load = hex(parts[0]);
   const exec = parts.length > 1 ? hex(parts[1]) : load;
-  if (Number.isNaN(load) || Number.isNaN(exec)) {
-    throw new Error(`Bad addresses in ${spec}: use file.bin@4000 or file.bin@4000,4010 (hexadecimal)`);
+  if (load > 0xffff || exec > 0xffff) {
+    throw new Error(
+      `Bad addresses in ${spec}: use file.bin@4000 or file.bin@4000,4010 (hexadecimal, up to FFFF)`,
+    );
   }
   return { path, header: { type: FILE_TYPE.binary, load, exec } };
 }
@@ -77,4 +88,4 @@ function main(): void {
   console.log(`${values.out}: ${listFiles(disk).join(', ')}`);
 }
 
-main();
+if (process.argv[1]?.endsWith('mkdisk.ts')) main();

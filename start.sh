@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-MIN_NODE_MAJOR=20
+MIN_NODE_MAJOR=22 # as package.json's engines and CI
 mode=dev
 port=5173
 open_browser=true

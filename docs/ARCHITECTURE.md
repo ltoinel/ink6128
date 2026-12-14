@@ -42,7 +42,8 @@ src/
 ├── audio.ts              Web Audio output (AudioWorklet), machine sounds, browser only
 ├── audio-worklet.ts      The worklet that plays the PSG's samples (audio thread)
 ├── i18n/                 i18n.ts (language choice, t()), en.ts (the code's English),
-│                         fr / es / de / it / pt translations
+│                         fr / es / de / it / pt translations, page-meta.ts (each
+│                         language page's address, title and meta tags)
 ├── ui/                   The page around the machine:
 │   ├── file-kind.ts      Routes an opened or dropped file: disc, snapshot, tape   ┐ DOM-free,
 │   ├── fetch.ts          Files next to the page (fetchOk), error messages         │
@@ -69,6 +70,7 @@ src/
 │   ├── tab-keys.ts       The keys of every tab bar (arrows, Home, End)            │
 │   ├── views.ts          The screen the URL hash shows, focus on a screen change  │
 │   ├── frame-loop.ts     The animation loop, stopped and reported on an error     │
+│   ├── speed-meter.ts    The emulation speed the status bar shows, per second     │
 │   ├── boot-command.ts   The command typed once BASIC is ready (RUN"GAME)         │
 │   ├── disc-reload.ts    npm run dev: whether a rebuilt disc boots again          ┘
 │   ├── renderer.ts       WebGL filters, 2D canvas fallback, context loss restored ┐
@@ -111,7 +113,7 @@ scripts/
 ├── html-tree.ts          A small HTML reader for the scripts (no DOM)
 ├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
 │                         a file of it is saved, and the page boots it again
-└── zex.ts                Runs ZEXDOC under a minimal CP/M stub
+└── zex.ts                Runs ZEXDOC under a minimal CP/M stub: all 67 tests, a time limit
 ```
 
 ## Dependencies between components

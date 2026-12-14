@@ -66,24 +66,34 @@ describe('the files that rebuild a disc', () => {
 
 describe('the build queue', () => {
   it('builds one disc at a time, and a disc saved again while it builds only once more', async () => {
-    const order: string[] = [];
-    let building = 0;
-    let most = 0;
-    const queue = new BuildQueue(async (id) => {
-      most = Math.max(most, ++building);
-      order.push(id);
-      await new Promise((done) => setTimeout(done, 20));
-      building--;
-    }, 1);
-    queue.request(['aurora']);
-    queue.request(['aurora']);
-    await new Promise((done) => setTimeout(done, 10));
-    // Saved four times while Aurora builds, and Neon Heat once.
-    for (let i = 0; i < 4; i++) queue.request(['aurora']);
-    queue.request(['neonheat']);
-    await queue.idle();
-    expect(order).toEqual(['aurora', 'aurora', 'neonheat']);
-    expect(most).toBe(1);
+    // Fake timers and a build that ends when the test says so: no race with the clock.
+    vi.useFakeTimers();
+    try {
+      const order: string[] = [];
+      let building = 0;
+      let most = 0;
+      let finishFirst = (): void => undefined;
+      const first = new Promise<void>((done) => (finishFirst = done));
+      const queue = new BuildQueue(async (id) => {
+        most = Math.max(most, ++building);
+        order.push(id);
+        if (order.length === 1) await first;
+        building--;
+      }, 1);
+      queue.request(['aurora']);
+      queue.request(['aurora']);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(order).toEqual(['aurora']);
+      // Saved four times while Aurora builds, and Neon Heat once.
+      for (let i = 0; i < 4; i++) queue.request(['aurora']);
+      queue.request(['neonheat']);
+      finishFirst();
+      await queue.idle();
+      expect(order).toEqual(['aurora', 'aurora', 'neonheat']);
+      expect(most).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('carries on after a failed build, and ignores a change that rebuilds nothing', async () => {
