@@ -26,6 +26,10 @@ const ZEXDOC = [
     path: 'tests/fixtures/zexdoc.com',
     sha256: '34923a7ed82285d3038b2d54bd64899e12173eebb61f9d07b4fc72e78af2ae8f',
   },
+  {
+    path: 'tests/fixtures/zexdoc.z80',
+    sha256: '4f7b83d5ed1b4ce34f1b6f19b996e40588e3698db9aa2e31bece377db5b91d99',
+  },
 ];
 
 const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex');

@@ -2,7 +2,8 @@ name: Deploy to GitHub Pages
 
 # Deploys only what CI has checked: after the CI workflow succeeds on a push
 # to main, the very commit it tested is built and published. A manual run
-# deploys the head of the branch it is started on.
+# deploys the head of the branch it is started on, once it passes the same
+# checks as CI (npm run check).
 on:
   workflow_run:
     workflows: [CI]
@@ -15,9 +16,11 @@ permissions:
   pages: write
   id-token: write
 
+# A deployment in progress is never cancelled (as GitHub's Pages starter
+# workflow): the next one waits for it.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -32,6 +35,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The automatic path deploys a commit CI has passed; a manual run checks it here.
+      - name: Check (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run check
       - run: npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

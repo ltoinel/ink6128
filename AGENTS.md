@@ -21,7 +21,7 @@ User-facing docs are in [README.md](README.md), internals in
 
 | Command                 | Use                                                           |
 | ----------------------- | ------------------------------------------------------------- |
-| `npm run dev`           | Dev server (fetches the ROMs and builds the games first)      |
+| `npm run dev`           | Dev server (checks the ROMs and builds the games first)       |
 | `npm run check`         | Format, lint, types, tests with coverage (CI also builds)     |
 | `npm test`              | Tests only                                                    |
 | `npm run zexdoc`        | Z80 instruction exerciser, run after any change to `src/z80/` |
@@ -32,7 +32,7 @@ User-facing docs are in [README.md](README.md), internals in
 | `npm run play`          | Play a disc headless: `-- <id> actions...`, shots, profile    |
 | `npm run neonheat:play` | Headless play-through of Neon Heat with screenshots           |
 
-The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 %.
+The pre-push hook runs the tests; `npm run check` adds coverage, as CI does. Coverage must stay at or above 90 % (85 % for branches), as `vitest.config.ts` sets.
 
 ## Layout
 
