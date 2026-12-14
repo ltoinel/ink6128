@@ -5,7 +5,9 @@
  *
  * Syntax: one statement per line, "label:" (".local:" belongs to the last
  * global label), ";" comments, numbers as 12, &0C, #0C, $0C, 0x0C, 0Ch, %1100,
- * 'c'; "$" is the current address. Directives: ORG, EQU (or =), DB/DEFB/DM,
+ * 'c' or "c" (ASCII only: the CPC's character set differs above &7F; no escapes,
+ * as in Maxam, except '\'' for a quote); "$" is the current address. DB strings
+ * take single or double quotes. Directives: ORG, EQU (or =), DB/DEFB/DM,
  * DW/DEFW, DS/DEFS, ALIGN, INCBIN, INCLUDE, IF/ELSE/ENDIF, REPT/ENDR, ASSERT.
  */
 import { disassemble } from './disasm';
@@ -123,13 +125,23 @@ const KEYWORDS = new Set([
   '(HL)', '(BC)', '(DE)', '(SP)', '(C)', '(IX)', '(IY)',
 ]); // prettier-ignore
 
+/** A character constant, such as 'A' or '\'' (the backslash only makes a quote a character). */
+const CHARACTER = /^'(\\?.)'/u;
+
 /** Splits on the commas that are outside parentheses and quotes. */
 function splitOperands(text: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let quote = '';
   let current = '';
-  for (const ch of text) {
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const character = quote ? null : CHARACTER.exec(text.slice(i));
+    if (character && !/AF$/i.test(current.trim())) {
+      current += character[0];
+      i += character[0].length - 1;
+      continue;
+    }
     if (quote) {
       if (ch === quote) quote = '';
     } else if ((ch === '"' || ch === "'") && !/AF$/i.test(current.trim())) quote = ch;
@@ -181,6 +193,16 @@ function parseOperand(text: string): Operand {
 
 class Unresolved extends Error {}
 
+/** The last character code the CPC shares with ASCII: above, its codes are graphic symbols. */
+const ASCII_MAX = 0x7f;
+
+/** The code of a character of the source, which must be the same on the CPC. */
+function characterCode(ch: string): number {
+  const code = ch.codePointAt(0) ?? 0;
+  if (code > ASCII_MAX) throw new Error(`Character "${ch}" is not ASCII`);
+  return code;
+}
+
 type Token = { type: 'num'; value: number } | { type: 'sym'; name: string } | { type: 'op'; op: string };
 
 /** Whether a value can start here: & $ % are then number prefixes, else operators. */
@@ -208,17 +230,19 @@ function tokenize(text: string): Token[] {
     ) {
       tokens.push({ type: 'num', value: number(m[1], 16) });
       i += m[0].length;
+    } else if ((m = /^([0-9][0-9a-f]*)h\b/i.exec(rest))) {
+      // before 0b: 0B1h is the hexadecimal &B1, not the binary 0b1 and an h
+      tokens.push({ type: 'num', value: number(m[1], 16) });
+      i += m[0].length;
     } else if ((m = /^0b([01]+)/i.exec(rest)) || (valueStarts(tokens) && (m = /^%([01]+)/.exec(rest)))) {
       tokens.push({ type: 'num', value: number(m[1], 2) });
-      i += m[0].length;
-    } else if ((m = /^([0-9][0-9a-f]*)h\b/i.exec(rest))) {
-      tokens.push({ type: 'num', value: number(m[1], 16) });
       i += m[0].length;
     } else if ((m = /^[0-9]+/.exec(rest))) {
       tokens.push({ type: 'num', value: number(m[0], 10) });
       i += m[0].length;
-    } else if ((m = /^'(\\?.)'/.exec(rest))) {
-      tokens.push({ type: 'num', value: m[1].charCodeAt(m[1].length - 1) });
+    } else if ((m = CHARACTER.exec(rest)) || (m = /^"(.)"/u.exec(rest))) {
+      // a one-character string is its code, as in db "A"+&80
+      tokens.push({ type: 'num', value: characterCode(m[1].replace(/^\\(?=.)/u, '')) });
       i += m[0].length;
     } else if ((m = /^[A-Za-z_.@][\w.@]*/.exec(rest))) {
       tokens.push({ type: 'sym', name: m[0] });
@@ -358,6 +382,12 @@ const DIRECTIVES = new Set([
 /** ALU instructions also written with an explicit "A,". */
 const ALU_ALIASES = new Set(['SUB', 'AND', 'XOR', 'OR', 'CP']);
 
+/** ALU instructions also written without their "A," (as Maxam and WinAPE accept). */
+const IMPLICIT_A = new Set(['ADD', 'ADC', 'SBC']);
+
+/** The highest address: code does not wrap round to 0. */
+const LAST_ADDRESS = 0xffff;
+
 class Assembler {
   readonly memory = new Uint8Array(0x10000);
   readonly written = new Uint8Array(0x10000);
@@ -368,6 +398,13 @@ class Assembler {
   private current: Line = { text: '', file: '', line: 0 };
   private readonly binaries = new Map<string, Uint8Array>();
   private readonly definedThisPass = new Set<string>();
+  /**
+   * EQU symbols whose value used a symbol not yet known: they count as unknown
+   * until resolved, so a circular definition is reported instead of giving 0.
+   */
+  private readonly provisional = new Set<string>();
+  /** Whether the last evaluation met a symbol not yet known. */
+  private unresolved = false;
   /** The address of the statement being assembled: the value of $. */
   private statementPc = 0;
 
@@ -497,7 +534,8 @@ class Assembler {
     const label = /^\s*([A-Za-z_.@][\w.@]*)\s*:/.exec(rest);
     const assign = /^\s*([A-Za-z_.@][\w.@]*)\s*:?\s*(?:=|\bequ\b)\s*(.+)$/i.exec(rest);
     if (assign) {
-      this.define(assign[1], this.evaluate(assign[2], false), false);
+      const value = this.evaluate(assign[2], false);
+      this.define(assign[1], value, false, this.unresolved);
       return;
     }
     if (label) {
@@ -519,12 +557,18 @@ class Assembler {
     return upper.startsWith('.') ? this.global + upper : upper;
   }
 
-  private define(name: string, value: number, scope = true): void {
+  private define(name: string, value: number, scope = true, provisional = false): void {
     if (scope && !name.startsWith('.')) this.global = name.toUpperCase();
     const key = this.qualify(name);
     if (this.definedThisPass.has(key)) throw new Error(`Symbol ${name} is defined twice`);
     this.definedThisPass.add(key);
     if (scope) this.labels.add(key);
+    if (provisional !== this.provisional.has(key)) {
+      // another pass, for the symbols that use this one
+      this.pass.changed = true;
+      if (provisional) this.provisional.add(key);
+      else this.provisional.delete(key);
+    }
     const old = this.symbols.get(key);
     if (old !== value) {
       if (old !== undefined && this.pass.final) throw new Error(`Symbol ${name} has two values`);
@@ -536,29 +580,39 @@ class Assembler {
   /** Evaluates an expression; unknown symbols give 0 until the final pass, unless required now. */
   private evaluate(text: string, required: boolean): number {
     const lookup = (name: string): number => {
-      const value = this.symbols.get(this.qualify(name));
-      if (value === undefined) {
+      const key = this.qualify(name);
+      const value = this.symbols.get(key);
+      const provisional = this.provisional.has(key);
+      if (provisional && this.pass.final)
+        throw new Error(
+          `Symbol ${name} cannot be resolved: its definition is circular or uses an unknown symbol`,
+        );
+      // a required value takes a provisional symbol's guess until the final pass, as it always did
+      if (value === undefined || (provisional && !required)) {
         if (this.pass.final || required) throw new Error(`Unknown symbol ${name}`);
         throw new Unresolved();
       }
       return value;
     };
+    this.unresolved = false;
     try {
       return new ExpressionParser(tokenize(text), lookup, this.statementPc).parse();
     } catch (error) {
-      if (error instanceof Unresolved) return 0;
-      throw error;
+      if (!(error instanceof Unresolved)) throw error;
+      this.unresolved = true;
+      return 0;
     }
   }
 
   private emit(byte: number): void {
-    const pc = this.pass.pc & 0xffff;
+    const pc = this.pass.pc & LAST_ADDRESS;
     if (this.pass.final) {
+      if (this.pass.pc > LAST_ADDRESS) throw new Error('Code goes past &FFFF');
       if (this.written[pc]) throw new Error(`Address &${pc.toString(16).toUpperCase()} written twice`);
       this.memory[pc] = byte & 0xff;
       this.written[pc] = 1;
     }
-    this.pass.pc = (this.pass.pc + 1) & 0xffff;
+    this.pass.pc++;
   }
 
   private checked(value: number, min: number, max: number, what: string): number {
@@ -569,7 +623,7 @@ class Assembler {
   private directive(name: string, args: string): void {
     switch (name) {
       case 'ORG':
-        this.pass.pc = this.evaluate(args, true) & 0xffff;
+        this.pass.pc = this.evaluate(args, true) & LAST_ADDRESS;
         return;
       case 'DB': case 'DEFB': case 'BYTE': case 'DM': case 'DEFM':
         this.bytes(args);
@@ -579,8 +633,8 @@ class Assembler {
         return;
       case 'DS': case 'DEFS': {
         const [count, fill] = splitOperands(args) as [string, string?];
-        const n = this.evaluate(count, true);
-        const f = fill ? this.evaluate(fill, false) : 0;
+        const n = this.checked(this.evaluate(count, true), 0, Infinity, 'DS count');
+        const f = fill ? this.checked(this.evaluate(fill, false), -128, 255, 'Byte') : 0;
         for (let k = 0; k < n; k++) this.emit(f);
         return;
       }
@@ -608,8 +662,9 @@ class Assembler {
 
   private bytes(args: string): void {
     for (const item of splitOperands(args)) {
-      const string = /^"(.*)"$/.exec(item);
-      if (string) for (const ch of string[1]) this.emit(ch.charCodeAt(0));
+      // single and double quotes alike; '\'' is a character, not a string
+      const string = /^"([^"]*)"$/.exec(item) ?? (/^'\\.'$/.test(item) ? null : /^'([^']*)'$/.exec(item));
+      if (string) for (const ch of string[1]) this.emit(characterCode(ch));
       else this.emit(this.checked(this.evaluate(item, false), -128, 255, 'Byte'));
     }
   }
@@ -640,6 +695,16 @@ class Assembler {
       const first = operands[0];
       if (first.kind === 'keyword' && first.text === 'A') operands = operands.slice(1);
     }
+    if (IMPLICIT_A.has(mnemonic) && operands.length === 1)
+      operands = [{ kind: 'keyword', text: 'A' }, ...operands];
+    // IN F,(C) (ED 70) only sets the flags: the disassembler writes it IN (C)
+    if (
+      mnemonic === 'IN' &&
+      operands.length === 2 &&
+      operands[0].kind === 'keyword' &&
+      operands[0].text === 'F'
+    )
+      operands = operands.slice(1);
     for (const pattern of patterns) {
       const values = this.match(pattern, operands);
       if (values) {
@@ -679,7 +744,10 @@ class Assembler {
     }
     if (/^(&[0-9A-F]+|[0-9])$/.test(want)) {
       const literal = want.startsWith('&') ? parseInt(want.slice(1), 16) : Number(want);
-      return have.kind === 'imm' && this.evaluate(have.expr, true) === literal;
+      if (have.kind !== 'imm') return false;
+      // a bit number, RST or IM operand not yet known: every choice has the same size
+      const value = this.evaluate(have.expr, false);
+      return this.unresolved || value === literal;
     }
     return have.kind === 'keyword' && have.text === want;
   }
@@ -708,8 +776,11 @@ function stripComment(line: string): string {
     if (quote) {
       if (ch === quote) quote = '';
     } else if (ch === '"') quote = ch;
-    else if (ch === "'" && /^'(\\?.)'/.test(line.slice(i)) && !/AF$/i.test(line.slice(0, i).trimEnd())) {
-      i += line[i + 1] === '\\' ? 3 : 2;
+    else if (ch === "'" && !/AF$/i.test(line.slice(0, i).trimEnd())) {
+      // a character constant, or a string in single quotes
+      const character = CHARACTER.exec(line.slice(i));
+      if (character) i += character[0].length - 1;
+      else quote = ch;
     } else if (ch === ';') return line.slice(0, i);
   }
   return line;
