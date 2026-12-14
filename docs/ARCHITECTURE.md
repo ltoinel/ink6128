@@ -105,7 +105,7 @@ scripts/
 ├── language-pages.ts     Vite plugin: one translated static page per language (/fr/…)
 ├── structured-data.ts    The JSON-LD of each page: WebApplication and the help's FAQPage
 ├── llms.ts               Vite plugin: /llms.txt and /llms-full.txt, the help in Markdown
-├── service-worker.ts     Vite plugin: writes the build's id in dist/sw.js (its cache name)
+├── service-worker.ts     Vite plugin: writes the build's id (its cache name) and assets in dist/sw.js
 ├── html-tree.ts          A small HTML reader for the scripts (no DOM)
 ├── disk-watch.ts         Vite plugin, dev server only: rebuilds a disc of disks/ when
 │                         a file of it is saved, and the page boots it again
