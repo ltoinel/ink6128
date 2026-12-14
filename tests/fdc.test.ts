@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseDsk } from '../src/disk/dsk';
+import { serializeDsk } from '../src/disk/dsk-writer';
 import { BYTE_US, Fdc, REVOLUTION_US, type HeadStep } from '../src/disk/fdc';
 import { amsdosTrack, buildExtendedDsk, type TrackSpec } from './helpers/dsk-builder';
 
@@ -431,6 +432,101 @@ describe('Fdc', () => {
     transfer(READ_DATA, 0xc1, 0xc1);
     fdc.writeData(0x12); // ignored during a read
     expect(readBytes().length).toBe(512);
+  });
+
+  it('writes every sector over deleted data marks, and leaves normal marks', () => {
+    insert([[[numbered(1, { st2: 0x40 }), numbered(2, { st2: 0x40 }), numbered(3, { st2: 0x40 })]]]);
+    transfer(WRITE_DATA, 1, 3);
+    writeBytes(1536, () => 0x55);
+    // Ends at EOT as any multi-sector write on a CPC, without Control Mark.
+    expect(results()).toEqual([0x40, 0x80, 0x00, 0, 0, 4, 2]);
+    expect(fdc.disk()?.tracks[0][0].sectors.map((s) => [s.st2, s.data[0]])).toEqual([
+      [0, 0x55],
+      [0, 0x55],
+      [0, 0x55],
+    ]);
+    transfer(READ_DATA, 1, 3);
+    expect(readBytes()).toHaveLength(1536);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x80, 0x00]);
+  });
+
+  it('writes deleted data marks over normal sectors without stopping', () => {
+    transfer(WRITE_DELETED, 0xc1, 0xc3);
+    writeBytes(1536, () => 0);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x80, 0x00]);
+    expect(fdc.disk()?.tracks[0][0].sectors.map((s) => s.st2)).toEqual([0x40, 0x40, 0x40]);
+  });
+
+  it('replaces a sector recorded with a data CRC error, which then reads without error', () => {
+    insert([[[numbered(1, { st1: 0x20, st2: 0x20 }), numbered(2)]]]);
+    transfer(WRITE_DATA, 1, 2);
+    writeBytes(1024, () => 7);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x80, 0x00]);
+    transfer(READ_DATA, 1, 2);
+    expect(readBytes()).toHaveLength(1024);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x80, 0x00]);
+  });
+
+  it('does not write a sector whose ID field has a CRC error', () => {
+    insert([[[numbered(1, { st1: 0x20 })]]]);
+    transfer(WRITE_DATA, 1, 1);
+    writeBytes(512, () => 7);
+    expect(results().slice(0, 2)).toEqual([0x40, 0x20]);
+  });
+
+  it('reads the whole track with Read Track despite a CRC error, and reports it', () => {
+    insert([[[numbered(5), numbered(3, { st1: 0x20, st2: 0x20 }), numbered(9)]]]);
+    transfer(READ_TRACK, 1, 0xff);
+    const data = readBytes();
+    expect([data.length, data[1024]]).toEqual([1536, 9]);
+    expect(results().slice(0, 3)).toEqual([0x40, 0x80 | 0x20, 0x20]);
+  });
+
+  it('keeps one seek end per drive, however many seeks were made', () => {
+    for (let track = 1; track <= 5; track++) send(SEEK, 0, track);
+    send(SEEK, 1, 2);
+    send(SEEK, 0, 6);
+    send(SENSE_INTERRUPT);
+    expect(results()).toEqual([0x20, 6]);
+    send(SENSE_INTERRUPT);
+    expect(results()).toEqual([0x20 | 0x40 | 0x08 | 1, 2]); // drive B is empty
+    send(SENSE_INTERRUPT);
+    expect(results()).toEqual([0x80]);
+  });
+
+  it('gives up Recalibrate after 77 steps with Equipment Check, as the µPD765 does', () => {
+    const steps: HeadStep[] = [];
+    fdc.onHeadStep = (step) => steps.push(step);
+    send(SEEK, 0, 79);
+    send(SENSE_INTERRUPT);
+    results();
+    send(RECALIBRATE, 0);
+    send(SENSE_INTERRUPT);
+    expect(results()).toEqual([0x40 | 0x20 | 0x10, 2]);
+    send(RECALIBRATE, 0);
+    send(SENSE_INTERRUPT);
+    expect(results()).toEqual([0x20, 0]);
+    expect(steps.map((step) => step.tracks)).toEqual([79, 77, 2]);
+  });
+
+  it('answers commands on an image without tracks as on an unformatted disc', () => {
+    fdc.insert(parseDsk(buildExtendedDsk([[]])));
+    send(READ_ID, 0);
+    expect(results().slice(0, 2)).toEqual([0x40, 0x01]);
+    transfer(READ_DATA, 0xc1, 0xc1);
+    expect(results().slice(0, 2)).toEqual([0x40, 0x01]);
+  });
+
+  it('keeps a formatted track within what a double density track holds', () => {
+    // N=8 (32 KB) asked for 255 sectors: 29 IDs fit in a .DSK track, 6250 bytes on the disc.
+    send(FORMAT, 0, 8, 0xff, 0x52, 0xe5);
+    for (let r = 0; r < 0xff; r++) send(0, 0, r, 8);
+    expect(results().slice(0, 3)).toEqual([0, 0, 0]);
+    const sectors = fdc.disk()?.tracks[0][0].sectors ?? [];
+    expect(sectors).toHaveLength(29);
+    expect(sectors.reduce((total, s) => total + s.data.length, 0)).toBe(6250);
+    const disk = fdc.disk();
+    if (disk) expect(serializeDsk(disk).length).toBeGreaterThan(0x100);
   });
 
   it('returns to idle on reset', () => {

@@ -10,6 +10,8 @@ import {
   type TrackSpec,
 } from './helpers/dsk-builder';
 
+const numbered = (r: number, data = new Uint8Array(512).fill(r)): TrackSpec[number] => ({ r, data });
+
 /** A disk whose directory (first sector of the directory track) lists the given entries. */
 function diskWithFiles(format: 'data' | 'system', ...entries: Uint8Array[]): Uint8Array {
   const first = format === 'data' ? 0xc1 : 0x41;
@@ -70,6 +72,48 @@ describe('parseDsk', () => {
     const badSides = bytes.slice();
     badSides[0x31] = 3;
     expect(() => parseDsk(badSides)).toThrow(/sides/);
+  });
+
+  it('rejects a file that stops inside the header', () => {
+    const header = new TextEncoder().encode('MV - CPC');
+    expect(() => parseDsk(header)).toThrow(/Truncated disk image header/);
+    expect(() => parseDsk(blankDataDisk().subarray(0, 0x80))).toThrow(/Truncated/);
+  });
+
+  it('rejects a track table longer than the header, and too many sectors', () => {
+    const tooManyTracks = blankDataDisk();
+    tooManyTracks[0x30] = 0xff;
+    expect(() => parseDsk(tooManyTracks)).toThrow(/Too many tracks/);
+    const tooManySectors = blankDataDisk();
+    tooManySectors[0x100 + 0x15] = 30;
+    expect(() => parseDsk(tooManySectors)).toThrow(/Too many sectors/);
+  });
+
+  it('rejects sector data that runs past its track', () => {
+    const bytes = buildExtendedDsk([[[{ r: 1 }]]]);
+    bytes[0x100 + 0x18 + 7] = 0x10; // stored length &1000 in a &300-byte track
+    expect(() => parseDsk(bytes)).toThrow(/Truncated sector data/);
+  });
+
+  it('reads an EXTENDED sector stored with no data, without taking the next ones', () => {
+    const bytes = buildExtendedDsk([[[numbered(1, new Uint8Array(0)), numbered(2), numbered(3)]]]);
+    const [a, b, c] = parseDsk(bytes).tracks[0][0].sectors;
+    expect([a.data.length, b.data[0], c.data[0]]).toEqual([0, 2, 3]);
+  });
+
+  it('accepts a standard image whose last track stops after its last sector', () => {
+    const tracks = [amsdosTrack(0xc1), amsdosTrack(0xc1)];
+    const full = buildStandardDsk(tracks);
+    // Declare a longer track size, as some tools do: the last track is then short.
+    full[0x32] = 0x00;
+    full[0x33] = 0x14;
+    const twoTracks = new Uint8Array(0x100 + 0x1400 + 0x1300);
+    twoTracks.set(full.subarray(0, 0x100));
+    twoTracks.set(full.subarray(0x100, 0x1400), 0x100);
+    twoTracks.set(full.subarray(0x1400, 0x2700), 0x1500);
+    const disk = parseDsk(twoTracks);
+    expect(disk.tracks[0][1].sectors[8].data.length).toBe(512);
+    expect(() => parseDsk(twoTracks.subarray(0, twoTracks.length - 1))).toThrow(/Truncated sector data/);
   });
 
   it('computes sector sizes from the size code', () => {

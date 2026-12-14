@@ -11,9 +11,11 @@ export interface Sector {
   readonly h: number;
   readonly r: number;
   readonly n: number;
-  /** FDC status registers 1 and 2 recorded when the disk was dumped. */
-  readonly st1: number;
-  /** Rewritten when the sector is written with or without a deleted data mark. */
+  /**
+   * FDC status registers 1 and 2 recorded when the disk was dumped. A write
+   * clears the recorded errors and sets or clears the deleted data mark.
+   */
+  st1: number;
   st2: number;
   data: Uint8Array;
   /**
@@ -43,6 +45,14 @@ const SECTOR_INFO_SIZE = 8;
 const STANDARD_SIGNATURE = 'MV - CPC';
 const EXTENDED_SIGNATURE = 'EXTENDED CPC DSK';
 const TRACK_SIGNATURE = 'Track-Info';
+/** The EXTENDED track size table starts at &34 and fills the rest of the 256-byte header. */
+const TRACK_SIZE_TABLE = 0x34;
+export const MAX_TRACK_ENTRIES = DISK_INFO_SIZE - TRACK_SIZE_TABLE;
+/** The 256-byte track header holds the IDs of at most 29 sectors (8 bytes each from &18). */
+export const MAX_SECTORS_PER_TRACK = (TRACK_INFO_SIZE - SECTOR_INFO_OFFSET) / SECTOR_INFO_SIZE;
+/** EXTENDED track sizes are one byte, in units of 256 bytes: at most &FF00 bytes. */
+export const TRACK_SIZE_UNIT = 0x100;
+export const MAX_TRACK_SIZE = 0xff * TRACK_SIZE_UNIT;
 
 /** Size in bytes of a sector of size code n (128 << n), capped as on the µPD765. */
 export function sectorSize(n: number): number {
@@ -53,27 +63,34 @@ function ascii(bytes: Uint8Array, start: number, length: number): string {
   return String.fromCharCode(...bytes.subarray(start, start + length));
 }
 
-/** Parses a .DSK file. Throws if the data is not a CPC disk image. */
+/** Parses a .DSK file. Throws if the data is not a CPC disk image, or a damaged one. */
 export function parseDsk(bytes: Uint8Array): DiskImage {
   const extended = ascii(bytes, 0, EXTENDED_SIGNATURE.length) === EXTENDED_SIGNATURE;
   if (!extended && ascii(bytes, 0, STANDARD_SIGNATURE.length) !== STANDARD_SIGNATURE) {
     throw new Error('Not a CPC disk image (.DSK)');
   }
+  if (bytes.length < DISK_INFO_SIZE) throw new Error('Truncated disk image header');
   const trackCount = bytes[0x30];
   const sides = bytes[0x31];
   if (sides < 1 || sides > 2) throw new Error(`Unsupported number of sides: ${sides}`);
+  const entries = trackCount * sides;
+  if (extended && entries > MAX_TRACK_ENTRIES)
+    throw new Error(`Too many tracks in disk image: ${trackCount}`);
   const standardTrackSize = bytes[0x32] | (bytes[0x33] << 8);
 
   const tracks: Track[][] = Array.from({ length: sides }, () => []);
   let offset = DISK_INFO_SIZE;
-  for (let index = 0; index < trackCount * sides; index++) {
-    const size = extended ? bytes[0x34 + index] << 8 : standardTrackSize;
+  for (let index = 0; index < entries; index++) {
+    const size = extended ? bytes[TRACK_SIZE_TABLE + index] * TRACK_SIZE_UNIT : standardTrackSize;
     const side = index % sides;
     if (size === 0) {
       tracks[side].push({ sectors: [] });
       continue;
     }
-    if (offset + size > bytes.length) throw new Error('Truncated disk image');
+    // The last track may stop short of its declared size, as long as its
+    // sectors' data is all there (parseTrack checks it).
+    const last = index === entries - 1;
+    if (offset + size > bytes.length && !last) throw new Error('Truncated disk image');
     tracks[side].push(parseTrack(bytes.subarray(offset, offset + size), extended));
     offset += size;
   }
@@ -81,18 +98,23 @@ export function parseDsk(bytes: Uint8Array): DiskImage {
 }
 
 function parseTrack(block: Uint8Array, extended: boolean): Track {
+  if (block.length < TRACK_INFO_SIZE) throw new Error('Truncated disk image');
   if (ascii(block, 0, TRACK_SIGNATURE.length) !== TRACK_SIGNATURE) {
     throw new Error('Corrupted track header in disk image');
   }
   const count = block[0x15];
+  if (count > MAX_SECTORS_PER_TRACK)
+    throw new Error(`Too many sectors in a track of the disk image: ${count}`);
   const sectors: Sector[] = [];
   let dataOffset = TRACK_INFO_SIZE;
   for (let i = 0; i < count; i++) {
     const info = SECTOR_INFO_OFFSET + i * SECTOR_INFO_SIZE;
     const n = block[info + 3];
-    const storedLength = extended ? block[info + 6] | (block[info + 7] << 8) : 0;
-    // Standard images store every sector with the track's sector size.
-    const length = storedLength || sectorSize(extended ? n : block[0x14]);
+    // EXTENDED images give each sector's stored length; 0 means the sector
+    // has no data stored (Caprice32 reads it so). Standard images store every
+    // sector with the track's sector size.
+    const length = extended ? block[info + 6] | (block[info + 7] << 8) : sectorSize(block[0x14]);
+    if (dataOffset + length > block.length) throw new Error('Truncated sector data in disk image');
     const stored = block.slice(dataOffset, dataOffset + length);
     const copies = weakCopies(stored, n);
     sectors.push({
