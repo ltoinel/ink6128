@@ -315,6 +315,22 @@ describe('the BASIC files of drive A in the editor', () => {
     expect(basicFiles(disk)).toEqual(['ASC', 'GAME.PRG', 'SECRET']);
   });
 
+  it('lists files of unusual names and leaves out a file it cannot read', () => {
+    const disk = createBlankDisk();
+    writeFile(disk, 'A.BAS', Uint8Array.of(0x41));
+    writeFile(disk, 'BROKEN.BAS', Uint8Array.of(0x41));
+    writeFile(disk, 'MENU.BAS', Uint8Array.of(0x41));
+    const directory = disk.tracks[0][0].sectors[0].data;
+    // Names another tool may write, which AMSDOS's own SAVE refuses.
+    directory.set(
+      Array.from('A+', (c) => c.charCodeAt(0)),
+      1,
+    );
+    // A block pointer beyond the 180 blocks of a DATA disc.
+    directory[32 + 16] = 200;
+    expect(basicFiles(disk)).toEqual(['A+.BAS', 'MENU.BAS']);
+  });
+
   it('keeps a file without extension under its name when saved back', () => {
     expect(fileName('ASC')).toBe('ASC.');
     expect(fileName('P.BAS')).toBe('P.BAS');

@@ -12,13 +12,20 @@ const PROTECTED = 0x01;
 /**
  * The BASIC files of a disc the editor can open, in alphabetical order: files
  * whose AMSDOS header says BASIC, and ASCII files named .BAS or without an
- * extension (SAVE"NAME",A writes NAME without one).
+ * extension (SAVE"NAME",A writes NAME without one). A file that cannot be read
+ * (a corrupted directory entry) is left out rather than hiding the others.
  */
 export function basicFiles(disk: DiskImage | undefined): string[] {
   if (!disk) return [];
   return listFiles(disk)
     .filter((name) => {
-      const { header } = fileContents(readFile(disk, fileName(name)) ?? new Uint8Array());
+      let file: Uint8Array | undefined;
+      try {
+        file = readFile(disk, fileName(name));
+      } catch {
+        return false;
+      }
+      const { header } = fileContents(file ?? new Uint8Array());
       if (header) return (header.type & ~PROTECTED) === FILE_TYPE.basic;
       return name.endsWith(BASIC_EXTENSION) || !name.includes('.');
     })
