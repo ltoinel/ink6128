@@ -379,7 +379,13 @@ class EditorPanel {
 
   private listDisc(): void {
     const disk = this.actions.disk();
-    const files = basicFiles(disk);
+    let files: string[] = [];
+    try {
+      files = basicFiles(disk);
+    } catch (error) {
+      // A disc whose directory cannot be read: say why under the editor and list nothing.
+      this.fail(error);
+    }
     const empty = disk
       ? { text: t('editor.noBasicFile'), hint: t('editor.noBasicFile.hint') }
       : { text: t('editor.noDisc'), hint: t('editor.noDisc.hint') };

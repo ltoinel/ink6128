@@ -18,9 +18,15 @@ const DELETED = 0xe5;
 const EOF = 0x1a;
 const HEADER_SIZE = 128;
 
+/**
+ * The two formats of AMSDOS's fixed disc parameter blocks. `blocks` is DSM + 1
+ * (DATA: DSM 179, SYSTEM: DSM 170): AMSDOS uses no other block, whatever the
+ * image's track count, so a block number always fits the one-byte pointers of a
+ * directory entry (CP/M 2.2 switches to 16-bit pointers only when DSM > 255).
+ */
 const LAYOUT = {
-  data: { firstSector: 0xc1, reservedTracks: 0 },
-  system: { firstSector: 0x41, reservedTracks: 2 },
+  data: { firstSector: 0xc1, reservedTracks: 0, blocks: 180 },
+  system: { firstSector: 0x41, reservedTracks: 2, blocks: 171 },
 } as const;
 
 /** File types of the AMSDOS header (bit 0 of the type byte marks a protected file). */
@@ -46,15 +52,20 @@ function layout(disk: DiskImage): (typeof LAYOUT)[keyof typeof LAYOUT] {
   return LAYOUT[format];
 }
 
-/** Number of 1K blocks available for directory and files. */
+/** Number of 1K blocks available for directory and files: the DPB's, or fewer on a shorter image. */
 function blockCount(disk: DiskImage): number {
-  const { reservedTracks } = layout(disk);
-  return Math.floor(((disk.trackCount - reservedTracks) * SECTORS_PER_TRACK * SECTOR_SIZE) / BLOCK_SIZE);
+  const { reservedTracks, blocks } = layout(disk);
+  const onImage = Math.floor(
+    ((disk.trackCount - reservedTracks) * SECTORS_PER_TRACK * SECTOR_SIZE) / BLOCK_SIZE,
+  );
+  return Math.min(blocks, onImage);
 }
 
 function sectorOf(disk: DiskImage, logical: number): Sector {
   const { firstSector, reservedTracks } = layout(disk);
-  const track = disk.tracks[0][reservedTracks + Math.floor(logical / SECTORS_PER_TRACK)];
+  const cylinder = reservedTracks + Math.floor(logical / SECTORS_PER_TRACK);
+  const track = disk.tracks[0].at(cylinder);
+  if (!track) throw new Error(`Track ${cylinder} missing`);
   const r = firstSector + (logical % SECTORS_PER_TRACK);
   const sector = track.sectors.find((s) => s.r === r);
   if (!sector) throw new Error(`Sector &${r.toString(16)} missing`);
@@ -63,6 +74,7 @@ function sectorOf(disk: DiskImage, logical: number): Sector {
 
 /** Reads or writes 1K block n (two 512-byte sectors). */
 function blockSectors(disk: DiskImage, block: number): [Sector, Sector] {
+  if (block >= blockCount(disk)) throw new Error(`Corrupted directory: block ${block} is beyond the disc`);
   return [sectorOf(disk, block * 2), sectorOf(disk, block * 2 + 1)];
 }
 
@@ -94,8 +106,41 @@ function directoryName(name: string): number[] {
   return Array.from(base.padEnd(8) + extension.padEnd(3), (c) => c.charCodeAt(0));
 }
 
-function entryMatches(dir: Uint8Array, offset: number, name: number[]): boolean {
-  return dir[offset] !== DELETED && name.every((c, i) => (dir[offset + 1 + i] & 0x7f) === c);
+/**
+ * A file name as a key: upper case, without the final dot of a name without
+ * extension ("asc." gives "ASC"), as listFiles shows it.
+ */
+function nameKey(name: string): string {
+  const upper = name.toUpperCase();
+  return upper.endsWith('.') ? upper.slice(0, -1) : upper;
+}
+
+/**
+ * The directory entries of a file, found by the name listFiles shows for their
+ * raw bytes (bit 7 holds attributes), so any name the disc lists can be read,
+ * even one AMSDOS's own SAVE refuses (`A+.BAS`, a space in the name).
+ */
+function entriesOf(dir: Uint8Array, name: string): number[] {
+  const key = nameKey(name);
+  const offsets: number[] = [];
+  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
+    if (dir[offset] === DELETED) continue;
+    const chars = Array.from(dir.subarray(offset + 1, offset + 12), (byte) =>
+      String.fromCharCode(byte & 0x7f),
+    );
+    const base = chars.slice(0, 8).join('').trimEnd();
+    const extension = chars.slice(8).join('').trimEnd();
+    if (nameKey(extension ? `${base}.${extension}` : base) === key) offsets.push(offset);
+  }
+  return offsets;
+}
+
+function freeEntries(dir: Uint8Array): number[] {
+  const offsets: number[] = [];
+  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
+    if (dir[offset] === DELETED) offsets.push(offset);
+  }
+  return offsets;
 }
 
 function usedBlocks(dir: Uint8Array): Set<number> {
@@ -165,16 +210,23 @@ export function fileContents(file: Uint8Array): FileContents {
 /**
  * Writes a file to an AMSDOS disc, replacing a file of the same name.
  * Without a header, the file is a plain ASCII file (as saved with SAVE"name",A).
+ * A file that does not fit leaves the disc as it was, old copy included.
  */
 export function writeFile(disk: DiskImage, name: string, data: Uint8Array, header?: AmsdosHeader): void {
   const entryName = directoryName(name);
-  deleteFile(disk, name);
   const contents = header ? concat(amsdosHeader(name, data.length, header), data) : asciiFile(data);
   const dir = directory(disk);
+  // The old copy is dropped from this copy of the directory only, so its blocks
+  // and entries count as free without touching the disc before the checks.
+  for (const offset of entriesOf(dir, name)) dir[offset] = DELETED;
   const used = usedBlocks(dir);
   const free = Array.from({ length: blockCount(disk) }, (_, b) => b).filter((b) => !used.has(b));
   const blocksNeeded = Math.max(1, Math.ceil(contents.length / BLOCK_SIZE));
   if (blocksNeeded > free.length) throw new Error(`Disc full: ${name} needs ${blocksNeeded}K`);
+  const entries = freeEntries(dir);
+  if (Math.ceil(blocksNeeded / BLOCKS_PER_EXTENT) > entries.length) {
+    throw new Error(`Directory full (${DIRECTORY_ENTRIES} entries)`);
+  }
   const blocks = free.slice(0, blocksNeeded);
   blocks.forEach((block, i) => {
     const chunk = new Uint8Array(BLOCK_SIZE).fill(EOF);
@@ -183,16 +235,21 @@ export function writeFile(disk: DiskImage, name: string, data: Uint8Array, heade
       sector.data = chunk.slice(half * SECTOR_SIZE, (half + 1) * SECTOR_SIZE);
     });
   });
-  writeExtents(dir, entryName, blocks, Math.ceil(contents.length / RECORD_SIZE));
+  writeExtents(dir, entries, entryName, blocks, Math.ceil(contents.length / RECORD_SIZE));
   writeDirectory(disk, dir);
 }
 
-function writeExtents(dir: Uint8Array, name: number[], blocks: number[], records: number): void {
-  const extents = Math.max(1, Math.ceil(blocks.length / BLOCKS_PER_EXTENT));
+/** Fills free directory entries (enough of them, as writeFile checks) with the file's extents. */
+function writeExtents(
+  dir: Uint8Array,
+  free: number[],
+  name: number[],
+  blocks: number[],
+  records: number,
+): void {
+  const extents = Math.ceil(blocks.length / BLOCKS_PER_EXTENT);
   for (let extent = 0; extent < extents; extent++) {
-    let offset = 0;
-    while (offset < dir.length && dir[offset] !== DELETED) offset += ENTRY_SIZE;
-    if (offset >= dir.length) throw new Error('Directory full (64 entries)');
+    const offset = free[extent];
     const entry = new Uint8Array(ENTRY_SIZE);
     entry.set(name, 1);
     entry[12] = extent;
@@ -204,22 +261,18 @@ function writeExtents(dir: Uint8Array, name: number[], blocks: number[], records
 
 /** Removes a file; does nothing if it does not exist. */
 export function deleteFile(disk: DiskImage, name: string): void {
-  const entryName = directoryName(name);
   const dir = directory(disk);
-  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
-    if (entryMatches(dir, offset, entryName)) dir[offset] = DELETED;
-  }
+  for (const offset of entriesOf(dir, name)) dir[offset] = DELETED;
   writeDirectory(disk, dir);
 }
 
-/** Reads a file back: its raw contents (header included), or undefined if absent. */
+/**
+ * Reads a file back: its raw contents (header included), or undefined if absent.
+ * Throws "Corrupted directory" when one of its entries points beyond the disc.
+ */
 export function readFile(disk: DiskImage, name: string): Uint8Array | undefined {
-  const entryName = directoryName(name);
   const dir = directory(disk);
-  const extents: { extent: number; offset: number }[] = [];
-  for (let offset = 0; offset < dir.length; offset += ENTRY_SIZE) {
-    if (entryMatches(dir, offset, entryName)) extents.push({ extent: dir[offset + 12], offset });
-  }
+  const extents = entriesOf(dir, name).map((offset) => ({ extent: dir[offset + 12], offset }));
   if (extents.length === 0) return undefined;
   extents.sort((a, b) => a.extent - b.extent);
   const parts: Uint8Array[] = [];
