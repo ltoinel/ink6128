@@ -50,6 +50,12 @@ describe('Crtc', () => {
     crtc = new Crtc(sync);
   });
 
+  it('selects register 0 again on reset', () => {
+    crtc.selectRegister(12);
+    crtc.reset();
+    expect(crtc.selectedRegister).toBe(0);
+  });
+
   it('produces a 312-line, 50 Hz frame with the firmware settings', () => {
     clock(2 * FRAME);
     expect(sync.hsyncs).toBe(2 * LINES_PER_FRAME);

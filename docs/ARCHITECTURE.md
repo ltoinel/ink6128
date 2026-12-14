@@ -228,12 +228,15 @@ a label has the same name.
 "MV - SNA" snapshot every CPC emulator reads (`src/cpc/snapshot.ts`): the Z80 registers,
 interrupt mode and flip-flops, the Gate Array (pen, inks, mode and ROM configuration, its
 interrupt counter), the RAM banking and upper ROM, the CRTC and PSG registers with the one
-selected, the PPI ports, and the full 128K of RAM. Loading one resets the machine first,
-then sets those values. What the format has no field for is left out, and starts from its
-reset state:
+selected, the PPI ports (with the cassette motor), and the full 128K of RAM. A HALT in
+progress is saved as the address of the HALT, as other emulators do: it runs again on
+load, and the CPU waits for the next interrupt. Loading a state resets the machine first,
+then sets those values. The rest is not saved, and starts from its reset state; version 3
+defines fields for some of it (the CRTC counters, the interrupt request, the drive motor
+and tracks) that Ink6128 does not write or read yet:
 
-- the Z80's hidden state: the internal WZ (MEMPTR) register, a HALT in progress (the
-  program carries on after the HALT), an EI whose effect is pending, the level of /INT;
+- the Z80's hidden state: the internal WZ (MEMPTR) register, an EI whose effect is
+  pending, the level of /INT (a Gate Array interrupt not yet acknowledged is dropped);
 - the CRTC's counters (character, line, row, sync widths): the frame starts again at its
   top, so a picture split by raster tricks can take one frame to settle;
 - the PSG's tone, noise and envelope counters (the registers are kept, so the sound goes

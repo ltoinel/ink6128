@@ -178,9 +178,10 @@ export class Cpc implements Z80Bus, CrtcListener {
   }
 
   /**
-   * Before an I/O write takes effect, the screen catches up to the moment it
+   * Before an I/O access takes effect, the screen catches up to the moment it
    * happens within the instruction: palette and CRTC changes land on the
-   * right character, which raster effects rely on.
+   * right character, which raster effects rely on, and a read sees the VSYNC
+   * and CRTC status of that character.
    */
   private catchUpVideo(): void {
     if (this.busTimer.interrupt) return;
@@ -211,6 +212,8 @@ export class Cpc implements Z80Bus, CrtcListener {
 
   ioRead(port: number): number {
     this.busTimer.record('io', false, 0);
+    // The VSYNC on PPI port B and the CRTC status are read at the moment of the access.
+    this.catchUpVideo();
     let value = FLOATING_BUS;
     if ((port & A14) === 0) value &= this.crtcRead(portFunction(port));
     if ((port & A11) === 0) value &= this.ppi.read(portFunction(port));
