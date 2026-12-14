@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Bloblins shows its controls before each level (#149): the level's card lists the keys
+  (arrows, Space or Copy, 1 to 7 and Tab, - and +, P and F, Esc twice, the joystick), shows
+  the seven roles' icons with their keys and how many of each the level gives, and ends on
+  the hill of the title picture. The ground looks richer: pebbles in the earth, and a
+  frosting two lines thick with drips. The blobs read the ground as before, and every
+  level's recorded solution still wins.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added

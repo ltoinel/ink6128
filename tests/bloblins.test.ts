@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allLevels, CODE_LENGTH, packCells, parseLevel, unpackCells } from '../disks/bloblins/assets/levels';
-import { FIRST_HARD, FIRST_SOLID, mode0Byte, pixelPen } from '../disks/bloblins/assets/palette';
+import { FIRST_HARD, FIRST_SOLID, mode0Byte, PEN, pixelPen } from '../disks/bloblins/assets/palette';
 import { replayBytes, SOLUTIONS, type Move } from '../disks/bloblins/assets/solutions';
 import { maskedShape } from '../disks/bloblins/assets/sprites';
-import { pixelTable } from '../disks/bloblins/assets/terrain';
+import { DRIP_COLUMNS, DRIP_MASKS, pixelTable } from '../disks/bloblins/assets/terrain';
+import { titleScreen } from '../disks/bloblins/assets/title';
 import { buildGame, lineTable, RUN_AT } from '../disks/bloblins/build';
 import { CPU_CLOCK, type Cpc } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
@@ -154,6 +155,80 @@ describe('Bloblins', () => {
     expect(ram.subarray(symbol('palette'), end)).toEqual(
       game.code.subarray(symbol('palette') - RUN_AT, end - RUN_AT),
     );
+  });
+
+  it("shows the controls, the roles' keys and the level's roles on its card, over the title's hill", () => {
+    const cpc = bootBloblins();
+    const ram = cpc.memory.ram;
+    press(cpc, CpcKey.Space); // the card of level 1
+    const lines = lineTable();
+    /** The pens met in a text line (7 screen lines) of the card, from byte column x, w bytes wide. */
+    const pensIn = (y: number, x: number, w: number): Set<number> => {
+      const pens = new Set<number>();
+      for (let dy = 0; dy < 7; dy++)
+        for (let b = 0; b < w; b++) {
+          const byte = ram[0xc000 + lines[y + dy] + x + b];
+          pens.add(pixelPen(byte, 0)).add(pixelPen(byte, 1));
+        }
+      return pens;
+    };
+    const keysY = symbol('CARD_KEYS_Y');
+    const step = symbol('CARD_LINE_STEP');
+    const keyX = symbol('CARD_KEY_X');
+    const actionX = symbol('CARD_ACTION_X');
+    // seven lines of controls: the keys in yellow, what they do in white, then nothing
+    for (let k = 0; k < 7; k++) {
+      expect(pensIn(keysY + k * step, keyX, actionX - keyX)).toEqual(new Set([PEN.black, PEN.yellow]));
+      expect(pensIn(keysY + k * step, actionX, 80 - actionX)).toEqual(new Set([PEN.black, PEN.white]));
+    }
+    // nothing more down to the line under the controls
+    for (let y = keysY + 6 * step + 7; y < symbol('CARD_RULE3_Y'); y++)
+      expect(ram.subarray(0xc000 + lines[y], 0xc000 + lines[y] + 80).every((b) => b === 0)).toBe(true);
+    expect(pensIn(symbol('CARD_RULE3_Y'), symbol('CARD_RULE_X'), 1)).toContain(PEN.steelDark);
+    // the keys 1 to 7 under the roles' icons; level 1 gives melters only (the fifth role)
+    for (let role = 0; role < 7; role++) {
+      const x = symbol('CARD_ICON_X') + role * symbol('CARD_ICON_STEP');
+      expect(pensIn(symbol('CARD_ICON_Y'), x, 6).size).toBeGreaterThan(2);
+      expect(pensIn(symbol('CARD_DIGIT_Y'), x, 6)).toEqual(new Set([PEN.black, PEN.yellow]));
+      expect(pensIn(symbol('CARD_COUNT_Y'), x, 6)).toEqual(
+        new Set([PEN.black, role === 4 ? PEN.white : PEN.steel]),
+      );
+    }
+    // the bottom of the card is the title picture's hill, byte for byte
+    const title = titleScreen();
+    for (let i = 0; i < symbol('CARD_SCENE_LINES'); i++) {
+      const from = lines[symbol('CARD_SCENE_FROM') + i];
+      const to = 0xc000 + lines[symbol('CARD_SCENE_Y') + i];
+      expect(ram.subarray(to, to + 80)).toEqual(title.subarray(from, from + 80));
+    }
+  });
+
+  it('frosts the top of the earth two lines thick, with drips, and leaves the rest of the ground as it was', () => {
+    expect(DRIP_MASKS[0]).toEqual(Array(DRIP_COLUMNS).fill(0xff));
+    for (const masks of DRIP_MASKS) {
+      expect(masks).toHaveLength(DRIP_COLUMNS);
+      for (const m of masks) expect([0x00, 0x55, 0xaa, 0xff]).toContain(m);
+    }
+    const cpc = bootBloblins();
+    const ram = cpc.memory.ram;
+    startLevel(cpc);
+    const master = symbol('MASTER');
+    const pen = (x: number, y: number): number => pixelPen(ram[master + y * 80 + (x >> 1)], x & 1);
+    // level 1: a long slab of earth; under each top pixel of earth, how many lines are frosted
+    const depths: number[] = [];
+    for (let x = 0; x < 160; x++) {
+      let y = 0;
+      while (y < 160 && pen(x, y) < FIRST_SOLID) y++;
+      if (y === 160 || pen(x, y) !== PEN.earthLight) continue;
+      let depth = 0;
+      while (pen(x, y + depth) === PEN.earthLight) depth++;
+      depths.push(depth);
+      // under the frosting, the earth goes on: frosting and earth are both soft ground
+      expect([PEN.earth, PEN.earthDark]).toContain(pen(x, y + depth));
+    }
+    expect(depths.length).toBeGreaterThan(100);
+    expect(Math.min(...depths)).toBe(2);
+    expect(Math.max(...depths)).toBe(1 + DRIP_MASKS.length);
   });
 
   it('keeps a steady pace with 40 blobs out: 50 frames, 16 or 17 updates', () => {
