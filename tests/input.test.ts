@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CpcKey, KeyboardMatrix } from '../src/cpc/keyboard';
-import { KeyboardInput, pageKeepsKey, type KeyEventLike } from '../src/input';
+import { CpcKey, KeyboardMatrix, charToCpc } from '../src/cpc/keyboard';
+import {
+  KeyboardInput,
+  composesCharacter,
+  isEditable,
+  pageKeepsDrop,
+  pageKeepsKey,
+  type KeyEventLike,
+} from '../src/input';
 
 interface TestEvent extends KeyEventLike {
   prevented: boolean;
@@ -171,6 +178,124 @@ describe('KeyboardInput', () => {
     input.keyUp(event('ArrowUp', 'ArrowUp'));
     ticks(1);
     expect(isDown(CpcKey.A)).toBe(true);
+  });
+
+  it('releases the keystroke being typed even when the user then holds a key', () => {
+    input.typeText('ab');
+    ticks(1);
+    expect(isDown(CpcKey.A)).toBe(true);
+    input.keyDown(event('ArrowUp', 'ArrowUp'));
+    ticks(10);
+    expect(isDown(CpcKey.A)).toBe(false);
+    expect(isDown(CpcKey.B)).toBe(false);
+    input.keyUp(event('ArrowUp', 'ArrowUp'));
+    ticks(1);
+    expect(isDown(CpcKey.B)).toBe(true);
+  });
+
+  describe('AltGr and Option', () => {
+    const altGraph =
+      (state: boolean) =>
+      (key: string): boolean =>
+        key === 'AltGraph' && state;
+    const allUp = (): void => {
+      for (let line = 0; line < 10; line++) expect(matrix.read(line)).toBe(0xff);
+    };
+
+    it('types a character composed with AltGr on Windows, without CONTROL or COPY', () => {
+      // Windows sends AltGr as a ControlLeft, then an AltRight carrying the AltGraph state.
+      input.keyDown(event('ControlLeft', 'Control', { ctrlKey: true }));
+      expect(isDown(CpcKey.Control)).toBe(true);
+      const modifiers = { ctrlKey: true, altKey: true, getModifierState: altGraph(true) };
+      const altGr = event('AltRight', 'AltGraph', modifiers);
+      input.keyDown(altGr);
+      expect(altGr.prevented).toBe(true);
+      expect(isDown(CpcKey.Control)).toBe(false);
+      expect(isDown(CpcKey.Copy)).toBe(false);
+      // The auto-repeat of AltGr must not press anything either.
+      input.keyDown(event('AltRight', 'AltGraph', { ...modifiers, repeat: true }));
+      input.keyDown(event('ControlLeft', 'Control', { ...modifiers, repeat: true }));
+      // AZERTY: AltGr+0 gives @.
+      input.keyDown(event('Digit0', '@', modifiers));
+      const at = charToCpc('@');
+      expect(at && isDown(at.key)).toBe(true);
+      expect(isDown(CpcKey.Shift)).toBe(at?.shift);
+      expect(isDown(CpcKey.Control)).toBe(false);
+      expect(isDown(CpcKey.Copy)).toBe(false);
+      ticks(5);
+      input.keyUp(event('Digit0', '@'));
+      input.keyUp(event('AltRight', 'AltGraph'));
+      input.keyUp(event('ControlLeft', 'Control'));
+      allUp();
+      // Ctrl is CONTROL again once AltGr is released.
+      input.keyDown(event('ControlLeft', 'Control', { ctrlKey: true }));
+      expect(isDown(CpcKey.Control)).toBe(true);
+    });
+
+    it('types a character composed with Option on macOS, without COPY', () => {
+      input.keyDown(event('AltLeft', 'Alt', { altKey: true }));
+      expect(isDown(CpcKey.Copy)).toBe(true);
+      // French Mac: Option+( gives {.
+      input.keyDown(event('Digit5', '{', { altKey: true }));
+      const brace = charToCpc('{');
+      expect(brace && isDown(brace.key)).toBe(true);
+      expect(isDown(CpcKey.Copy)).toBe(false);
+      ticks(5);
+      input.keyUp(event('Digit5', '{'));
+      input.keyDown(event('AltLeft', 'Alt', { altKey: true, repeat: true }));
+      expect(isDown(CpcKey.Copy)).toBe(false);
+      input.keyUp(event('AltLeft', 'Alt'));
+      allUp();
+    });
+
+    it('types a character composed with AltGr on Linux, without COPY', () => {
+      input.keyDown(event('AltRight', 'AltGraph', { getModifierState: altGraph(true) }));
+      expect(isDown(CpcKey.Copy)).toBe(false);
+      input.keyDown(event('Digit7', '|', { getModifierState: altGraph(true) }));
+      const bar = charToCpc('|');
+      expect(bar && isDown(bar.key)).toBe(true);
+      expect(isDown(CpcKey.Copy)).toBe(false);
+    });
+
+    it('keeps CONTROL with a letter, and COPY with Alt alone or with a letter', () => {
+      input.keyDown(event('ControlLeft', 'Control', { ctrlKey: true }));
+      input.keyDown(event('KeyA', 'a', { ctrlKey: true, getModifierState: altGraph(false) }));
+      expect(isDown(CpcKey.Control)).toBe(true);
+      expect(isDown(CpcKey.A)).toBe(true);
+      input.releaseAll();
+      // CTRL+SHIFT+ESC, the CPC's reset.
+      input.keyDown(event('ShiftLeft', 'Shift'));
+      input.keyDown(event('ControlLeft', 'Control', { ctrlKey: true }));
+      input.keyDown(event('Escape', 'Escape', { ctrlKey: true }));
+      expect([CpcKey.Shift, CpcKey.Control, CpcKey.Esc].every(isDown)).toBe(true);
+      input.releaseAll();
+      input.keyDown(event('AltLeft', 'Alt', { altKey: true }));
+      expect(isDown(CpcKey.Copy)).toBe(true);
+      input.keyDown(event('KeyQ', 'q', { altKey: true }));
+      expect(isDown(CpcKey.Copy)).toBe(true);
+      expect(isDown(CpcKey.Q)).toBe(true);
+    });
+
+    it('tells a composed character from a key chord', () => {
+      expect(composesCharacter(event('Digit0', '@', { getModifierState: altGraph(true) }))).toBe(true);
+      expect(composesCharacter(event('Digit5', '{', { altKey: true }))).toBe(true);
+      expect(composesCharacter(event('KeyA', 'a', { ctrlKey: true }))).toBe(false);
+      expect(composesCharacter(event('Digit1', '1', { altKey: true }))).toBe(false);
+      expect(composesCharacter(event('ArrowUp', 'ArrowUp', { altKey: true }))).toBe(false);
+    });
+  });
+
+  it('leaves paste and text drags in the fields of the page to them, and takes files', () => {
+    const field = { tagName: 'INPUT' } as unknown as EventTarget;
+    const editable = { tagName: 'DIV', isContentEditable: true } as unknown as EventTarget;
+    const canvas = { tagName: 'CANVAS' } as unknown as EventTarget;
+    expect(isEditable(field)).toBe(true);
+    expect(isEditable(editable)).toBe(true);
+    expect(isEditable(canvas)).toBe(false);
+    expect(isEditable(null)).toBe(false);
+    expect(pageKeepsDrop(field, ['text/plain'])).toBe(true);
+    expect(pageKeepsDrop(field, ['Files'])).toBe(false);
+    expect(pageKeepsDrop(canvas, ['text/plain'])).toBe(false);
   });
 
   it('releases everything on demand', () => {

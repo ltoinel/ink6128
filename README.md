@@ -118,20 +118,21 @@ game of the Disks screen.
 
 ### Keyboard
 
-| PC key                 | CPC key                                        |
-| ---------------------- | ---------------------------------------------- |
-| `Enter`                | RETURN                                         |
-| `Numpad Enter`         | ENTER                                          |
-| `Backspace` / `Delete` | DEL / CLR                                      |
-| `Esc`                  | ESC                                            |
-| `Alt`                  | COPY                                           |
-| `Ctrl`                 | CONTROL                                        |
-| Arrows                 | Cursor keys                                    |
-| Numpad `0`–`9`, `.`    | f0–f9, f.                                      |
-| `F12`                  | Pause / resume                                 |
-| `F2` / `F4`            | Save / restore the machine state               |
-| `F9` / `F7` / `F8`     | Debugger: break or continue / step / step over |
-| Arrows, `X`, `Z`       | Joystick (in joystick mode)                    |
+| PC key                     | CPC key                                        |
+| -------------------------- | ---------------------------------------------- |
+| `Enter`                    | RETURN                                         |
+| `Numpad Enter`             | ENTER                                          |
+| `Backspace` / `Delete`     | DEL / CLR                                      |
+| `Esc`                      | ESC                                            |
+| `Alt`                      | COPY                                           |
+| `Ctrl`                     | CONTROL                                        |
+| `AltGr` / `Option` + a key | The character it composes (`@`, `\|`, `{`...)  |
+| Arrows                     | Cursor keys                                    |
+| Numpad `0`–`9`, `.`        | f0–f9, f.                                      |
+| `F12`                      | Pause / resume                                 |
+| `F2` / `F4`                | Save / restore the machine state               |
+| `F9` / `F7` / `F8`         | Debugger: break or continue / step / step over |
+| Arrows, `X`, `Z`           | Joystick (in joystick mode)                    |
 
 Sound starts on the first click or key press (browsers block audio before that).
 

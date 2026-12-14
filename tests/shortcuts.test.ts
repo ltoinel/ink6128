@@ -47,6 +47,21 @@ describe('page shortcuts', () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
+  it('runs a toggle once while its key is held, and steps again on each repeat', () => {
+    const pause = vi.fn();
+    const step = vi.fn();
+    onShortcut('pause', pause);
+    onShortcut('debugStep', step);
+    const repeat = { ...keyEvent(SHORTCUTS.pause), repeat: true };
+    expect(dispatchShortcut(keyEvent(SHORTCUTS.pause))).toBe(true);
+    expect(dispatchShortcut(repeat)).toBe(true);
+    expect(repeat.preventDefault).toHaveBeenCalled();
+    expect(pause).toHaveBeenCalledOnce();
+    dispatchShortcut(keyEvent(SHORTCUTS.debugStep));
+    dispatchShortcut({ ...keyEvent(SHORTCUTS.debugStep), repeat: true });
+    expect(step).toHaveBeenCalledTimes(2);
+  });
+
   it('listens to key presses on a target', () => {
     const run = vi.fn();
     onShortcut('loadState', run);
