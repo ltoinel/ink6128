@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
 ### Changed
 
 - Bloblins shows its controls before each level (#149): the level's card lists the keys
@@ -412,7 +414,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/ltoinel/ink6128/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/ltoinel/ink6128/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/ltoinel/ink6128/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/ltoinel/ink6128/compare/v1.3.0...v1.4.0
