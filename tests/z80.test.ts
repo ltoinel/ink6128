@@ -133,6 +133,31 @@ describe('Z80 8-bit arithmetic and logic', () => {
     expect([rra.a, flag(rra, FLAG_C)]).toEqual([0x81, false]);
   });
 
+  // Patrik Rak (z80test): on a Zilog NMOS Z80, SCF and CCF set X/Y to
+  // ((Q ^ F) | A) & &28, where Q is F if the previous instruction changed the
+  // flags and 0 otherwise.
+  const XY = 0x28;
+  it.each<[string, number[][], number]>([
+    ['after a flag change, from A only', [[0x3e, 0x00], [0xfe, 0x28], [0x37]], 0], // LD A,0 ; CP &28 ; SCF
+    ['after a flag change, from A', [[0x3e, 0x28], [0xb7], [0x37]], XY], // LD A,&28 ; OR A ; SCF
+    ['after a load, from F and A', [[0x3e, 0x28], [0xb7], [0x3e, 0x00], [0x37]], XY], // ... LD A,0 ; SCF
+    ['after a load, CCF too', [[0x3e, 0x28], [0xb7], [0x3e, 0x00], [0x3f]], XY],
+    ['after SCF, from A only', [[0x3e, 0x28], [0xb7], [0x3e, 0x00], [0x37], [0x37]], 0],
+    ['after POP AF, from F and A', [[0x01, 0x28, 0x00], [0xc5], [0xf1], [0x37]], XY], // LD BC ; PUSH ; POP AF
+    ['after EX AF,AF, from F and A', [[0x3e, 0x28], [0xb7], [0x3e, 0x00], [0x08], [0x08], [0x37]], XY],
+    [
+      'after a wasted prefix, from F and A',
+      [
+        [0x3e, 0x00],
+        [0xfe, 0x28],
+        [0xdd, 0x37],
+      ],
+      XY,
+    ],
+  ])('sets SCF/CCF X/Y %s', (_name, program, expected) => {
+    expect(exec(...program).cpu.f & XY).toBe(expected);
+  });
+
   it('complements A and manipulates the carry flag', () => {
     expect(exec([0x3e, 0x0f], [0x2f]).cpu.a).toBe(0xf0);
     expect(flag(exec([0xb7], [0x37]).cpu, FLAG_C)).toBe(true);
@@ -401,6 +426,15 @@ describe('Z80 index registers', () => {
     expect(exec([0xfd, 0xdd, 0x21, 0x34, 0x12]).cpu.ix).toBe(0x1234);
   });
 
+  it('runs any number of prefixes, 4 T-states and one R increment per extra prefix', () => {
+    // A long chain used to recurse once per prefix and overflow the stack.
+    const prefixes = 20000;
+    const m = machine([...new Array<number>(prefixes - 1).fill(0xdd), 0xfd, 0x21, 0x34, 0x12]);
+    expect(m.run(1)).toBe(14 + 4 * (prefixes - 1)); // LD IY,nn takes 14
+    expect([m.cpu.iy, m.cpu.ix, m.cpu.pc]).toEqual([0x1234, 0xffff, prefixes + 3]);
+    expect(m.cpu.r).toBe((prefixes + 1) & 0x7f);
+  });
+
   it('ignores an index prefix in front of an ED instruction', () => {
     expect(exec([0x3e, 0x01], [0xdd, 0xed, 0x44]).cpu.a).toBe(0xff);
   });
@@ -456,6 +490,34 @@ describe('Z80 block instructions', () => {
     m.mem[0x1000] = 1;
     m.run(5);
     expect([flag(m.cpu, FLAG_Z), flag(m.cpu, FLAG_PV), m.cpu.hl]).toEqual([true, false, 0x1001]);
+  });
+
+  // David Banks' block instruction research: while a block instruction
+  // repeats, X/Y come from the high byte of PC (here &28: bits 5 and 3 set).
+  const XY = 0x28;
+  it('takes X/Y from PC while LDIR and CPIR repeat', () => {
+    const ldir = machine([0x3e, 0x00, ...pointers(0x1000, 0x2000, 2).flat(), 0xed, 0xb0], 0x2800);
+    ldir.run(5);
+    expect([ldir.cpu.pc, ldir.cpu.f & XY]).toEqual([0x280b, XY]);
+    ldir.run(1); // the last iteration keeps the flags of LDI (A + data = 0)
+    expect(ldir.cpu.f & XY).toBe(0);
+    const cpir = machine([0x3e, 0x09, ...pointers(0x1000, 0, 2).flat(), 0xed, 0xb1], 0x2800);
+    cpir.run(5);
+    expect([cpir.cpu.pc, cpir.cpu.f & XY]).toEqual([0x280b, XY]);
+  });
+
+  it.each<[string, number, number, number, number, number, number]>([
+    // name, opcode, HL, B, data, expected H, expected P/V
+    ['OTIR with a carry and data bit 7 set (B - 1)', 0xb3, 0x1000, 0x02, 0xff, 0, FLAG_PV],
+    ['OTIR with a carry and data bit 7 clear (B + 1)', 0xb3, 0x1080, 0x10, 0x7f, FLAG_H, 0],
+    ['OTIR without a carry', 0xb3, 0x1000, 0x04, 0xaa, 0, 0],
+    ['INIR with a carry and data bit 7 set (B - 1)', 0xb2, 0x2000, 0x02, 0xff, 0, 0],
+  ])('adjusts H and P/V while %s repeats', (_name, opcode, hl, b, data, h, pv) => {
+    const m = machine([0x21, hl & 0xff, hl >> 8, 0x01, 0x34, b, 0xed, opcode], 0x2800);
+    m.mem[hl] = data; // INIR reads &FF from the port instead
+    m.run(3);
+    expect(m.cpu.pc).toBe(0x2806);
+    expect(m.cpu.f & (XY | FLAG_H | FLAG_PV)).toBe(XY | h | pv);
   });
 
   it('decrements B before OUTI puts it on the address bus', () => {
@@ -525,6 +587,27 @@ describe('Z80 special registers and BCD rotates', () => {
     expect([m.cpu.i, m.cpu.a, flag(m.cpu, FLAG_PV)]).toEqual([0x55, 0x55, true]);
   });
 
+  it('reads P/V as 0 when an interrupt is accepted right after LD A,I or LD A,R', () => {
+    // NMOS Z80 (Zilog's manual, Sean Young): the IFF2 copy is lost.
+    for (const op of [0x57, 0x5f]) {
+      const m = machine([0xed, 0x56, 0xfb, 0xed, op, 0x00]); // IM 1 ; EI ; LD A,I or R ; NOP
+      m.cpu.irq = true;
+      m.run(3);
+      expect(flag(m.cpu, FLAG_PV)).toBe(true);
+      m.run(1);
+      expect([m.cpu.pc, flag(m.cpu, FLAG_PV)]).toEqual([0x38, false]);
+    }
+  });
+
+  it('keeps P/V when the interrupt comes one instruction after LD A,I', () => {
+    const m = machine([0xed, 0x56, 0xed, 0x57, 0xfb, 0x00]); // IM 1 ; LD A,I ; EI ; NOP
+    m.cpu.iff2 = true;
+    m.cpu.irq = true;
+    m.run(4); // the interrupt waits for the instruction after EI
+    m.run(1);
+    expect([m.cpu.pc, flag(m.cpu, FLAG_PV)]).toEqual([0x38, true]);
+  });
+
   it('counts opcode fetches in R, preserving bit 7', () => {
     const { cpu } = exec([0x3e, 0x80], [0xed, 0x4f], [0xed, 0x5f]); // LD R,A ; LD A,R
     expect(cpu.a).toBe(0x82);
@@ -587,6 +670,23 @@ describe('Z80 interrupts', () => {
     m.cpu.irq = true;
     expect(m.run(1)).toBe(19);
     expect(m.cpu.pc).toBe(0x1234);
+  });
+
+  it('uses all eight bits of the bus byte for the mode 2 vector', () => {
+    // The CPC's bus floats to &FF: the vector is read at I:&FF and (I+1):&00.
+    for (const [data, at] of [
+      [0xff, 0x20ff],
+      [0x11, 0x2011],
+    ]) {
+      const m = machine([0xed, 0x5e, 0xfb, 0x00]); // IM 2 ; EI ; NOP
+      m.cpu.i = 0x20;
+      m.cpu.irqData = data;
+      m.mem.set([0x34, 0x12], at);
+      m.run(3);
+      m.cpu.irq = true;
+      m.run(1);
+      expect(m.cpu.pc).toBe(0x1234);
+    }
   });
 
   it('executes the RST placed on the bus in mode 0', () => {
