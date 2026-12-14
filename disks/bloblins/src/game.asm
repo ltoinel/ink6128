@@ -279,8 +279,9 @@ enter_code:
 
 ; ---- A level ------------------------------------------------------------------------
 
-; The level's card: its name, what to do, its code; the level is built
-; behind it, then fire starts it.
+; The level's card: its name, what to do, the roles it gives and their
+; keys, the controls, its code; the level is built behind it, then fire
+; starts it.
 level_card:
         ld sp,&0100
         call select_level
@@ -289,10 +290,17 @@ level_card:
         ld (text_hi),a
         ld bc,200*256+0
         call clear_lines
+        call card_scene
+        ld c,CARD_RULE1_Y
+        call card_rule
+        ld c,CARD_RULE2_Y
+        call card_rule
+        ld c,CARD_RULE3_Y
+        call card_rule
         ld de,line_text
         call level_name_text
         ld hl,line_text
-        ld c,CARD_TOP
+        ld c,CARD_NAME_Y
         ld e,COLOUR_YELLOW
         call text_centred
         ; "BLOBS 20  SAVE 15"
@@ -308,7 +316,7 @@ level_card:
         ld a,(ix+L_NEED)
         call two_digits
         ld hl,line_text
-        ld c,CARD_TOP+20
+        ld c,CARD_STATS_Y
         ld e,COLOUR_JELLY
         call text_centred
         ; "TIME 3 MIN  RATE 50"
@@ -326,9 +334,11 @@ level_card:
         ld a,(ix+L_RATE)
         call two_digits
         ld hl,line_text
-        ld c,CARD_TOP+32
+        ld c,CARD_STATS_Y+CARD_LINE_STEP
         ld e,COLOUR_JELLY
         call text_centred
+        call card_roles
+        call card_keys
         ; "CODE ABCDE"
         ld de,line_text
         ld hl,txt_code
@@ -341,13 +351,13 @@ level_card:
         xor a
         ld (de),a
         ld hl,line_text
-        ld c,CARD_TOP+56
+        ld bc,CARD_CODE_X*256+CARD_CODE_Y
         ld e,COLOUR_GLASS
-        call text_centred
+        call draw_text
         ld hl,txt_fire
-        ld c,CARD_TOP+80
+        ld bc,CARD_FIRE_X*256+CARD_CODE_Y
         ld e,COLOUR_WHITE
-        call text_centred
+        call draw_text
         ld a,&c0
         call show_screen
         call build_level
@@ -596,6 +606,146 @@ replay_tick:
         call c,assign_role
         jr replay_tick
 
+; ---- The level's card ---------------------------------------------------------------
+
+; The hill of the title picture (kept in bank 4) at the bottom of the card:
+; walking blobs, the bridge over the syrup, the pot.
+card_scene:
+        ld a,RAM_TITLE
+        call set_ram
+        ld c,CARD_SCENE_FROM
+        ld b,CARD_SCENE_LINES
+.line:  push bc
+        call line_addr          ; on the screen at &C000
+        ld a,h
+        sub &80                 ; the same line of the picture at &4000
+        ld h,a
+        push hl
+        ld a,c
+        add a,CARD_SCENE_Y-CARD_SCENE_FROM
+        ld c,a
+        call line_addr
+        ex de,hl
+        pop hl
+        ld bc,80
+        ldir
+        pop bc
+        inc c
+        djnz .line
+        ld a,RAM_MAIN
+        jp set_ram
+
+; A thin line across the card, on line C. Uses A, B, HL.
+card_rule:
+        call line_addr
+        ld a,l
+        add a,CARD_RULE_X
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        ld b,80-2*CARD_RULE_X
+.byte:  ld (hl),COLOUR_STEEL_DARK
+        inc hl
+        djnz .byte
+        ret
+
+; The seven roles' icons, the key of each under it, and how many of it the
+; level gives (a dash when none).
+card_roles:
+        call bank_in            ; the icons are in bank 5
+        ld de,icons+BUTTON_ROLES*BUTTON_W*ICON_H
+        ld b,CARD_ICON_X
+.icon:  push bc
+        ld c,CARD_ICON_Y
+        call put_icon
+        pop bc
+        ld a,b
+        add a,CARD_ICON_STEP
+        ld b,a
+        cp CARD_ICON_X+ROLES*CARD_ICON_STEP
+        jr nz,.icon
+        call bank_out
+        ld ix,(level_ptr)
+        ld c,CARD_ICON_X+1      ; a character is 3 bytes, an icon 6
+        ld a,'1'
+.role:  push af
+        push bc
+        ld (line_text),a
+        xor a
+        ld (line_text+1),a
+        ld b,c
+        ld c,CARD_DIGIT_Y
+        ld e,COLOUR_YELLOW
+        ld hl,line_text
+        call draw_text
+        ld a,(ix+L_STOCK)
+        ld hl,txt_none
+        ld e,COLOUR_STEEL
+        or a
+        jr z,.count
+        ld de,line_text
+        cp 10
+        jr nc,.two
+        add a,'0'
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        jr .shown
+.two:   call two_digits
+.shown: ld hl,line_text
+        ld e,COLOUR_WHITE
+.count: pop bc
+        push bc
+        ld b,c
+        inc hl
+        ld a,(hl)
+        dec hl
+        or a
+        jr z,.one
+        dec b                   ; two characters: under the whole icon
+.one:   ld c,CARD_COUNT_Y
+        call draw_text
+        pop bc
+        inc ix
+        ld a,c
+        add a,CARD_ICON_STEP
+        ld c,a
+        pop af
+        inc a
+        cp '1'+ROLES
+        jr nz,.role
+        ret
+
+; The controls, a line each: the keys in yellow, what they do in white.
+card_keys:
+        ld ix,card_key_table
+        ld c,CARD_KEYS_Y
+.key:   ld l,(ix+0)
+        ld h,(ix+1)
+        ld a,h
+        or l
+        ret z
+        push bc
+        ld b,CARD_KEY_X
+        ld e,COLOUR_YELLOW
+        call draw_text
+        pop bc
+        push bc
+        ld l,(ix+2)
+        ld h,(ix+3)
+        ld b,CARD_ACTION_X
+        ld e,COLOUR_WHITE
+        call draw_text
+        pop bc
+        ld de,4
+        add ix,de
+        ld a,c
+        add a,CARD_LINE_STEP
+        ld c,a
+        jr .key
+
 ; ---- The HUD ------------------------------------------------------------------------
 
 ; The line under the playfield and the bar's icons, on screen A.
@@ -609,10 +759,9 @@ draw_frame:
         inc hl
         djnz .line
         call bank_in            ; the icons are in bank 5
-        ld hl,icons
+        ld de,icons
         ld b,0
 .icon:  push bc
-        push hl
         ld a,b
         add a,a
         ld c,a
@@ -621,7 +770,17 @@ draw_frame:
         add a,BAR_X
         ld b,a
         ld c,ICON_Y
-        pop de                  ; DE: the icon
+        call put_icon
+        pop bc
+        inc b
+        ld a,b
+        cp BUTTONS
+        jr nz,.icon
+        jp bank_out
+
+; Copies the icon at DE (in bank 5, which must be in) to column B, line C of
+; the back screen. Returns DE past the icon. Uses A, BC, HL.
+put_icon:
         ld a,ICON_H
 .row:   push af
         push bc
@@ -640,18 +799,12 @@ draw_frame:
         ld bc,BUTTON_W
         ldir
         pop bc
-        ex de,hl                ; HL: the screen, DE: the icon's next line
+        ex de,hl                ; DE: the icon's next line
         inc c
         pop af
         dec a
         jr nz,.row
-        ex de,hl
-        pop bc
-        inc b
-        ld a,b
-        cp BUTTONS
-        jr nz,.icon
-        jp bank_out
+        ret
 
 ; "OUT 00 SAVED 00/00 0:00" on the back screen when it changed.
 draw_hud:

@@ -176,6 +176,56 @@ draw_cell:
         pop hl
         ret
 
+; Hangs the frosting just put on the byte at HL (its pixels E) down into the
+; earth under it: line by line, the earth under the last line turns light
+; where the next of drip_masks lets it (a byte a column, repeated every
+; DRIP_COLUMNS bytes; the master is 16-byte aligned, so L gives the column):
+; a second line all along, then drips. Earth and frosting are both soft
+; ground, so the blobs read the ground as before. Keeps BC, DE, HL.
+drip_down:
+        push bc
+        push de
+        push hl
+        ld a,l
+        and DRIP_COLUMNS-1
+        ld c,a                  ; C: the mask's place in drip_masks' page
+        ld b,DRIP_PASSES
+.line:  push bc
+        ld bc,80
+        add hl,bc               ; a line down
+        pop bc
+        ld a,h
+        cp MROW_LO / 256        ; under the master's last line
+        jr nc,.end
+        push hl
+        ld l,(hl)
+        ld h,T_EARTH / 256
+        ld a,(hl)               ; the byte's earth pixels
+        and e                   ; under the frosting
+        ld e,a
+        ld l,c
+        ld h,drip_masks / 256
+        ld a,(hl)               ; the line's mask for the column
+        and e
+        pop hl
+        jr z,.end
+        ld e,a                  ; the pixels turning light
+        cpl
+        and (hl)
+        ld d,a
+        ld a,FROST_BYTE
+        and e
+        or d
+        ld (hl),a
+        ld a,c
+        add a,DRIP_COLUMNS
+        ld c,a
+        djnz .line
+.end:   pop hl
+        pop de
+        pop bc
+        ret
+
 ; The frosting and the bevel: earth with air above it turns light, steel
 ; with air above it light and with air below it dark. Each byte is looked
 ; at with the bytes above and below it, through the pixel tables.
@@ -210,6 +260,7 @@ frost:
         and e
         or c
         ld c,a
+        call drip_down
 .steel: ld d,T_HARD / 256
         ld e,c
         ld a,(de)

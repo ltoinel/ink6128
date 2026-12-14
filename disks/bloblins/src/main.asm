@@ -39,7 +39,28 @@ BUTTON_NUKE    equ 11
 TITLE_LEVEL_LINE equ 177
 TITLE_KEYS_LINE equ 185
 TITLE_CODE_LINE equ 193
-CARD_TOP       equ 50
+; The level's card, by screen line: a text line is 7 lines high.
+CARD_NAME_Y    equ 4
+CARD_RULE1_Y   equ 14           ; thin lines across the card
+CARD_STATS_Y   equ 18
+CARD_LINE_STEP equ 9
+CARD_ICON_Y    equ 38           ; the roles' icons, ICON_H lines
+CARD_ICON_X    equ 7
+CARD_ICON_STEP equ 10           ; bytes from one icon to the next
+CARD_DIGIT_Y   equ 57           ; the role's key under its icon
+CARD_COUNT_Y   equ 66           ; how many the level gives
+CARD_RULE2_Y   equ 76
+CARD_KEYS_Y    equ 80           ; the controls, a line each
+CARD_KEY_X     equ 6
+CARD_ACTION_X  equ 40
+CARD_RULE3_Y   equ 147
+CARD_CODE_Y    equ 152          ; the code on the left, "PRESS FIRE" on the right
+CARD_CODE_X    equ 6
+CARD_FIRE_X    equ 44
+CARD_RULE_X    equ 4            ; the rules leave this many bytes on each side
+CARD_SCENE_FROM equ 118         ; lines of the title picture's hill
+CARD_SCENE_Y   equ 166          ; shown at the bottom of the card
+CARD_SCENE_LINES equ 34
 RESULT_TOP     equ 36
 RESULT_LINES   equ 80
 
@@ -166,6 +187,7 @@ code_end:
         include "data.asm"
 data_end:
         assert data_end <= MASTER, "the game does not fit below the master"
+        assert (drip_masks & 255) == 0, "drip_masks must start a page"
 
 ; ---- Bank 5, at &4000 when RAM_BANK is selected ---------------------------------
         org MASTER

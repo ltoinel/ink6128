@@ -24,7 +24,9 @@ graphics, sounds and music.
 | Joystick          | Moves the pointer, fire 1 fires, fire 2 the next role   |
 
 On the title, the arrows choose a level already reached, fire plays it and `P` lets you
-type a level's code. Each level's card shows its code; the end of a level shows the next.
+type a level's code. Each level's card, before it starts, shows these controls, the seven
+roles with their keys and how many of each the level gives, and the level's code; the end
+of a level shows the next code.
 
 The bar at the bottom holds, from the left: slower and faster drops (the rate above
 them, never below the level's own), the seven roles (how many are left above each), pause,
@@ -51,8 +53,9 @@ out, saved out of those needed, and the time left.
 ## How it is made
 
 - **The ground.** A level is a 40 x 40 map of cells (`assets/levels/*.txt`), drawn into
-  a master picture of the playfield at the start. The blobs read the ground from it,
-  pixel by pixel: the pens tell air from soft and hard ground (pens 8 to 15 are solid, 12
+  a master picture of the playfield at the start: earth with pebbles, frosted two lines
+  thick with drips hanging under it (`DRIP_MASKS` in `assets/terrain.ts`; frosting and
+  earth are both soft ground). The blobs read the ground from it, pixel by pixel: the pens tell air from soft and hard ground (pens 8 to 15 are solid, 12
   to 15 hard, 7 is syrup), so a single table lookup answers. Melting, squeezing and
   blasting change the master and the screen pixel by pixel.
 - **Drawing.** The game draws on one screen while the other is shown, at 16.7 updates a
@@ -63,6 +66,9 @@ out, saved out of those needed, and the time left.
 - **Speed.** With 40 blobs walking, an update's work takes about 55 ms of the 60 ms it
   has (57.5 ms at most, 8 % of the time left free): the pace stays steady. The HUD redraws
   only the characters that changed. `npm run play -- bloblins ... speed:6` measures it.
+- **The level's card.** The level's name and numbers, the seven roles' icons (from the
+  bar) with their keys and how many the level gives, the controls, the code, and at the
+  bottom the hill of the title picture, copied from bank 4.
 - **Memory.** The code, sprites and level records sit from &0100; the master picture at
   &4000; the screens at &8000 and &C000. The font, the bar's icons, the level maps and the
   music are in bank 5, paged in at &4000 only while they are read; bank 4 keeps the title

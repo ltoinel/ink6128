@@ -24,6 +24,32 @@ txt_fire_next:  db "FIRE: NEXT LEVEL",0
 txt_fire_again: db "FIRE: TRY AGAIN",0
 txt_fire_title: db "FIRE: TITLE",0
 txt_esc_title:  db "ESC: TITLE",0
+txt_none:       db "-",0
+
+; The controls on the level's card: the keys, then what they do.
+card_key_table:
+        dw key_arrows,act_arrows
+        dw key_fire,act_fire
+        dw key_roles,act_roles
+        dw key_rate,act_rate
+        dw key_pause,act_pause
+        dw key_quit,act_quit
+        dw key_joy,act_joy
+        dw 0
+key_arrows:     db "ARROWS",0
+act_arrows:     db "MOVE POINTER",0
+key_fire:       db "SPACE COPY",0
+act_fire:       db "GIVE ROLE",0
+key_roles:      db "1-7  TAB",0
+act_roles:      db "CHOOSE ROLE",0
+key_rate:       db "-  +",0
+act_rate:       db "DROP RATE",0
+key_pause:      db "P  F",0
+act_pause:      db "PAUSE  FAST",0
+key_quit:       db "ESC TWICE",0
+act_quit:       db "GIVE UP",0
+key_joy:        db "JOYSTICK",0
+act_joy:        db "POINTER FIRE",0
 
 ; Keys 1 to 7 pick the roles.
 role_keys:      db 64,65,57,56,49,48,41
