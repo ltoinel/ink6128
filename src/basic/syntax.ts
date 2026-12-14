@@ -90,6 +90,13 @@ const isNameCharacter = (c: string): boolean => isLetter(c) || isDigit(c) || c =
 const SUFFIXES = '$%!';
 // The ROM turns =< and => into <= and >=; >< is not an operator (PRINT 1><2 is a "Syntax error").
 const TWO_CHARACTER_OPERATORS = new Set(['<>', '<=', '>=', '=<', '=>']);
+const COMPARISON_CHARACTERS = '<>=';
+/**
+ * GO TO and GO SUB: the tokeniser of BASIC 1.1 stores GO, spaces, then the
+ * whole word TO or SUB as GOTO and GOSUB ("GO TO20" and "GO 20" are a "Syntax
+ * error", GO=5 a variable).
+ */
+const GO_TO_OR_SUB = / +(TO|SUB)(?![A-Za-z0-9.])/iy;
 
 /**
  * The tokeniser of BASIC 1.1, as far as a syntax check needs it. A word is a
@@ -115,8 +122,13 @@ function lex(text: string, at: number): Token {
   if (isLetter(c)) return word(text, start);
   if (c === '?') return { kind: 'keyword', text: 'PRINT', start, end: start + 1 };
   if (c === '|') return { kind: 'rsx', text: c, start, end: start + 1 };
-  const pair = text.slice(i, i + 2);
-  if (TWO_CHARACTER_OPERATORS.has(pair)) return { kind: 'symbol', text: pair, start, end: start + 2 };
+  if (COMPARISON_CHARACTERS.includes(c)) {
+    // The ROM reads "< >" and "> =" as <> and >= (PRINT 1 < > 2 runs): spaces may part the pair.
+    let second = i + 1;
+    while (text[second] === ' ') second++;
+    const pair = c + (text[second] ?? '');
+    if (TWO_CHARACTER_OPERATORS.has(pair)) return { kind: 'symbol', text: pair, start, end: second + 1 };
+  }
   return { kind: 'symbol', text: c, start, end: start + 1 };
 }
 
@@ -149,6 +161,14 @@ function word(text: string, start: number): Token {
   const upper = text.slice(start, end).toUpperCase();
   if (upper.startsWith('FN') && upper.length > 2)
     return { kind: 'keyword', text: 'FN', start, end: start + 2 };
+  if (upper === 'GO') {
+    GO_TO_OR_SUB.lastIndex = end;
+    const match = GO_TO_OR_SUB.exec(text);
+    if (match) {
+      const keyword = `GO${match[1].toUpperCase()}`;
+      return { kind: 'keyword', text: keyword, start, end: end + match[0].length };
+    }
+  }
   const next = text[end] ?? '';
   if (next === '$' && isWord(`${upper}$`)) return { kind: 'keyword', text: `${upper}$`, start, end: end + 1 };
   if (isWord(upper)) return { kind: 'keyword', text: upper, start, end };
@@ -219,16 +239,17 @@ const FUNCTIONS: Readonly<Record<string, FunctionSpec>> = {
 
 /**
  * Commands whose arguments are a list of expressions: the kinds as for the
- * functions, an optional #stream first, and whether an argument may be left
- * out (MASK ,1 and CURSOR ,1 are accepted; SOUND 1,200,,15 is a "Syntax
- * error" and PLOT 1,2, an "Operand missing").
+ * functions, an optional #stream first, and the arguments that may be left
+ * empty when another one follows (MASK ,1, PEN ,1 and MOVE 1,2,,1 run; MASK ,
+ * and MOVE 1,2,, are an "Operand missing", SOUND 1,200,,15 a "Syntax error").
  */
 interface CommandSpec {
   kinds: string;
   min: number;
   max: number;
   stream?: boolean;
-  optional?: boolean;
+  /** The positions (0 for the first argument) of the arguments that may be empty before a comma. */
+  empty?: readonly number[];
 }
 
 const cmd = (kinds: string, min: number, max = min, more: Partial<CommandSpec> = {}): CommandSpec => ({
@@ -247,7 +268,10 @@ const COMMANDS: Readonly<Record<string, CommandSpec>> = {
   ...Object.fromEntries(
     'ERROR,FILL,MEMORY,MODE,RELEASE,WIDTH,ZONE,EDIT'.split(',').map((name) => [name, cmd('n', 1)]),
   ),
-  ...Object.fromEntries('DRAW,DRAWR,MOVE,MOVER,PLOT,PLOTR'.split(',').map((name) => [name, cmd('n', 2, 4)])),
+  // x,y[,[ink][,ink mode]]: the ink may be left out before an ink mode (DRAW 1,2,,1).
+  ...Object.fromEntries(
+    'DRAW,DRAWR,MOVE,MOVER,PLOT,PLOTR'.split(',').map((name) => [name, cmd('n', 2, 4, { empty: [2] })]),
+  ),
   ...Object.fromEntries('OPENIN,OPENOUT,MERGE'.split(',').map((name) => [name, cmd('s', 1)])),
   BORDER: cmd('n', 1, 2),
   CLG: cmd('n', 0, 1),
@@ -257,7 +281,8 @@ const COMMANDS: Readonly<Record<string, CommandSpec>> = {
   INK: cmd('n', 2, 3),
   LOCATE: cmd('n', 2, 2, { stream: true }),
   PAPER: cmd('n', 1, 1, { stream: true }),
-  PEN: cmd('n', 1, 1, { stream: true }),
+  // BASIC 1.1: PEN [#stream,][ink][,background mode], at least one of them (PEN ,1 runs, PEN alone does not).
+  PEN: cmd('n', 1, 2, { stream: true, empty: [0] }),
   OUT: cmd('n', 2),
   POKE: cmd('n', 2),
   WAIT: cmd('n', 2, 3),
@@ -266,8 +291,9 @@ const COMMANDS: Readonly<Record<string, CommandSpec>> = {
   ORIGIN: cmd('n', 2, 6),
   LOAD: cmd('sn', 1, 2),
   CALL: cmd('na', 1, Infinity),
-  MASK: cmd('n', 0, 2, { optional: true }),
-  CURSOR: cmd('n', 0, 2, { optional: true }),
+  // MASK and CURSOR alone, or with a comma and nothing after it, are an "Operand missing".
+  MASK: cmd('n', 1, 2, { empty: [0] }),
+  CURSOR: cmd('n', 1, 2, { empty: [0] }),
 };
 
 /** Words that only follow another keyword (THEN, TO…), and the operators. */
@@ -600,7 +626,12 @@ class LineChecker {
     },
     GRAPHICS: (self, token) => {
       const what = self.expectKeyword('PEN', 'PAPER');
-      self.argumentList(`GRAPHICS ${what}`, what === 'PEN' ? cmd('n', 1, 2) : cmd('n', 1), token);
+      // GRAPHICS PEN [ink][,background mode]: GRAPHICS PEN ,1 runs.
+      self.argumentList(
+        `GRAPHICS ${what}`,
+        what === 'PEN' ? cmd('n', 1, 2, { empty: [0] }) : cmd('n', 1),
+        token,
+      );
     },
     WINDOW: (self, token) => {
       if (self.isKeyword('SWAP')) {
@@ -692,7 +723,7 @@ class LineChecker {
     }
     if (!this.atStatementEnd()) {
       do {
-        if (spec.optional && (this.isSymbol(',') || this.atStatementEnd())) {
+        if (spec.empty?.includes(count) && this.isSymbol(',')) {
           count++;
           continue;
         }
@@ -743,11 +774,14 @@ class LineChecker {
     this.pos = i;
   }
 
-  /** LIST and DELETE: [from][-[to]], and LIST's [,#stream]. */
+  /** LIST and DELETE: [from][-[to]], and LIST's [,#stream] (LIST #8 runs without the range and its comma). */
   private lineRange(stream: boolean): void {
-    if (this.peek().lineNumber !== undefined) this.next();
-    if (this.accept('-') && this.peek().lineNumber !== undefined) this.next();
-    if (stream && this.accept(',')) {
+    const streamOnly = stream && this.isSymbol('#');
+    if (!streamOnly) {
+      if (this.peek().lineNumber !== undefined) this.next();
+      if (this.accept('-') && this.peek().lineNumber !== undefined) this.next();
+    }
+    if (streamOnly || (stream && this.accept(','))) {
       this.expectSymbol('#');
       this.numeric();
     }

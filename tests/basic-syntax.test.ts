@@ -136,6 +136,20 @@ describe('BASIC syntax check: what the CPC refuses', () => {
     ['10 GOTO 100', 'syntax.lineMissing'], // Line does not exist
     ['10 RESTORE 100', 'syntax.lineMissing'],
     ['10 RUN 100', 'syntax.lineMissing'],
+    ['10 PEN', 'syntax.argsRange'], // Operand missing: an ink or a background mode
+    ['10 PEN #1', 'syntax.argsRange'],
+    ['10 PEN 1,', 'syntax.operandMissing'],
+    ['10 PEN ,', 'syntax.operandMissing'],
+    ['10 PEN 1,1,1', 'syntax.argsRange'],
+    ['10 GRAPHICS PEN ,', 'syntax.operandMissing'],
+    ['10 MOVE 1,2,,', 'syntax.operandMissing'], // the ink is left out only before an ink mode
+    ['10 DRAW 1,2,1,', 'syntax.operandMissing'],
+    ['10 MASK', 'syntax.argsRange'],
+    ['10 MASK ,', 'syntax.operandMissing'],
+    ['10 CURSOR 1,', 'syntax.operandMissing'],
+    ['10 GO 20', 'syntax.unknownCommand'], // GO is a variable unless TO or SUB follows
+    ['10 GO TO20', 'syntax.unknownCommand'],
+    ['10 PRINT 1 > < 2', 'syntax.unexpected'],
   ])('%s', (line, message) => {
     expect(messages(line)).toEqual([message]);
   });
@@ -153,6 +167,17 @@ describe('BASIC syntax check: what the CPC refuses', () => {
     '10 PRINT 1::PRINT 2:',
     '10 |ANY.RSX,"text",@a,1+(2:|B',
     '10 DATA 1,"a:b",unquoted words (',
+    // Accepted by the ROM, see the test against the ROM below.
+    '10 PEN 1,1:PEN ,1:PEN #0,1,0:PEN #0,,1',
+    '10 GRAPHICS PEN ,1',
+    '10 MOVE 100,100,,1:DRAW 1,2,,1:PLOT 1,2,,1:MOVER 1,2,,1:DRAWR 1,2,,1:PLOTR 1,2,,1',
+    '10 GO TO 10:go sub 10:GO   SUB 10',
+    '10 IF 1 THEN GO TO 10 ELSE GO TO 10:IF 1 GO TO 10',
+    '10 ON 1 GO TO 10:ON 1 GO SUB 10:ON ERROR GO TO 0:ON BREAK GO SUB 10:ON SQ(1) GO SUB 10',
+    '10 AFTER 5 GO SUB 10:EVERY 5 GO SUB 10',
+    '10 GO=5:PRINT GO',
+    '10 PRINT 1 < > 2;1 < = 2;1 =  < 2;1 = > 2;"a" < > "b":IF 1 > = 2 THEN PRINT',
+    '10 LIST #8',
   ])('accepts %s', (line) => {
     expect(checkListing(line)).toEqual([]);
   });
@@ -370,6 +395,20 @@ describe('BASIC syntax check against the BASIC 1.1 ROM', () => {
     ['10 PRINT POS(0)', ERROR_CODES.syntax],
     ['10 PRINT 1:ELSE garbage ) here', ERROR_CODES.none],
     ['10 MASK ,1:CURSOR ,1:PRINT "a" 5', ERROR_CODES.none],
+    ['10 PEN 1,1:PEN ,1:PEN #0,1,0:PEN #0,,1:GRAPHICS PEN ,1', ERROR_CODES.none],
+    ['10 MOVE 100,100,,1:DRAW 1,2,,1:PLOT 1,2,,1:MOVER 1,2,,1:DRAWR 1,2,,1:PLOTR 1,2,,1', ERROR_CODES.none],
+    ['10 GO TO 20\n20 GO SUB 30:IF 1 THEN GO TO 40\n30 RETURN\n40 ON 1 GO SUB 30', ERROR_CODES.none],
+    ['10 AFTER 50 GO SUB 20:ON ERROR GO TO 0:END\n20 RETURN', ERROR_CODES.none],
+    ['10 PRINT 1 < > 2;1 = < 2:IF 1 > = 2 THEN PRINT', ERROR_CODES.none],
+    ['10 LIST #8', ERROR_CODES.none], // LIST ends the program, without an error to trap
+    ['10 PEN', ERROR_CODES.operandMissing],
+    ['10 PEN #1', ERROR_CODES.operandMissing],
+    ['10 MOVE 1,2,,', ERROR_CODES.operandMissing],
+    ['10 MASK', ERROR_CODES.operandMissing],
+    ['10 CURSOR 1,', ERROR_CODES.operandMissing],
+    ['10 GO 20', ERROR_CODES.syntax],
+    ['10 GO TO20', ERROR_CODES.syntax],
+    ['10 PRINT 1 > < 2', ERROR_CODES.syntax],
   ])('%s', (program, code) => {
     expect(run(program)).toBe(code);
     expect(checkListing(program).length > 0).toBe(code !== ERROR_CODES.none);
