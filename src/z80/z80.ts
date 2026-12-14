@@ -4,6 +4,10 @@
  * Implements the full documented instruction set plus the commonly used
  * undocumented behaviour (IXH/IXL/IYH/IYL, SLL, DDCB register copies,
  * X/Y flags). Interrupts are level-triggered (as on the CPC Gate Array).
+ *
+ * Undocumented NMOS behaviour follows Sean Young's "The Undocumented Z80
+ * Documented", Patrik Rak's z80test notes (SCF/CCF and Q) and David Banks'
+ * block instruction research, as MAME's Z80 core also implements them.
  */
 
 export interface Z80Bus {
@@ -39,9 +43,15 @@ for (let i = 0; i < 256; i++) {
 
 const IM_MODES = [0, 0, 1, 2, 0, 0, 1, 2];
 
+const PREFIX_IX = 0xdd;
+const PREFIX_IY = 0xfd;
+/** T-states of a DD/FD prefix byte that another prefix replaces (one M1 cycle). */
+const WASTED_PREFIX_TSTATES = 4;
+
 export class Z80 {
   a = 0xff;
-  f = 0xff;
+  /** F; written through `f`, which records that the instruction changed the flags. */
+  private flags = 0xff;
   b = 0;
   c = 0;
   d = 0;
@@ -73,10 +83,29 @@ export class Z80 {
   wz = 0;
 
   private eiPending = false;
+  /** Set by the setter of `f`: the current instruction changed the flags. Cleared after each one. */
+  private flagsChanged = false;
+  /**
+   * Patrik Rak's Q: F when the previous instruction changed the flags, else 0.
+   * SCF and CCF read it (their X/Y are ((Q ^ F) | A) & &28 on an NMOS Z80).
+   */
+  private q = 0;
+  /** The instruction just executed was LD A,I or LD A,R. */
+  private afterLdAir = false;
+  /** Data byte of the last INI/IND/OUTI/OUTD, for the flags of a repeat. */
+  private blockIoData = 0;
   /** 0 = HL, 1 = IX, 2 = IY */
   private idx = 0;
 
   constructor(private readonly bus: Z80Bus) {}
+
+  get f(): number {
+    return this.flags;
+  }
+  set f(v: number) {
+    this.flags = v;
+    this.flagsChanged = true;
+  }
 
   reset(): void {
     this.pc = 0;
@@ -88,7 +117,10 @@ export class Z80 {
     this.eiPending = false;
     this.sp = 0xffff;
     this.a = 0xff;
-    this.f = 0xff;
+    this.flags = 0xff;
+    this.q = 0;
+    this.flagsChanged = false;
+    this.afterLdAir = false;
   }
 
   // ---- 16-bit register pairs ------------------------------------------------
@@ -118,7 +150,8 @@ export class Z80 {
   }
   set af(v: number) {
     this.a = (v >> 8) & 0xff;
-    this.f = v & 0xff;
+    // POP AF loads F without counting as a flag change for Q (as in MAME).
+    this.flags = v & 0xff;
   }
 
   /** HL, IX or IY depending on the active prefix. */
@@ -491,24 +524,38 @@ export class Z80 {
   step(): number {
     if (this.irq && this.iff1 && !this.eiPending) return this.interrupt();
     this.eiPending = false;
+    this.afterLdAir = false;
     if (this.halted) {
+      // HALT executes NOPs, which do not change the flags.
+      this.q = 0;
+      this.flagsChanged = false;
       this.r = (this.r & 0x80) | ((this.r + 1) & 0x7f);
       return 4;
     }
     this.idx = 0;
-    return this.execMain(this.fetchOp());
+    const tStates = this.execMain(this.fetchOp());
+    this.q = this.flagsChanged ? this.flags : 0;
+    this.flagsChanged = false;
+    return tStates;
   }
 
   private interrupt(): number {
     if (this.halted) {
       this.halted = false;
     }
+    // NMOS Z80: LD A,I / LD A,R copy IFF2 into P/V, but if an interrupt is
+    // accepted right after them P/V reads 0 (Zilog's manual, Sean Young).
+    if (this.afterLdAir) this.flags &= ~FLAG_PV;
+    this.afterLdAir = false;
     this.iff1 = this.iff2 = false;
     this.r = (this.r & 0x80) | ((this.r + 1) & 0x7f);
     this.bus.interruptAck?.();
     this.push(this.pc);
     if (this.im === 2) {
-      this.pc = this.read16(((this.i << 8) | (this.irqData & 0xfe)) & 0xffff);
+      // All eight bits of the bus byte form the vector's low byte: bit 0 is
+      // only 0 when a Zilog peripheral supplies it. On the CPC the bus floats
+      // to &FF, so the vector is read at I:&FF and (I+1):&00.
+      this.pc = this.read16(((this.i << 8) | this.irqData) & 0xffff);
       this.wz = this.pc;
       return 19;
     }
@@ -518,23 +565,34 @@ export class Z80 {
     return 13;
   }
 
+  /**
+   * Runs the instruction after a DD/FD prefix. In a chain of prefixes only the
+   * last one counts; each one before it is fetched (R + 1) and costs an M1
+   * cycle. A loop, not recursion: a program may hold any number of them.
+   */
   private execIndexed(which: number): number {
-    const op = this.fetchOp();
-    if (op === 0xdd) return 4 + this.execIndexed(1);
-    if (op === 0xfd) return 4 + this.execIndexed(2);
+    // A prefix is fetched as an instruction that leaves the flags alone (Q = 0).
+    this.q = 0;
+    let wasted = 0;
+    let op = this.fetchOp();
+    while (op === PREFIX_IX || op === PREFIX_IY) {
+      which = op === PREFIX_IX ? 1 : 2;
+      wasted += WASTED_PREFIX_TSTATES;
+      op = this.fetchOp();
+    }
     if (op === 0xed) {
       this.idx = 0;
-      return 4 + this.execED();
+      return wasted + 4 + this.execED();
     }
     this.idx = which;
     if (op === 0xcb) {
       const cyc = this.execIndexedCB();
       this.idx = 0;
-      return cyc;
+      return wasted + cyc;
     }
     const cyc = this.execMain(op);
     this.idx = 0;
-    return cyc + 4;
+    return wasted + cyc + 4;
   }
 
   /**
@@ -643,7 +701,8 @@ export class Z80 {
     if (y === 0) return 4;
     if (y === 1) {
       [this.a, this.a_] = [this.a_, this.a];
-      [this.f, this.f_] = [this.f_, this.f];
+      // Not a flag change for Q (as in MAME).
+      [this.flags, this.f_] = [this.f_, this.flags];
       return 4;
     }
     const d = this.fetchDisp();
@@ -741,14 +800,23 @@ export class Z80 {
         this.f = kept | carryIn | FLAG_H | FLAG_N | (this.a & FLAGS_XY);
         return;
       case 6:
-        this.f = kept | FLAG_C | (this.a & FLAGS_XY);
+        this.f = kept | FLAG_C | this.scfCcfXY();
         return;
       default:
         // CCF: the old carry moves to H.
-        this.f = kept | (carryIn << 4) | (carryIn ^ FLAG_C) | (this.a & FLAGS_XY);
+        this.f = kept | (carryIn << 4) | (carryIn ^ FLAG_C) | this.scfCcfXY();
         return;
     }
     this.f = kept | carryOut | (this.a & FLAGS_XY);
+  }
+
+  /**
+   * X/Y of SCF and CCF on a Zilog NMOS Z80 (Patrik Rak, z80test): ((Q ^ F) | A).
+   * After an instruction that changed the flags they are A's bits; otherwise
+   * F's bits are ORed in as well.
+   */
+  private scfCcfXY(): number {
+    return ((this.q ^ this.flags) | this.a) & FLAGS_XY;
   }
 
   /** C0-FF: stack, jumps, calls, I/O, exchanges, immediate ALU and prefixes. */
@@ -1004,6 +1072,7 @@ export class Z80 {
         this.a = y === 2 ? this.i : this.r;
         // P/V reflects IFF2, which is how software reads the interrupt state.
         this.f = (this.f & FLAG_C) | SZ[this.a] | (this.iff2 ? FLAG_PV : 0);
+        this.afterLdAir = true;
         return 9;
       case 4:
       case 5: {
@@ -1049,8 +1118,39 @@ export class Z80 {
     }
     if (y < 6 || !again) return 16;
     this.pc = (this.pc - 2) & 0xffff;
-    if (z <= 1) this.wz = (this.pc + 1) & 0xffff;
+    if (z <= 1) {
+      this.wz = (this.pc + 1) & 0xffff;
+      // David Banks: a repeating iteration takes X/Y from the high byte of PC,
+      // which points back at the instruction.
+      this.f = (this.f & ~FLAGS_XY) | ((this.pc >> 8) & FLAGS_XY);
+    } else {
+      this.setRepeatedIoFlags();
+    }
     return 21;
+  }
+
+  /**
+   * Flags of a repeating INIR/INDR/OTIR/OTDR iteration (David Banks' research,
+   * MAME's block_io_interrupted_flags): X/Y from the high byte of PC, and with
+   * a carry the ALU works out B - 1 (data bit 7 set) or B + 1 for H and P/V.
+   */
+  private setRepeatedIoFlags(): void {
+    let parityOf = this.b;
+    let halfCarry = 0;
+    if (this.f & FLAG_C) {
+      if (this.blockIoData & 0x80) {
+        parityOf = this.b - 1;
+        if ((this.b & 0x0f) === 0x00) halfCarry = FLAG_H;
+      } else {
+        parityOf = this.b + 1;
+        if ((this.b & 0x0f) === 0x0f) halfCarry = FLAG_H;
+      }
+    }
+    // P/V is inverted when the low three bits of that value have even parity.
+    this.f =
+      ((this.f & ~(FLAGS_XY | FLAG_H)) ^ (SZP[parityOf & 7] & FLAG_PV)) |
+      ((this.pc >> 8) & FLAGS_XY) |
+      halfCarry;
   }
 
   /** LDI / LDD. Returns whether a repeating form should continue. */
@@ -1112,6 +1212,7 @@ export class Z80 {
   }
 
   private setBlockIoFlags(value: number, k: number): void {
+    this.blockIoData = value;
     this.f =
       SZ[this.b] |
       (value & 0x80 ? FLAG_N : 0) |
