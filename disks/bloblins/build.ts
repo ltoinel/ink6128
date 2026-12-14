@@ -11,12 +11,12 @@
  *
  * Usage: npx tsx disks/bloblins/build.ts [--out disks/bloblins/build/bloblins.dsk]
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { assemble } from '../../src/z80/asm';
-import { dataDisc } from '../lib/disc';
+import { dataDisc, generatedSources } from '../lib/disc';
 import type { DiskWithSymbols } from '../lib/manifest';
 import { FIRST_CHAR, fontBinary, LAST_CHAR } from './assets/font';
 import { allLevels, LEVEL_RECORD, levelMapsAsm, levelsAsm, type Level } from './assets/levels';
@@ -225,20 +225,14 @@ export interface GameBuild {
 
 export function buildGame(): GameBuild {
   const levels = allLevels();
-  mkdirSync(BUILD, { recursive: true });
-  writeFileSync(join(BUILD, 'constants.asm'), constantsAsm(levels));
-  writeFileSync(join(BUILD, 'data.asm'), dataAsm(levels));
-  writeFileSync(join(BUILD, 'bank.asm'), bankAsm(levels));
-  writeFileSync(join(BUILD, 'sprites.asm'), spriteRoutinesAsm());
-  const source = readFileSync(join(HERE, 'src', 'main.asm'), 'utf8');
-  const result = assemble(source, {
-    fileName: 'main.asm',
-    readFile: (path, binary) => {
-      const where = [join(HERE, 'src', path), join(BUILD, path)].find((p) => existsSync(p));
-      if (!where) throw new Error(`No file ${path}`);
-      return binary ? new Uint8Array(readFileSync(where)) : readFileSync(where, 'utf8');
-    },
+  const readFile = generatedSources(join(HERE, 'src'), BUILD, {
+    'constants.asm': constantsAsm(levels),
+    'data.asm': dataAsm(levels),
+    'bank.asm': bankAsm(levels),
+    'sprites.asm': spriteRoutinesAsm(),
   });
+  const source = readFileSync(join(HERE, 'src', 'main.asm'), 'utf8');
+  const result = assemble(source, { fileName: 'main.asm', readFile });
   const end = result.symbols.get('DATA_END') ?? 0;
   const code = result.memory.slice(RUN_AT, end);
   const move = mover(code.length);

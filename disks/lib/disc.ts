@@ -2,7 +2,8 @@
  * Helpers for a disc's build.ts: read the sources of src/, assemble Z80 code
  * with the project's assembler, and write an AMSDOS data disc.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { basicSource, FILE_TYPE, writeFile } from '../../src/disk/amsdos';
 import { createBlankDisk, serializeDsk } from '../../src/disk/dsk-writer';
@@ -31,6 +32,39 @@ export function dataDisc(files: readonly DiscFile[]): Uint8Array {
       });
   }
   return serializeDsk(disk);
+}
+
+/** How the assembler reads an INCLUDE or INCBIN file. */
+export type ReadSource = (path: string, binary: boolean) => string | Uint8Array;
+
+/**
+ * The INCLUDE reader of a game whose build generates part of its source.
+ * The generated texts are served from memory, then files are looked for in
+ * `sourceDir`. A copy of each generated text goes to `buildDir`, for people
+ * to read, but it is never read back: the test files and `npm run disks`
+ * build a game in parallel, and a build reading a file another build is
+ * rewriting would get it cut short. The copy is written to a temporary name
+ * and renamed, so a reader never sees half a file.
+ */
+export function generatedSources(
+  sourceDir: string,
+  buildDir: string,
+  generated: Readonly<Record<string, string>>,
+): ReadSource {
+  mkdirSync(buildDir, { recursive: true });
+  for (const [name, text] of Object.entries(generated)) {
+    const file = join(buildDir, name);
+    const temporary = `${file}.${randomUUID()}.tmp`;
+    writeFileSync(temporary, text);
+    renameSync(temporary, file);
+  }
+  return (path, binary) => {
+    const text = generated[path] as string | undefined;
+    if (text !== undefined) return binary ? new TextEncoder().encode(text) : text;
+    const where = join(sourceDir, path);
+    if (!existsSync(where)) throw new Error(`No file ${path}`);
+    return binary ? new Uint8Array(readFileSync(where)) : readFileSync(where, 'utf8');
+  };
 }
 
 /** A text file of a disc's folder, such as src/main.bas. */

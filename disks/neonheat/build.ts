@@ -4,12 +4,12 @@
  *
  * Usage: npm run neonheat [-- --out disks/neonheat/build/neonheat.dsk]
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { assemble } from '../../src/z80/asm';
-import { dataDisc } from '../lib/disc';
+import { dataDisc, generatedSources } from '../lib/disc';
 import type { DiskWithSymbols } from '../lib/manifest';
 import { encodeRow, GATE_ARRAY_COLOURS, mode0Byte, PEN, PEN_NAMES, PENS } from './assets/common';
 import { CHARSET, fontBinary } from './assets/font';
@@ -146,7 +146,6 @@ export interface GameBuild {
 }
 
 export function buildGame(): GameBuild {
-  mkdirSync(BUILD, { recursive: true });
   const world = new World();
   const set = buildTiles(world);
   const tiles = new Uint8Array(set.tiles.length * 64);
@@ -159,17 +158,12 @@ export function buildGame(): GameBuild {
     worldBin[i] = tile;
     worldBin[MAP_W * MAP_H + i] = set.attributes[tile];
   });
-  writeFileSync(join(BUILD, 'constants.asm'), constantsAsm());
-  writeFileSync(join(BUILD, 'data.asm'), dataAsm());
-  const source = readFileSync(join(HERE, 'src', 'main.asm'), 'utf8');
-  const result = assemble(source, {
-    fileName: 'main.asm',
-    readFile: (path, binary) => {
-      const where = [join(HERE, 'src', path), join(BUILD, path)].find((p) => existsSync(p));
-      if (!where) throw new Error(`No file ${path}`);
-      return binary ? new Uint8Array(readFileSync(where)) : readFileSync(where, 'utf8');
-    },
+  const readFile = generatedSources(join(HERE, 'src'), BUILD, {
+    'constants.asm': constantsAsm(),
+    'data.asm': dataAsm(),
   });
+  const source = readFileSync(join(HERE, 'src', 'main.asm'), 'utf8');
+  const result = assemble(source, { fileName: 'main.asm', readFile });
   const end = (result.symbols.get('DATA_END') ?? 0) - 1;
   const code = result.memory.slice(LOAD, end + 1);
   return {
