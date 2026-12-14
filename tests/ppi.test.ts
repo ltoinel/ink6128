@@ -74,6 +74,27 @@ describe('Ppi and Psg', () => {
     expect(scanLine(7)).toBe(0xff);
   });
 
+  it('reads register 14 as the output latch ANDed with the keyboard when port A is an output', () => {
+    writePsg(7, 0x40); // R7 bit 6: I/O port A is an output
+    writePsg(14, 0xf0);
+    keyboard.press(CpcKey.A); // line 8, bit 5
+    expect(scanLine(8)).toBe(0xf0 & ~(1 << 5));
+    writePsg(7, 0x00); // back to an input: the keyboard alone
+    expect(scanLine(8)).toBe(0xff & ~(1 << 5));
+  });
+
+  it('deselects the PSG when an address above 15 is latched, until a valid one is', () => {
+    writePsg(1, 0x05);
+    writePsg(0x11, 0x0a); // chip select bits set: the write is ignored
+    expect(psg.regs[1]).toBe(0x05);
+    ppi.write(CONTROL, PORT_A_INPUT);
+    ppi.write(PORT_C, PSG_READ);
+    expect(ppi.read(PORT_A)).toBe(0xff); // nothing drives the bus
+    ppi.write(CONTROL, PORT_A_OUTPUT);
+    writePsg(1, 0x0a);
+    expect(psg.regs[1]).toBe(0x0a);
+  });
+
   it('floats port A high when the PSG is not being read', () => {
     ppi.write(CONTROL, PORT_A_INPUT);
     ppi.write(PORT_C, PSG_INACTIVE);
@@ -114,6 +135,15 @@ describe('Ppi and Psg', () => {
 
   it('cannot read the control register', () => {
     expect(ppi.read(CONTROL)).toBe(0xff);
+  });
+
+  it('turns the cassette motor back on when its port C is restored', () => {
+    const cassette = { level: false, motorOn: false };
+    const deck = new Ppi(psg, () => false, cassette);
+    deck.restore({ portA: 0, portC: 0x10, control: PORT_A_OUTPUT });
+    expect(cassette.motorOn).toBe(true);
+    deck.restore({ portA: 0, portC: 0x00, control: PORT_A_OUTPUT });
+    expect(cassette.motorOn).toBe(false);
   });
 
   it('restores the power-on state on reset', () => {

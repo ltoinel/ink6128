@@ -69,6 +69,10 @@ const isIndexPrefix = (b: number): boolean => b === 0xdd || b === 0xfd;
 const longM1Main = Uint8Array.from({ length: 256 }, (_, op) => (LONG_M1_MAIN.has(op) ? 1 : 0));
 const longM1Ed = Uint8Array.from({ length: 256 }, (_, op) => (LONG_M1_ED.has(op) ? 1 : 0));
 const indexedHl = Uint8Array.from({ length: 256 }, (_, op) => (usesHl(op) ? 1 : 0));
+/** ED A0-A3, A8-AB, B0-B3, B8-BB: the block transfer, search and I/O instructions. */
+const BLOCK_ED_MASK = 0xe4;
+const BLOCK_ED = 0xa0;
+const blockEd = Uint8Array.from({ length: 256 }, (_, op) => ((op & BLOCK_ED_MASK) === BLOCK_ED ? 1 : 0));
 
 const MAX_ACCESSES = 32;
 /**
@@ -150,9 +154,22 @@ export class BusTimer {
     internal -= this.place(m1Count);
     if (internal < 0) return fallback;
     let firstWrite = NONE;
-    for (let i = m1Count; i < this.count && firstWrite === NONE; i++) if (this.writes[i]) firstWrite = i;
+    if (!this.blockInstruction(m1Count)) {
+      for (let i = m1Count; i < this.count && firstWrite === NONE; i++) if (this.writes[i]) firstWrite = i;
+    }
     this.before[firstWrite === NONE ? this.count : firstWrite] += internal;
     return Math.ceil(this.timeline(m1Count, this.count, false) / T_STATES_PER_US);
+  }
+
+  /**
+   * LDI, CPI, INI, OUTI and the others of the ED A0-BB block: their internal
+   * T-states (the 2 that end the LDI write cycle, the 5 of CPI, and the 5 a
+   * repeating form spends moving PC back) all follow the last bus access
+   * (Zilog Z80 CPU User Manual, block transfer and I/O instruction timing).
+   * Placed before the write, they would push OTIR's OUT to a later slot.
+   */
+  private blockInstruction(m1Count: number): boolean {
+    return m1Count >= 2 && this.values[m1Count - 2] === 0xed && blockEd[this.values[m1Count - 1]] === 1;
   }
 
   /** Bus time: each access waits for /WAIT to be sampled on the free T-state. */

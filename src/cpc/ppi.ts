@@ -61,6 +61,7 @@ export class Ppi {
     this.portC = state.portC;
     this.controlWord = state.control;
     this.psg.keyboardLine = this.portC & 0x0f;
+    if (this.cassette) this.cassette.motorOn = (this.portC & PORT_C_MOTOR) !== 0;
   }
 
   /** Reads register 0-3 (ports A, B, C and the write-only control word). */

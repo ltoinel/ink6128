@@ -61,7 +61,9 @@ export function saveSnapshot(cpc: Cpc): Uint8Array {
   setWord(out, OFFSET.ix, cpu.ix);
   setWord(out, OFFSET.iy, cpu.iy);
   setWord(out, OFFSET.sp, cpu.sp);
-  setWord(out, OFFSET.pc, cpu.pc);
+  // The format has no HALT flag: like other emulators, save the address of the
+  // HALT itself, which runs again on load and halts the CPU until an interrupt.
+  setWord(out, OFFSET.pc, cpu.halted ? (cpu.pc - 1) & 0xffff : cpu.pc);
   out[OFFSET.im] = cpu.im;
   out.set([cpu.f_, cpu.a_, cpu.c_, cpu.b_, cpu.e_, cpu.d_, cpu.l_, cpu.h_], OFFSET.alternate);
   const ga = gateArray.state;

@@ -57,6 +57,32 @@ describe('SNA snapshots', () => {
     expect(other.ppi.state).toEqual({ portA: 0, portC: 0x46, control: 0x82 });
   });
 
+  it('stays halted after loading a snapshot taken during a HALT', () => {
+    cpc.memory.ram[0x4000] = 0x76; // HALT
+    cpc.memory.selectRamConfig(0xc0);
+    cpc.gateArray.write(0x80 | 0x0c); // both ROMs off
+    cpc.cpu.pc = 0x4000;
+    cpc.cpu.step();
+    expect(cpc.cpu.halted).toBe(true);
+    expect(cpc.cpu.pc).toBe(0x4001);
+    const sna = saveSnapshot(cpc);
+    expect(sna[0x23] | (sna[0x24] << 8)).toBe(0x4000);
+
+    const other = machine();
+    loadSnapshot(other, sna);
+    other.cpu.step(); // the HALT runs again
+    expect(other.cpu.halted).toBe(true);
+    expect(other.cpu.pc).toBe(0x4001);
+  });
+
+  it('turns the cassette motor back on from port C', () => {
+    cpc.ppi.write(3, 0x82);
+    cpc.ppi.write(2, 0x10); // motor on
+    const other = machine();
+    loadSnapshot(other, saveSnapshot(cpc));
+    expect(other.tape.motorOn).toBe(true);
+  });
+
   it('reads a version 1 snapshot with 64K of memory', () => {
     const sna = saveSnapshot(cpc).slice(0, 0x100 + 0x10000);
     sna[0x10] = 1;

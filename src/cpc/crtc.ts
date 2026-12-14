@@ -131,6 +131,9 @@ export class Crtc {
   }
 
   reset(): void {
+    // A reset here is a power-on, whose address register content the 6845 data
+    // sheet leaves undefined: start it at 0 so a reset machine always runs the same way.
+    this.selected = 0;
     this.column = this.row = this.raster = 0;
     this.inVerticalAdjust = false;
     this.hsync = this.vsync = false;
@@ -156,8 +159,8 @@ export class Crtc {
   /** Loads all registers (from a snapshot) and restarts the frame. */
   restore(regs: ArrayLike<number>, selected: number): void {
     for (let r = 0; r < WRITABLE_REGISTERS; r++) this.regs[r] = regs[r] & REGISTER_MASKS[r];
-    this.selected = selected & 0x1f;
     this.reset();
+    this.selected = selected & 0x1f;
   }
 
   /**

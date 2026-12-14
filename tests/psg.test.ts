@@ -49,6 +49,36 @@ describe('Psg sound generation', () => {
     expect(psg.channelLevels()).toEqual([0, 0, 0]);
   });
 
+  it('starts again from the same state after a reset, whatever it was doing', () => {
+    const noiseOnA = (generator: Psg): void => {
+      generator.writeRegister(MIXER, 0x3f & ~0x08); // noise only, on channel A
+      generator.writeRegister(NOISE, 1);
+      generator.writeRegister(AMPLITUDE_A, 15);
+    };
+    const fresh = new Psg(new KeyboardMatrix());
+    psg.enableOutput(48_000);
+    fresh.enableOutput(48_000);
+    noiseOnA(psg);
+    psg.control(3, 0x12); // a latched address
+    let us = 0;
+    while (psg.channelLevels()[0] === 0) {
+      psg.advance(1);
+      us++;
+    }
+    psg.advance(3 + (us % 8 === 0 ? 1 : 0)); // part of a step left over
+    psg.reset();
+    expect(psg.selectedRegister).toBe(0);
+    noiseOnA(psg);
+    noiseOnA(fresh);
+    expect(psg.channelLevels()).toEqual(fresh.channelLevels());
+    for (let i = 0; i < 300; i++) {
+      psg.advance(5);
+      fresh.advance(5);
+      expect(psg.channelLevels()).toEqual(fresh.channelLevels());
+    }
+    expect(psg.takeSamples()).toEqual(fresh.takeSamples());
+  });
+
   it('produces a square wave of 1 MHz / (16 x period)', () => {
     psg.writeRegister(TONE_A_LOW, 125); // 500 Hz: one cycle every 2000 µs
     psg.writeRegister(MIXER, tonesOnly(0));

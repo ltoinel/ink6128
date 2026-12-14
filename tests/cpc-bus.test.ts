@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cpc, CPU_CLOCK } from '../src/cpc/cpc';
 import { CpcKey } from '../src/cpc/keyboard';
 
@@ -132,6 +132,27 @@ describe('Cpc timing', () => {
     expect(cpc.cpu.pc).toBe(3);
     cpc.run(1);
     expect(cpc.cpu.pc).toBe(4);
+  });
+
+  it('reads PPI port B at the moment of the I/O cycle, not at the start of the instruction', () => {
+    // LD BC,&F500 then IN A,(C): 4 µs on a CPC, its I/O read on the third microsecond.
+    const cpc = new Cpc({ system: systemRom([0x01, 0x00, 0xf5, 0xed, 0x78]) });
+    cpc.stepInstruction();
+    let characters = 0;
+    const clock = cpc.crtc.clock.bind(cpc.crtc);
+    vi.spyOn(cpc.crtc, 'clock').mockImplementation(() => {
+      characters++;
+      clock();
+    });
+    let seenAtRead = -1;
+    const read = cpc.ppi.read.bind(cpc.ppi);
+    vi.spyOn(cpc.ppi, 'read').mockImplementation((register) => {
+      seenAtRead = characters;
+      return read(register);
+    });
+    expect(cpc.stepInstruction()).toBe(4);
+    expect(seenAtRead).toBe(3);
+    expect(characters).toBe(4);
   });
 
   it('returns to the power-on state on reset', () => {

@@ -11,6 +11,19 @@ const REG_ENVELOPE_PERIOD = 11;
 const REG_ENVELOPE_SHAPE = 13;
 /** Register 14 is I/O port A, wired to the keyboard matrix columns. */
 const REG_KEYBOARD = 14;
+/** Register 7 bit 6: I/O port A is an output (0: an input). */
+const MIXER_PORT_A_OUTPUT = 0x40;
+/** The low 4 bits of a latched address pick one of the 16 registers. */
+const REGISTER_BITS = 0x0f;
+/**
+ * The high 4 address bits are the chip select, mask-programmed to 0000 on the
+ * AY-3-8912: latching an address with any of them set deselects the chip, and
+ * it ignores reads and writes until a matching address is latched
+ * (General Instrument AY-3-8910/8912 data manual, register array addressing).
+ */
+const CHIP_SELECT_BITS = 0xf0;
+/** A deselected chip leaves its data bus floating: the PPI reads all ones. */
+const FLOATING_BUS = 0xff;
 /** Number of significant bits of each register. */
 const REGISTER_MASKS = [
   0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0xff, 0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f, 0xff, 0xff,
@@ -53,7 +66,8 @@ const SAMPLE_BUFFER_FRAMES = 32_768;
  */
 export class Psg {
   readonly regs = new Uint8Array(16);
-  private selected = 0;
+  /** The latched address: register number in the low 4 bits, chip select in the high 4. */
+  private address = 0;
   /** Keyboard line being scanned (PPI port C bits 3-0). */
   keyboardLine = 0;
 
@@ -88,7 +102,7 @@ export class Psg {
   reset(): void {
     // Like the real chip: every register cleared, so all amplitudes are zero.
     this.regs.fill(0);
-    this.selected = 0;
+    this.address = 0;
     this.keyboardLine = 0;
     this.toneCounter.fill(0);
     this.toneOutput.fill(0);
@@ -96,7 +110,14 @@ export class Psg {
     this.noiseShift = 1;
     this.envelopeCounter = 0;
     this.envelopeLevel = 0;
+    this.envelopeDirection = 1;
     this.envelopeHolding = true;
+    this.noiseOutput = 0;
+    this.slowStep = 0;
+    this.pendingUs = 0;
+    this.sampleClock = 0;
+    this.sumLeft = this.sumRight = 0;
+    this.sumCount = 0;
     this.sampleCount = 0;
   }
 
@@ -110,8 +131,8 @@ export class Psg {
 
   /** Applies a bus control function with the given value on the data bus. */
   control(bus: number, data: number): void {
-    if (bus === PSG_BUS.latchAddress) this.selected = data & 0x0f;
-    else if (bus === PSG_BUS.write) this.writeRegister(this.selected, data);
+    if (bus === PSG_BUS.latchAddress) this.address = data;
+    else if (bus === PSG_BUS.write && this.chipSelected) this.writeRegister(this.selected, data);
   }
 
   writeRegister(register: number, value: number): void {
@@ -119,19 +140,34 @@ export class Psg {
     if (register === REG_ENVELOPE_SHAPE) this.restartEnvelope();
   }
 
+  /** The latched address (a value above 15 has deselected the chip). */
   get selectedRegister(): number {
-    return this.selected;
+    return this.address;
+  }
+
+  private get selected(): number {
+    return this.address & REGISTER_BITS;
+  }
+
+  private get chipSelected(): boolean {
+    return (this.address & CHIP_SELECT_BITS) === 0;
   }
 
   /** Loads all registers (from a snapshot). */
   restore(regs: ArrayLike<number>, selected: number): void {
     for (let r = 0; r < this.regs.length; r++) this.writeRegister(r, regs[r]);
-    this.selected = selected & 0x0f;
+    this.address = selected & 0xff;
   }
 
   /** Value the PSG drives on the data bus during a read. */
   read(): number {
-    if (this.selected === REG_KEYBOARD) return this.keyboard.read(this.keyboardLine);
+    if (!this.chipSelected) return FLOATING_BUS;
+    if (this.selected === REG_KEYBOARD) {
+      const input = this.keyboard.read(this.keyboardLine);
+      // A port set as an output reads back the last value written ANDed with
+      // what drives its pins (AY-3-8912 data manual, I/O port operation).
+      return this.regs[REG_MIXER] & MIXER_PORT_A_OUTPUT ? this.regs[REG_KEYBOARD] & input : input;
+    }
     return this.regs[this.selected];
   }
 
