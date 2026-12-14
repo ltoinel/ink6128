@@ -287,6 +287,8 @@ class LineLister {
   private numberText(code: number): string {
     this.pos++;
     if (code === NUMBER_REAL) {
+      // Its last byte must be in the line: a cut real would be read from the next line, or as NaN.
+      this.byte(REAL_SIZE - 1);
       const value = decodeReal(this.bytes, this.pos);
       this.pos += REAL_SIZE;
       return formatReal(value);
