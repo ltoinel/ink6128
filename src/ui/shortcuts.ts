@@ -17,9 +17,17 @@ export const SHORTCUTS = {
 
 export type Shortcut = keyof typeof SHORTCUTS;
 
+/**
+ * The shortcuts a held key repeats: stepping through code. The others toggle
+ * or act once (pause, save a state), so the browser's auto-repeat must not
+ * run them again.
+ */
+const REPEATING: ReadonlySet<Shortcut> = new Set(['debugStep', 'debugOver']);
+
 /** The subset of a DOM KeyboardEvent the dispatcher needs. */
 export interface ShortcutEvent {
   readonly code: string;
+  readonly repeat?: boolean;
   preventDefault(): void;
 }
 
@@ -44,10 +52,11 @@ export function shortcutOf(code: string): Shortcut | undefined {
 /** Runs the shortcut of a key press; true when the key was taken. */
 export function dispatchShortcut(event: ShortcutEvent): boolean {
   const name = shortcutOf(event.code);
-  const binding = name === undefined ? undefined : bindings.get(name);
+  if (name === undefined) return false;
+  const binding = bindings.get(name);
   if (!binding?.enabled()) return false;
   event.preventDefault();
-  binding.run();
+  if (event.repeat !== true || REPEATING.has(name)) binding.run();
   return true;
 }
 

@@ -26,7 +26,7 @@ import { BootCommand } from './ui/boot-command';
 import { FrameLoop } from './ui/frame-loop';
 import { VIEW_SHOWN, ViewRouter, VIEWS, type View } from './ui/views';
 import type { DiskImage } from './disk/dsk';
-import { KeyboardInput } from './input';
+import { KeyboardInput, isEditable, pageKeepsDrop } from './input';
 import { gamepadKeys } from './joystick';
 
 /** The ROMs, games and service worker sit at the site's root, also seen from /fr/ and the like. */
@@ -304,6 +304,8 @@ function bindControls(emulator: Emulator, page: Page): void {
   });
   listenShortcuts(window);
   window.addEventListener('paste', (event) => {
+    // A field of the page (the debugger's addresses) takes its own paste.
+    if (isEditable(event.target)) return;
     const text = event.clipboardData?.getData('text');
     if (!text) return;
     event.preventDefault();
@@ -462,7 +464,11 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
   const setDragging = (on: boolean): void => {
     monitor.classList.toggle('dragging', on);
   };
+  // Text dragged inside the BASIC editor is left to the browser; files are taken everywhere.
+  const pageKeeps = (event: DragEvent): boolean =>
+    pageKeepsDrop(event.target, [...(event.dataTransfer?.types ?? [])]);
   window.addEventListener('dragover', (event) => {
+    if (pageKeeps(event)) return;
     event.preventDefault();
     setDragging(true);
   });
@@ -470,6 +476,7 @@ function bindDiskDrop(emulator: Emulator, tabs: Tabs, monitor: HTMLElement): voi
     setDragging(false);
   });
   window.addEventListener('drop', (event) => {
+    if (pageKeeps(event)) return;
     event.preventDefault();
     setDragging(false);
     const files = [...(event.dataTransfer?.files ?? [])];

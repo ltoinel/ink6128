@@ -8,7 +8,10 @@ export interface KeyEventLike {
   readonly key: string;
   readonly repeat?: boolean;
   readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
   readonly metaKey?: boolean;
+  /** Absent from synthetic events; only 'AltGraph' is asked. */
+  getModifierState?(key: string): boolean;
   preventDefault(): void;
 }
 
@@ -30,6 +33,8 @@ const GAP_FRAMES = 2;
 const RETURN_SETTLE_FRAMES = 6;
 /** Pseudo key code under which the queued keystroke being typed is held. */
 const QUEUE_SLOT = '(queue)';
+/** Host keys mapped to the CPC's CONTROL and COPY, which AltGr and Option also use to compose characters. */
+const CHORD_MODIFIERS: ReadonlySet<string> = new Set(['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight']);
 const RETURN: KeyStroke = { key: CpcKey.Return, shift: false };
 /** A joystick makes no key click: its directions and buttons are not keyboard keys. */
 const JOYSTICK_LINE_KEYS: ReadonlySet<CpcKey> = new Set(
@@ -48,6 +53,8 @@ export class KeyboardInput {
   private readonly held = new Map<string, HeldKey>();
   /** Host keys whose press went to the queue: their release must be ignored. */
   private readonly queuedCodes = new Set<string>();
+  /** CONTROL or COPY host keys that turned out to compose a character: ignored until released. */
+  private readonly chordCodes = new Set<string>();
   private readonly queue: KeyStroke[] = [];
   private queueFrame = 0;
   private hostShift = false;
@@ -86,6 +93,18 @@ export class KeyboardInput {
   keyDown(event: KeyEventLike): void {
     if (isHostShortcut(event)) return;
     if (isShift(event.code)) this.hostShift = true;
+    if (this.chordCodes.has(event.code)) {
+      event.preventDefault();
+      return;
+    }
+    if (event.key === 'AltGraph') {
+      // AltGr itself (Windows sends a ControlLeft just before it): neither CONTROL nor COPY.
+      event.preventDefault();
+      this.dropChordModifiers();
+      this.chordCodes.add(event.code);
+      return;
+    }
+    if (composesCharacter(event)) this.dropChordModifiers();
 
     const stroke = this.toKeyStroke(event);
     if (!stroke) return;
@@ -106,6 +125,10 @@ export class KeyboardInput {
   keyUp(event: KeyEventLike): void {
     if (event.metaKey) return;
     if (isShift(event.code)) this.hostShift = false;
+    if (this.chordCodes.delete(event.code)) {
+      event.preventDefault();
+      return;
+    }
     if (this.queuedCodes.delete(event.code)) {
       event.preventDefault();
       return;
@@ -131,6 +154,7 @@ export class KeyboardInput {
     this.held.clear();
     this.external.clear();
     this.queuedCodes.clear();
+    this.chordCodes.clear();
     this.hostShift = false;
     this.refresh();
   }
@@ -156,6 +180,14 @@ export class KeyboardInput {
     if (expired || typed) this.refresh();
   }
 
+  /** Lets go of the CONTROL and COPY a composing AltGr or Option held: they were never meant for the CPC. */
+  private dropChordModifiers(): void {
+    for (const code of CHORD_MODIFIERS) {
+      if (this.held.delete(code)) this.chordCodes.add(code);
+    }
+    this.refresh();
+  }
+
   /** True while earlier keystrokes are still being fed to the CPC. */
   private isDelivering(): boolean {
     if (this.queue.length > 0) return true;
@@ -178,8 +210,9 @@ export class KeyboardInput {
   private advanceQueue(): boolean {
     const stroke = this.queue.at(0);
     if (!stroke) return false;
+    // A held host key delays the next keystroke, never the release of the one being typed.
     const hostKeysDown = this.held.size > (this.held.has(QUEUE_SLOT) ? 1 : 0);
-    if (hostKeysDown) return false;
+    if (hostKeysDown && this.queueFrame === 0) return false;
 
     this.queueFrame++;
     if (this.queueFrame === 1) {
@@ -242,8 +275,6 @@ function isShift(code: string): boolean {
   return code === 'ShiftLeft' || code === 'ShiftRight';
 }
 
-/** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
-/** A form field or editable element: its keys belong to the page, not to the CPC. */
 /** What the routing needs to know of the element a key was typed on. */
 interface KeyTarget {
   readonly tagName?: string;
@@ -272,18 +303,54 @@ const TAB_BAR_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'H
  */
 export function pageKeepsKey(target: EventTarget | null, code: string): boolean {
   if (code === 'Tab') return true;
+  if (isEditable(target)) return true;
   const element = target as KeyTarget | null;
   const tag = element?.tagName;
   if (!tag) return false;
-  if (TEXT_FIELDS.has(tag) || element.isContentEditable === true) return true;
   if (CPC_TARGETS.has(tag)) return false;
   if (ACTIVATION_KEYS.has(code)) return true;
   return TAB_BAR_KEYS.has(code) && element.getAttribute?.('role') === 'tab';
 }
 
+/** Whether an element takes typed or pasted text itself: a form field or an editable element. */
+export function isEditable(target: EventTarget | null): boolean {
+  const element = target as KeyTarget | null;
+  const tag = element?.tagName;
+  return tag !== undefined && (TEXT_FIELDS.has(tag) || element?.isContentEditable === true);
+}
+
+/**
+ * Whether a drag over or a drop on the page is left to the browser: text
+ * dragged into an editable element (the BASIC editor) moves there. Files are
+ * always taken, to go in a drive.
+ */
+export function pageKeepsDrop(target: EventTarget | null, types: readonly string[]): boolean {
+  return !types.includes('Files') && isEditable(target);
+}
+
+/** Shortcuts left to the browser: anything with the OS key, plus copy and paste. */
 function isHostShortcut(event: KeyEventLike): boolean {
   if (event.metaKey) return true;
-  return Boolean(event.ctrlKey) && (event.code === 'KeyV' || event.code === 'KeyC');
+  return Boolean(event.ctrlKey) && !isAltGraph(event) && (event.code === 'KeyV' || event.code === 'KeyC');
+}
+
+/** AltGr is down, which UI Events reports as the AltGraph modifier. */
+function isAltGraph(event: KeyEventLike): boolean {
+  return event.getModifierState?.('AltGraph') === true;
+}
+
+/**
+ * Whether a key press gives a character composed with AltGr or Option
+ * (`@` is AltGr+0 on AZERTY, `{` is Option+( on a French Mac), which must be
+ * typed as that character, not as CONTROL or COPY plus a key. With Alt held, a
+ * letter or a digit is taken as a real COPY chord, since Alt does not change
+ * it on Windows or Linux; Ctrl alone never changes the character either, so
+ * Ctrl+letter stays a CONTROL chord.
+ */
+export function composesCharacter(event: KeyEventLike): boolean {
+  if (event.key.length !== 1 || SPECIAL_KEYS[event.code] !== undefined) return false;
+  if (isAltGraph(event)) return true;
+  return Boolean(event.altKey) && !/^[a-z0-9]$/i.test(event.key);
 }
 
 function toKeyStroke(event: KeyEventLike): { key: CpcKey; shift: boolean | null } | undefined {

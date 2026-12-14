@@ -85,8 +85,10 @@ export class TouchKeyboard {
       return button;
     }
     if (MODIFIER_KEYS.has(cpcKey)) this.modifierButtons.set(cpcKey, button);
-    // A touch stays with the key it went down on (implicit pointer capture), so its pointerup comes here.
+    // A touch stays with the key it went down on (implicit pointer capture), a mouse only when captured:
+    // the pointerup then comes here even when the pointer was dragged off the key.
     button.addEventListener('pointerdown', (event) => {
+      button.setPointerCapture(event.pointerId);
       button.classList.add('down');
       this.keys.press(event.pointerId, cpcKey);
     });
@@ -96,6 +98,8 @@ export class TouchKeyboard {
     };
     button.addEventListener('pointerup', lift);
     button.addEventListener('pointercancel', lift);
+    // The capture also ends when the button leaves the page (the panel redrawn): the key is let go then.
+    button.addEventListener('lostpointercapture', lift);
     return button;
   }
 
