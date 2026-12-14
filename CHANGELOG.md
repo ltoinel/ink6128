@@ -5,6 +5,88 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+### Added
+
+- Games on several discs (#122): choose or drop all their `.dsk` files at once and they make
+  a set, in the order of their names (Disk 1, Disk 2, Disk 10, Side A, Side B). The drive
+  panel lists them, and the list, **Next disc** or F3 (drive A, also in full screen) puts the
+  next one in when the game asks for it. Each disc keeps what the CPC wrote to it, and the
+  whole set comes back on the next visit.
+- An on-screen CPC keyboard for touch screens (#117): a toolbar button, and one over the
+  picture in full screen, opens the CPC 6128's main keys (with CTRL, COPY and the cursor
+  keys) or a joystick face. Several fingers work together, and a tap on SHIFT or CTRL latches
+  it for the next key.
+- `window.ink6128.audio` gives the sound queue's last report in the browser console, to
+  describe a sound problem (#104).
+- The CPC screen takes the focus when the CPC has started, so keys reach it without a click
+  (#102).
+
+### Changed
+
+- Every language page has correct and complete meta tags: locale alternates, image
+  descriptions, a translated `<noscript>`, shorter descriptions, and `<lastmod>` in the
+  sitemap (#105). The site address, languages and meta tags are described in one place
+  (#106).
+- The offline cache is complete after an update (#124). The new service worker precaches the
+  scripts, styles and audio worklet of its build, and its cache id hashes the content of
+  every file it serves, so a deployment that changes only a disc, a label or a ROM is picked
+  up. The build is reproducible: `dateModified` and the sitemap take the last commit's date
+  instead of the day of the build.
+- The checks fail when they did not check (#125): ZEXDOC passes only when all 67 tests ran
+  and the run ended, within a time limit; the tests of the built pages run in CI instead of
+  being skipped there; a manual deployment runs `npm run check` first, and a deployment in
+  progress is no longer cancelled by the next one.
+- Shared logic is written once (#107) and the page's state and decisions live in tested
+  DOM-free modules (#108).
+
+### Fixed
+
+- AltGr and Option characters are typed as themselves (#127): `@ | # [ ] { } \` on AZERTY,
+  QWERTZ, Spanish, Italian and Portuguese layouts no longer press CONTROL or COPY, so
+  `|TAPE` and `|CPM` can be typed. A paste no longer leaves a key held when a host key is
+  down, Ctrl+V in the debugger's fields stays in the field, text can be dragged inside the
+  BASIC editor, an on-screen key released off the key is let go, and holding a shortcut
+  such as F2 or F12 no longer repeats it.
+- Z80 (#129): interrupt mode 2 reads its vector with the whole bus byte (&FF on the CPC); a
+  long run of DD or FD prefixes no longer overflows the stack; LD A,I and LD A,R, SCF and
+  CCF, and the repeating block instructions set the undocumented flags as an NMOS Z80 does.
+- CPC hardware (#141): repeating OTIR and OTDR take 6 microseconds instead of 7; a save state
+  taken during a HALT resumes in the HALT; a save state restores the cassette motor; the
+  PSG ignores register addresses of 16 and above, reads R14 as an output port as the chip
+  does, and resets all of its state; I/O reads see the video as it is at that moment.
+- The BASIC editor no longer marks lines the CPC runs as errors (#132): `PEN 1,1`,
+  `PEN ,1`, `MOVE 100,100,,1` and the other graphics commands with an empty ink,
+  `GRAPHICS PEN ,1`, `GO TO`, `GO SUB`, `< >` and `> =` with a space, and `LIST #8`. Every
+  form was checked on the CPC's own ROM. A cut-short number in a tokenised program is
+  reported instead of listed as `NaN`.
+- Disc images (#131): a truncated or malformed `.dsk` is refused with a message instead of
+  failing later; an extended image's sector of length 0 no longer takes the next sector's
+  data; a Write Data over deleted or CRC-error sectors writes them all; Format Track, Seek,
+  Recalibrate and Read Track behave as the uPD765 does; an image that cannot be saved is
+  reported instead of written corrupt.
+- AMSDOS (#126): any file a disc lists can be read, so one unusual name no longer breaks the
+  editor's disc list; a corrupted directory is reported; saving a larger version of a file
+  onto a full disc keeps the old copy instead of deleting it.
+- Tapes (#130): a crafted `.cdt` can no longer block the page for minutes; direct recordings
+  of any length load; CSW recordings, generalized data blocks and loops are played; unknown
+  blocks are skipped instead of refusing the tape.
+- The page (#136): sound that failed to start can be retried, and sound the browser
+  suspended (iOS in the background, a phone call) comes back; the picture falls back to 2D
+  when WebGL fails to compile; replacing or ejecting a disc the CPC wrote to and that was not
+  downloaded asks first; a drive's saves no longer interleave; Reset leaves the focus where
+  it was.
+- Assembler of the bundled games (#128): circular EQUs, code past &FFFF, a negative DS and
+  out-of-range values are errors instead of silent; forward references work in BIT, SET,
+  RES, RST and IM; `0B1h`, `"A"+&80`, `add b` and `in f,(c)` are read.
+- Two builds of the same game at once no longer read a half-written source, which made the
+  tests fail now and then (#146).
+- The speed readout measures the emulation against real time instead of always showing
+  100 % (#103).
+- Fullscreen works on iPhone, where the monitor covers the page, and phones turn to
+  landscape (#116).
+
 ## [1.5.0] - 2026-12-12
 
 ### Changed
@@ -321,7 +403,8 @@ First stable release, live at <https://ink6128.com/>.
 
 - First release: Z80, CRTC, Gate Array, 128K banking, keyboard; boots to BASIC 1.1.
 
-[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/ltoinel/ink6128/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/ltoinel/ink6128/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/ltoinel/ink6128/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/ltoinel/ink6128/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/ltoinel/ink6128/compare/v1.2.0...v1.3.0
