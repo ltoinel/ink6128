@@ -1,16 +1,26 @@
 name: Z80 exerciser (ZEXDOC)
 
 # The full instruction exerciser takes several minutes, so it runs weekly,
-# on demand, and whenever the CPU core changes.
+# on demand, and whenever the CPU core, the exerciser or its runner changes.
 on:
   workflow_dispatch:
   schedule:
     - cron: '0 4 * * 1'
   push:
     branches: [main]
-    paths: ['src/z80/**']
+    paths:
+      - 'src/z80/**'
+      - 'scripts/zex.ts'
+      - 'scripts/check-assets.mjs'
+      - 'tests/fixtures/zexdoc*'
+      - '.github/workflows/z80-exerciser.yml'
   pull_request:
-    paths: ['src/z80/**']
+    paths:
+      - 'src/z80/**'
+      - 'scripts/zex.ts'
+      - 'scripts/check-assets.mjs'
+      - 'tests/fixtures/zexdoc*'
+      - '.github/workflows/z80-exerciser.yml'
 
 permissions:
   contents: read
