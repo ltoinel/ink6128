@@ -11,14 +11,19 @@ const MSR_BUSY = 0x10;
 const ST0_ABNORMAL = 0x40;
 const ST0_INVALID = 0x80;
 const ST0_SEEK_END = 0x20;
+/** Recalibrate gave up before the drive signalled track 0. */
+const ST0_EQUIPMENT_CHECK = 0x10;
 const ST0_NOT_READY = 0x08;
 /** Status register 1. */
 const ST1_END_OF_CYLINDER = 0x80;
+/** CRC error in the ID field, or in the data field when ST2 has Data Error in Data Field too. */
+const ST1_DATA_ERROR = 0x20;
 const ST1_NO_DATA = 0x04;
 const ST1_MISSING_ADDRESS_MARK = 0x01;
 const ST1_NOT_WRITABLE = 0x02;
 /** Status register 2: the sector carries a deleted data address mark. */
 const ST2_CONTROL_MARK = 0x40;
+const ST2_DATA_ERROR_IN_DATA_FIELD = 0x20;
 /** Status register 2: the sector was found with another cylinder number in its ID (0xFF: bad cylinder). */
 const ST2_WRONG_CYLINDER = 0x10;
 const ST2_BAD_CYLINDER = 0x02;
@@ -66,6 +71,12 @@ const COMMAND_LENGTH: Partial<Record<number, number>> = {
 
 const DRIVE_COUNT = 2;
 const MAX_CYLINDER = 79;
+/**
+ * µPD765 datasheet, Recalibrate: the controller sends at most 77 step pulses;
+ * if the drive has not signalled track 0 by then, the command ends with
+ * Equipment Check (IC=01).
+ */
+const RECALIBRATE_MAX_STEPS = 77;
 /** Drives spin at 300 rpm: one revolution every 200 ms. */
 export const REVOLUTION_US = 200_000;
 /** Data comes off the disk at 250 kbit/s (double density MFM): one byte every 32 µs. */
@@ -112,7 +123,7 @@ class Drive {
   track(side: number): Track | undefined {
     const disk = this.disk;
     if (!disk) return undefined;
-    return disk.tracks[Math.min(side, disk.sides - 1)][this.cylinder];
+    return disk.tracks.at(Math.min(side, disk.sides - 1))?.at(this.cylinder);
   }
 
   /** Replaces a track, growing the image when the CPC formats past its end. */
@@ -177,8 +188,12 @@ export class Fdc {
   private result: number[] = [];
   private transfer: Transfer | undefined;
   private format: Format | undefined;
-  /** Drives with a seek or recalibrate completion not yet reported. */
-  private readonly seekEnded: number[] = [];
+  /**
+   * Drives with a seek or recalibrate completion not yet reported, with the
+   * extra ST0 bits of that completion. The chip keeps one such status per
+   * drive: another seek on the same drive replaces it.
+   */
+  private readonly seekEnded = new Map<number, number>();
   /** Number of weak sector reads, to return a different version each time. */
   private weakReads = 0;
   /** Microseconds of rotation before the controller can go on (no request for master meanwhile). */
@@ -207,7 +222,13 @@ export class Fdc {
     return this.drives[drive].disk;
   }
 
-  /** Turns the disks while the motor is on. */
+  /**
+   * Turns the disks while the motor is on. With the motor off the disc stops,
+   * no sector or index pulse comes, and a command waiting for one waits until
+   * the motor turns again. The datasheet also ends a command whose drive
+   * changes its Ready line (IC=11); whether the CPC's drives drop Ready when
+   * their motor stops is not established, so that is not modelled.
+   */
   advance(us: number): void {
     if (!this.motorOn) return;
     for (const drive of this.drives) drive.angle = (drive.angle + us) % REVOLUTION_US;
@@ -249,7 +270,7 @@ export class Fdc {
     this.result = [];
     this.transfer = undefined;
     this.format = undefined;
-    this.seekEnded.length = 0;
+    this.seekEnded.clear();
     this.wait(0);
     this.motorOn = false;
     this.stepUs = DEFAULT_STEP_US;
@@ -310,10 +331,14 @@ export class Fdc {
       case COMMAND.SenseDriveStatus:
         this.finish([this.driveStatus(drive, command[1])]);
         return;
-      case COMMAND.Recalibrate:
-        // Steps outwards until the drive signals track 0: none when the head is already there.
-        this.moveHead(driveNumber, 0);
+      case COMMAND.Recalibrate: {
+        // Steps outwards until the drive signals track 0: none when the head
+        // is already there, and at most 77 steps.
+        const steps = Math.min(drive.cylinder, RECALIBRATE_MAX_STEPS);
+        const cylinder = drive.cylinder - steps;
+        this.moveHead(driveNumber, cylinder, cylinder > 0 ? ST0_ABNORMAL | ST0_EQUIPMENT_CHECK : 0);
         return;
+      }
       case COMMAND.Seek:
         this.moveHead(driveNumber, Math.min(command[2], MAX_CYLINDER));
         return;
@@ -339,11 +364,11 @@ export class Fdc {
   }
 
   /** Steps a head to a cylinder: one step pulse per track, none when it is already there. */
-  private moveHead(driveNumber: number, cylinder: number): void {
+  private moveHead(driveNumber: number, cylinder: number, st0 = 0): void {
     const drive = this.drives[driveNumber];
     const tracks = Math.abs(cylinder - drive.cylinder);
     drive.cylinder = cylinder;
-    this.seekEnded.push(driveNumber);
+    this.seekEnded.set(driveNumber, st0);
     if (tracks > 0) this.onHeadStep?.({ drive: driveNumber, tracks, stepUs: this.stepUs });
   }
 
@@ -370,14 +395,16 @@ export class Fdc {
   }
 
   private senseInterrupt(): void {
-    const driveNumber = this.seekEnded.shift();
-    if (driveNumber === undefined) {
+    const pending = this.seekEnded.entries().next();
+    if (pending.done) {
       this.finish([ST0_INVALID]);
       return;
     }
+    const [driveNumber, st0] = pending.value;
+    this.seekEnded.delete(driveNumber);
     const drive = this.drives[driveNumber];
     const notReady = this.isReady(drive) ? 0 : ST0_ABNORMAL | ST0_NOT_READY;
-    this.finish([ST0_SEEK_END | notReady | driveNumber, drive.cylinder]);
+    this.finish([ST0_SEEK_END | st0 | notReady | driveNumber, drive.cylinder]);
   }
 
   private statusResult(unitHead: number, st0: number, st1: number, st2: number, id: number[]): number[] {
@@ -461,9 +488,12 @@ export class Fdc {
       return;
     }
 
+    const reading = this.phase === PHASE.executionRead;
     const isDeleted = (sector.st2 & ST2_CONTROL_MARK) !== 0;
-    const markMismatch = isDeleted !== transfer.deleted;
-    if (markMismatch && transfer.skipDeleted && !transfer.wholeTrack && this.phase === PHASE.executionRead) {
+    // Only reads look at the data mark: Write Data and Write Deleted Data
+    // write their own mark over whatever was there.
+    const markMismatch = reading && isDeleted !== transfer.deleted;
+    if (markMismatch && transfer.skipDeleted && !transfer.wholeTrack) {
       // SK set: skip the sector and move on as if it had been read.
       transfer.st2 |= ST2_CONTROL_MARK;
       this.nextSector(transfer);
@@ -471,14 +501,25 @@ export class Fdc {
     }
 
     transfer.sector = sector;
-    transfer.st1 |= sector.st1 & ~ST1_END_OF_CYLINDER;
-    transfer.st2 |= (sector.st2 & ~ST2_CONTROL_MARK) | (markMismatch ? ST2_CONTROL_MARK : 0);
+    this.addSectorStatus(transfer, sector, reading, markMismatch);
     const size = transfer.wholeTrack ? sectorSize(transfer.id[3]) : sector.data.length;
     transfer.buffer =
       this.phase === PHASE.executionRead ? this.sectorData(sector).subarray(0, size) : new Uint8Array(size);
     transfer.position = 0;
     const slot = REVOLUTION_US / sectors.length;
     this.wait(this.untilAngle(drive, index * slot) + DATA_OFFSET_US);
+  }
+
+  /** Adds the errors recorded on a sector to the command's status. */
+  private addSectorStatus(transfer: Transfer, sector: Sector, reading: boolean, markMismatch: boolean): void {
+    if (reading) {
+      transfer.st1 |= sector.st1 & ~ST1_END_OF_CYLINDER;
+      transfer.st2 |= (sector.st2 & ~ST2_CONTROL_MARK) | (markMismatch ? ST2_CONTROL_MARK : 0);
+    } else if ((sector.st1 & ST1_DATA_ERROR) !== 0 && (sector.st2 & ST2_DATA_ERROR_IN_DATA_FIELD) === 0) {
+      // A write reads the ID field only: a CRC error there stops it, one in
+      // the old data does not matter, the data is replaced.
+      transfer.st1 |= ST1_DATA_ERROR;
+    }
   }
 
   /** The data read from a sector: weak sectors return one of their versions in turn. */
@@ -506,6 +547,8 @@ export class Fdc {
     if (transfer.sector) {
       transfer.sector.data = transfer.buffer;
       transfer.sector.copies = undefined;
+      // New data with a good CRC, behind a normal or a deleted data mark.
+      transfer.sector.st1 = 0;
       transfer.sector.st2 = transfer.deleted ? ST2_CONTROL_MARK : 0;
       this.onWrite?.(this.drives.indexOf(transfer.drive));
     }
@@ -543,8 +586,10 @@ export class Fdc {
   }
 
   private sectorDone(transfer: Transfer): void {
-    // A sector with a CRC error, or a mark mismatch, ends the command.
-    const stopped = (transfer.st1 | transfer.st2) & ~ST2_CONTROL_MARK;
+    // A sector with a CRC error, or a mark mismatch, ends the command. Read
+    // Track reads on to the end of the track whatever the CRC errors, and
+    // reports them at the end (µPD765 datasheet, Read Diagnostic).
+    const stopped = transfer.wholeTrack ? 0 : (transfer.st1 | transfer.st2) & ~ST2_CONTROL_MARK;
     const markMismatch = (transfer.st2 & ST2_CONTROL_MARK) !== 0 && !transfer.skipDeleted;
     if (stopped || markMismatch) {
       this.end(transfer, stopped ? ST0_ABNORMAL : 0, transfer.st1, transfer.st2);

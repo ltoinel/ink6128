@@ -3,13 +3,22 @@
  * everything the emulator knows about a disk (sizes, FDC status, weak sectors),
  * and creates blank formatted disks.
  */
-import type { DiskImage, Sector, Track } from './dsk';
+import {
+  MAX_SECTORS_PER_TRACK,
+  MAX_TRACK_ENTRIES,
+  MAX_TRACK_SIZE,
+  TRACK_SIZE_UNIT,
+  sectorSize,
+  type DiskImage,
+  type Sector,
+  type Track,
+} from './dsk';
 
 const HEADER_SIZE = 0x100;
 const SECTOR_INFO_OFFSET = 0x18;
 const SECTOR_INFO_SIZE = 8;
-/** At most 29 sectors fit in a 256-byte track header. */
-const MAX_SECTORS_PER_TRACK = 29;
+/** EXTENDED images store the track count in one byte. */
+const MAX_TRACK_COUNT = 0xff;
 const GAP3 = 0x4e;
 export const FILLER = 0xe5;
 const CREATOR = 'Ink6128';
@@ -28,13 +37,23 @@ function storedData(sector: Sector): Uint8Array[] {
   return sector.copies ?? [sector.data];
 }
 
+/** Throws rather than write an image the format cannot describe. */
 function trackBlock(track: Track, cylinder: number, side: number): Uint8Array {
-  const sectors = track.sectors.slice(0, MAX_SECTORS_PER_TRACK);
+  const sectors = track.sectors;
+  if (sectors.length > MAX_SECTORS_PER_TRACK) {
+    throw new Error(
+      `Track ${cylinder} side ${side} has ${sectors.length} sectors, more than a .DSK track holds`,
+    );
+  }
   const dataSize = sectors.reduce(
     (total, s) => total + storedData(s).reduce((sum, d) => sum + d.length, 0),
     0,
   );
-  const block = new Uint8Array(Math.ceil((HEADER_SIZE + dataSize) / 0x100) * 0x100);
+  const blockSize = Math.ceil((HEADER_SIZE + dataSize) / TRACK_SIZE_UNIT) * TRACK_SIZE_UNIT;
+  if (blockSize > MAX_TRACK_SIZE) {
+    throw new Error(`Track ${cylinder} side ${side} holds ${dataSize} bytes, more than a .DSK track holds`);
+  }
+  const block = new Uint8Array(blockSize);
   writeAscii(block, 0, 'Track-Info\r\n');
   block[0x10] = cylinder;
   block[0x11] = side;
@@ -61,6 +80,9 @@ function trackBlock(track: Track, cylinder: number, side: number): Uint8Array {
 
 /** Serialises a disk to the extended .DSK format. */
 export function serializeDsk(disk: DiskImage): Uint8Array {
+  if (disk.trackCount > MAX_TRACK_COUNT || disk.trackCount * disk.sides > MAX_TRACK_ENTRIES) {
+    throw new Error(`${disk.trackCount} tracks: more than a .DSK image holds`);
+  }
   const header = new Uint8Array(HEADER_SIZE);
   writeAscii(header, 0, 'EXTENDED CPC DSK File\r\nDisk-Info\r\n');
   writeAscii(header, 0x22, CREATOR);
@@ -72,7 +94,7 @@ export function serializeDsk(disk: DiskImage): Uint8Array {
       const track = disk.tracks[side][cylinder] as Track | undefined;
       const block = track && track.sectors.length > 0 ? trackBlock(track, cylinder, side) : new Uint8Array(0);
       // Track sizes are stored in units of 256 bytes.
-      header[0x34 + cylinder * disk.sides + side] = block.length >> 8;
+      header[0x34 + cylinder * disk.sides + side] = block.length / TRACK_SIZE_UNIT;
       blocks.push(block);
     }
   }
@@ -86,18 +108,28 @@ export function serializeDsk(disk: DiskImage): Uint8Array {
   return out;
 }
 
-/** A track as the µPD765 Format Track command leaves it: every sector filled. */
+/**
+ * Bytes a double density track holds: 250 kbit/s for one turn of 200 ms.
+ * No more sector data than this can be on a track, gaps aside.
+ */
+export const TRACK_CAPACITY = (250_000 / 8) * 0.2;
+
+/**
+ * A track as the µPD765 Format Track command leaves it: every sector filled.
+ * What does not fit on a real track is not kept: the IDs past the 29th (the
+ * most a .DSK track holds), and the data past TRACK_CAPACITY bytes, the last
+ * sectors being cut short as EXTENDED images store 8 KB sectors. The real
+ * chip writes on past the index over the start of the track; that overlap is
+ * not modelled.
+ */
 export function formattedTrack(ids: readonly (readonly number[])[], filler = FILLER): Track {
+  let room = TRACK_CAPACITY;
   return {
-    sectors: ids.map(([c, h, r, n]) => ({
-      c,
-      h,
-      r,
-      n,
-      st1: 0,
-      st2: 0,
-      data: new Uint8Array(128 << Math.min(n, 8)).fill(filler),
-    })),
+    sectors: ids.slice(0, MAX_SECTORS_PER_TRACK).map(([c, h, r, n]) => {
+      const length = Math.min(sectorSize(n), room);
+      room -= length;
+      return { c, h, r, n, st1: 0, st2: 0, data: new Uint8Array(length).fill(filler) };
+    }),
   };
 }
 

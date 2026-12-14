@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectFormat, listFiles, parseDsk } from '../src/disk/dsk';
-import { createBlankDisk, formattedTrack, serializeDsk } from '../src/disk/dsk-writer';
+import { TRACK_CAPACITY, createBlankDisk, formattedTrack, serializeDsk } from '../src/disk/dsk-writer';
 import { buildExtendedDsk, buildStandardDsk, amsdosTrack } from './helpers/dsk-builder';
 
 describe('DSK writer', () => {
@@ -51,6 +51,44 @@ describe('DSK writer', () => {
     expect(sector.data[0]).toBe(1);
     const copy = parseDsk(serializeDsk(disk));
     expect(copy.tracks[0][0].sectors[0].copies?.length).toBe(3);
+  });
+
+  it('round-trips a sector stored with no data', () => {
+    const bytes = buildExtendedDsk([[[{ r: 1, data: new Uint8Array(0) }, { r: 2 }]]]);
+    const disk = parseDsk(bytes);
+    expect(serializeDsk(disk).subarray(0x100)).toEqual(bytes.subarray(0x100));
+    expect(parseDsk(serializeDsk(disk)).tracks[0][0].sectors.map((s) => s.data.length)).toEqual([0, 512]);
+  });
+
+  it('refuses to save a track the format cannot hold, rather than a corrupt image', () => {
+    const tooManySectors = createBlankDisk();
+    tooManySectors.tracks[0][3] = {
+      sectors: Array.from({ length: 30 }, (_, r) => ({
+        c: 3,
+        h: 0,
+        r,
+        n: 0,
+        st1: 0,
+        st2: 0,
+        data: new Uint8Array(128),
+      })),
+    };
+    expect(() => serializeDsk(tooManySectors)).toThrow(/30 sectors/);
+    const tooBig = createBlankDisk();
+    tooBig.tracks[0][1] = {
+      sectors: [0, 1].map((r) => ({ c: 1, h: 0, r, n: 8, st1: 0, st2: 0, data: new Uint8Array(0x8000) })),
+    };
+    expect(() => serializeDsk(tooBig)).toThrow(/more than a .DSK track holds/);
+    const tooManyTracks = createBlankDisk();
+    tooManyTracks.trackCount = 0x100;
+    expect(() => serializeDsk(tooManyTracks)).toThrow(/tracks/);
+  });
+
+  it('keeps a formatted track to 29 sectors and what a double density track holds', () => {
+    expect(TRACK_CAPACITY).toBe(6250);
+    const track = formattedTrack(Array.from({ length: 40 }, (_, r) => [0, 0, r, 6]));
+    // An 8 KB sector is cut short at 6250 bytes, the next ones keep only their ID.
+    expect(track.sectors.map((s) => s.data.length)).toEqual([6250, ...Array<number>(28).fill(0)]);
   });
 
   it('formats tracks with the requested IDs and filler', () => {
