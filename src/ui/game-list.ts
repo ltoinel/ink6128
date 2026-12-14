@@ -49,8 +49,8 @@ export function sharedGame(games: readonly GameListing[], search: string): GameL
 }
 
 export interface GameHost {
-  /** Puts a disc in drive A. */
-  insert(disk: DiskImage, name: string): void;
+  /** Puts a disc in drive A; false when the user kept the modified disc that was in it. */
+  insert(disk: DiskImage, name: string): boolean;
   /** Restarts the CPC, then types this command once BASIC is ready. */
   boot(command: string): void;
   flash(text: string): void;
@@ -111,7 +111,8 @@ export async function launchGame(
   const disk = parseDsk(new Uint8Array(await response.arrayBuffer()));
   const command = autostartCommand(disk);
   if (!command) throw new Error(`${game.disk} has no program to run`);
-  host.insert(disk, game.disk);
+  // The user kept the disc in drive A: the game is not started on it.
+  if (!host.insert(disk, game.disk)) return;
   host.boot(command);
   host.flash(t('games.loading', { title: game.title }));
   host.started?.(game, await loadSymbols(game, base, cache));

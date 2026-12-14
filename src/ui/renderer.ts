@@ -110,7 +110,10 @@ const SHADERS: Record<Filter, string> = { sharp: SHARP, smooth: SMOOTH, crt: CRT
 
 class WebGlRenderer implements Renderer {
   readonly filtered = true;
-  private readonly programs = new Map<Filter, WebGLProgram>();
+  /** Each filter's program and the location of its output size, looked up once. */
+  private readonly programs = new Map<Filter, { program: WebGLProgram; out: WebGLUniformLocation | null }>();
+  /** The largest canvas the GPU can draw, read once per context. */
+  private maxViewport: readonly [number, number] = [0, 0];
   /** Byte views of the frames, made once: the video swaps between two buffers. */
   private readonly views = new WeakMap<Uint32Array, Uint8Array>();
   private current: Filter = 'crt';
@@ -149,7 +152,12 @@ class WebGlRenderer implements Renderer {
     const gl = this.gl;
     const { width, height } = this;
     this.programs.clear();
-    for (const filter of FILTERS) this.programs.set(filter, this.compile(SHADERS[filter]));
+    for (const filter of FILTERS) {
+      const program = this.compile(SHADERS[filter]);
+      this.programs.set(filter, { program, out: gl.getUniformLocation(program, 'uOut') });
+    }
+    const [maxWidth, maxHeight] = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+    this.maxViewport = [maxWidth, maxHeight];
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -168,7 +176,7 @@ class WebGlRenderer implements Renderer {
   set filter(filter: Filter) {
     const gl = this.gl;
     this.current = filter;
-    const program = this.programs.get(filter);
+    const program = this.programs.get(filter)?.program;
     if (!program) return;
     gl.useProgram(program);
     const position = gl.getAttribLocation(program, 'aPosition');
@@ -196,8 +204,8 @@ class WebGlRenderer implements Renderer {
       }
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.width, this.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     }
-    const program = this.programs.get(this.current);
-    if (program) gl.uniform2f(gl.getUniformLocation(program, 'uOut'), this.canvas.width, this.canvas.height);
+    const out = this.programs.get(this.current)?.out;
+    if (out) gl.uniform2f(out, this.canvas.width, this.canvas.height);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -205,7 +213,7 @@ class WebGlRenderer implements Renderer {
   private fitCanvas(): void {
     const ratio = window.devicePixelRatio || 1;
     // Never past what the GPU can draw: a larger canvas would stay black.
-    const [maxWidth, maxHeight] = this.gl.getParameter(this.gl.MAX_VIEWPORT_DIMS) as Int32Array;
+    const [maxWidth, maxHeight] = this.maxViewport;
     const width = Math.min(maxWidth, Math.round(this.canvas.clientWidth * ratio));
     const height = Math.min(maxHeight, Math.round(this.canvas.clientHeight * ratio));
     if (width === 0 || height === 0 || (width === this.canvas.width && height === this.canvas.height)) return;
@@ -267,14 +275,34 @@ class CanvasRenderer implements Renderer {
   }
 }
 
-export function createRenderer(canvas: HTMLCanvasElement, width: number, height: number): Renderer {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
-  if (gl) {
-    try {
-      return new WebGlRenderer(canvas, gl, width, height);
-    } catch (error) {
-      console.warn('WebGL renderer failed, using the 2D canvas', error);
-    }
+const WEBGL_OPTIONS: WebGLContextAttributes = {
+  alpha: false,
+  antialias: false,
+  preserveDrawingBuffer: false,
+};
+
+/**
+ * Whether the filters build with this browser's WebGL, tried on a canvas of
+ * its own: a canvas keeps the first kind of context it gives, so the page's
+ * canvas, once asked for WebGL, could no longer fall back to 2D.
+ */
+function webGlWorks(width: number, height: number): boolean {
+  const probe = document.createElement('canvas');
+  const gl = probe.getContext('webgl', WEBGL_OPTIONS);
+  if (!gl) return false;
+  try {
+    new WebGlRenderer(probe, gl, width, height);
+    return true;
+  } catch (error) {
+    console.warn('WebGL renderer failed, using the 2D canvas', error);
+    return false;
+  } finally {
+    // Browsers keep a few WebGL contexts at most: let this one go now.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  return new CanvasRenderer(canvas, width, height);
+}
+
+export function createRenderer(canvas: HTMLCanvasElement, width: number, height: number): Renderer {
+  const gl = webGlWorks(width, height) ? canvas.getContext('webgl', WEBGL_OPTIONS) : null;
+  return gl ? new WebGlRenderer(canvas, gl, width, height) : new CanvasRenderer(canvas, width, height);
 }

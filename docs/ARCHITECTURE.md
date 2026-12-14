@@ -50,8 +50,10 @@ src/
 │   ├── saved-disc.ts     A drive's discs from the last visit; damaged ones gone   │ and counted
 │   ├── disc-set.ts       A drive's set of discs (multi-disc games), their order   │
 │   ├── shortcuts.ts      The page's F keys: one table, one listener               │ in coverage
+│   ├── disc-replace.ts   Asks before a drive's written discs are replaced         │
 │   ├── debounce.ts       Batches disc saves, flushed when the page goes           │
-│   ├── idb-store.ts      The IndexedDB store: settles when the transaction does   │
+│   ├── serial.ts         Runs a drive's saves one after the other                 │
+│   ├── idb-store.ts      The IndexedDB store, one connection kept open            │
 │   ├── safe-storage.ts   localStorage that never throws: memory when blocked      │
 │   ├── machine-sounds.ts Drive and key sounds: setting, step timing, waveforms    │
 │   ├── audio-queue.ts    The worklet's sound queue, pre-roll, rate steering       │

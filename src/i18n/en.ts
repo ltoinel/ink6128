@@ -54,6 +54,8 @@ export const en = {
   'drive.setInserted': 'Drive {drive}: {count} discs, {name} is in the drive',
   'drive.swapped': 'Drive {drive}: {name} inserted',
   'drive.notKept': 'Drive {drive}: this browser could not keep the disc. Download it to keep your changes.',
+  'drive.replaceModified':
+    'Drive {drive}: the CPC wrote to {name} and it was not downloaded since. Its changes will be lost. Continue?',
   'tape.empty': 'No tape',
   'tape.play': 'Play',
   'tape.stop': 'Stop',

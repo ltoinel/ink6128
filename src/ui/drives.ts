@@ -4,9 +4,11 @@ import { createBlankDisk, serializeDsk } from '../disk/dsk-writer';
 import { t } from '../i18n/i18n';
 import { bindFilesInput, child, make, onActions } from './dom';
 import { debounce } from './debounce';
+import { DownloadedDiscs, replaceQuestion } from './disc-replace';
 import { DiscSet, orderDiscs, type Disc } from './disc-set';
 import { MAX_FILE_BYTES, openOrReport } from './file-kind';
 import { restoreSavedDiscs, saveDiscInDrive, saveDiscOfSet, saveDiscSet } from './saved-disc';
+import { serialQueue } from './serial';
 import { onShortcut } from './shortcuts';
 import { download, storage } from './storage';
 
@@ -32,6 +34,10 @@ export class DrivePanel {
   private readonly save = debounce(() => {
     void this.keep(() => this.saveInDrive());
   }, SAVE_DELAY_MS);
+  /** The saves to the browser, one after the other: a swap must not interleave with a set's save. */
+  private readonly saves = serialQueue();
+  /** The discs downloaded since the CPC last wrote to them. */
+  private readonly downloaded = new DownloadedDiscs();
   /** The disc was changed: inserted, swapped, ejected or written to. */
   onChange: (() => void) | undefined;
 
@@ -72,18 +78,29 @@ export class DrivePanel {
     return this.set.swappable;
   }
 
-  /** Puts a disc in the drive (undefined ejects it), in place of its set. Nothing is typed. */
-  insert(disk: DiskImage | undefined, name = '', modified = false): void {
-    this.insertSet(disk ? [{ disk, name, modified }] : []);
+  /**
+   * Puts a disc in the drive (undefined ejects it), in place of its set. Nothing is typed.
+   * False when the user chose to keep the drive's modified disc (see insertSet).
+   */
+  insert(disk: DiskImage | undefined, name = '', modified = false): boolean {
+    return this.insertSet(disk ? [{ disk, name, modified }] : []);
   }
 
-  /** Puts a set of discs in place of the drive's, the one at slot in the drive. */
-  insertSet(discs: readonly Disc[], slot = 0): void {
+  /**
+   * Puts a set of discs in place of the drive's, the one at slot in the drive.
+   * The discs leaving lose their copy in the browser: when the CPC wrote to one
+   * and it was not downloaded since, the user is asked first, and false means
+   * they kept it (nothing changed).
+   */
+  insertSet(discs: readonly Disc[], slot = 0): boolean {
+    const question = replaceQuestion(this.set.all, this.downloaded, this.letter);
+    if (question !== undefined && !confirm(question)) return false;
     // A write still waiting for its delay belongs to a disc that is leaving.
     this.save.cancel();
     this.set.replace(discs, slot);
     this.load();
     void this.keep(() => saveDiscSet(storage, this.key, this.set.all, this.set.slot));
+    return true;
   }
 
   /**
@@ -97,8 +114,7 @@ export class DrivePanel {
       const disk = await openOrReport(file, parseDsk, MAX_FILE_BYTES.disc, this.notify);
       if (disk) discs.push({ disk, name: file.name, modified: false });
     }
-    if (discs.length === 0) return;
-    this.insertSet(discs);
+    if (discs.length === 0 || !this.insertSet(discs)) return;
     if (discs.length > 1)
       this.notify(t('drive.setInserted', { drive: this.letter, count: discs.length, name: this.fileName }));
   }
@@ -128,6 +144,7 @@ export class DrivePanel {
     const disc = this.set.current;
     if (!disc) return;
     disc.modified = true;
+    this.downloaded.written(disc);
     this.modifiedBadge.hidden = false;
     this.save();
     this.onChange?.();
@@ -171,15 +188,20 @@ export class DrivePanel {
     return saveDiscInDrive(storage, this.key, disc, this.set.swappable ? this.set.slot : undefined);
   }
 
-  /** Runs a save to the browser; one that fails leaves the discs only in this page. */
-  private async keep(save: () => Promise<void>): Promise<void> {
-    try {
-      await save();
-    } catch (error) {
-      // Quota exceeded, private browsing, storage blocked: the disc only lives in this page now.
-      console.warn('Could not keep the disc in the browser', error);
-      if (this.disk) this.notify(t('drive.notKept', { drive: this.letter }));
-    }
+  /**
+   * Runs a save to the browser once the saves before it are done; one that
+   * fails leaves the discs only in this page.
+   */
+  private keep(save: () => Promise<void>): Promise<void> {
+    return this.saves(async () => {
+      try {
+        await save();
+      } catch (error) {
+        // Quota exceeded, private browsing, storage blocked: the disc only lives in this page now.
+        console.warn('Could not keep the disc in the browser', error);
+        if (this.disk) this.notify(t('drive.notKept', { drive: this.letter }));
+      }
+    });
   }
 
   private bind(): void {
@@ -198,8 +220,10 @@ export class DrivePanel {
         this.insert(createBlankDisk(), 'blank.dsk');
       },
       download: () => {
-        const disk = this.disk;
-        if (disk) download(serializeDsk(disk), this.fileName || 'disc.dsk');
+        const disc = this.set.current;
+        if (!disc) return;
+        download(serializeDsk(disc.disk), this.fileName || 'disc.dsk');
+        this.downloaded.downloaded(disc);
       },
       eject: () => {
         this.insert(undefined);

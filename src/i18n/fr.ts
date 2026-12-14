@@ -261,6 +261,8 @@ export const fr: Translation = {
   'drive.swapped': 'Lecteur {drive} : {name} insérée',
   'drive.notKept':
     "Lecteur {drive} : ce navigateur n'a pas pu garder la disquette. Téléchargez-la pour garder vos modifications.",
+  'drive.replaceModified':
+    "Lecteur {drive} : le CPC a écrit sur {name} et elle n'a pas été téléchargée depuis. Ses modifications seront perdues. Continuer ?",
   'tape.empty': 'Pas de cassette',
   'tape.play': 'Lecture',
   'tape.stop': 'Stop',

@@ -186,6 +186,8 @@ class Emulator {
   /** After a failed frame: resets the CPC and runs the loop again. */
   restart(): void {
     this.reset();
+    // The error's Reset button is gone: the keyboard goes back to the CPC.
+    this.focus();
     this.loop.start();
   }
 
@@ -222,17 +224,21 @@ class Emulator {
     this.debugger.update();
   }
 
+  /**
+   * Restarts the CPC. The focus stays where it is: the toolbar gives it back
+   * to the screen after a mouse click only, so a keyboard user stays on the button.
+   */
   reset(): void {
     this.bootCommand.cancel();
     this.input.releaseAll();
     this.cpc.reset();
     this.debugger.update();
-    this.focus();
   }
 
   /** Restarts the CPC and types a command once BASIC is ready, e.g. RUN"GAME. */
   boot(command: string): void {
     this.reset();
+    this.focus();
     this.setPaused(false);
     this.bootCommand.schedule(command);
   }
@@ -312,9 +318,7 @@ function bindControls(emulator: Emulator, page: Page): void {
   bindDiskDrop(emulator, tabs, page.monitor);
   const driveA = emulator.drives[0];
   const editor = bindBasicEditor(byId('basic-editor'), {
-    insert: (disk, name) => {
-      driveA.insert(disk, name);
-    },
+    insert: (disk, name) => driveA.insert(disk, name),
     type: (text) => {
       router.show('emulator');
       emulator.typeText(text);
@@ -395,8 +399,8 @@ class GameSession implements GameHost {
     return this.game;
   }
 
-  insert(disk: DiskImage, name: string): void {
-    this.emulator.drives[0].insert(disk, name);
+  insert(disk: DiskImage, name: string): boolean {
+    return this.emulator.drives[0].insert(disk, name);
   }
 
   boot(command: string): void {

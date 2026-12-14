@@ -26,11 +26,22 @@ export interface FakeFailures {
   failOpen?: boolean;
 }
 
+/** An open database, as far as the store uses it. */
+interface FakeConnection {
+  onclose: Handler;
+  onversionchange: Handler;
+  close: () => void;
+}
+
 export class FakeIndexedDb {
   readonly stores = new Map<string, Map<string, unknown>>();
   readonly failures: FakeFailures = {};
-  /** Databases open right now: each must be closed once its transaction ends. */
+  /** Databases open right now. */
   openConnections = 0;
+  /** Connections opened so far. */
+  opens = 0;
+  /** The connections opened, to close them as the browser may. */
+  readonly connections: FakeConnection[] = [];
 
   readonly factory = {
     open: (): FakeRequest => {
@@ -44,6 +55,8 @@ export class FakeIndexedDb {
         const db = this.database();
         request.result = db;
         this.openConnections++;
+        this.opens++;
+        this.connections.push(db);
         if (this.stores.size === 0) request.onupgradeneeded?.call(request, new Event('upgradeneeded'));
         request.onsuccess?.call(request, new Event('success'));
       });
@@ -51,9 +64,11 @@ export class FakeIndexedDb {
     },
   } as unknown as IDBFactory;
 
-  private database(): unknown {
+  private database(): FakeConnection & Record<string, unknown> {
     let open = true;
     return {
+      onclose: null,
+      onversionchange: null,
       createObjectStore: (name: string) => {
         this.stores.set(name, new Map());
       },
