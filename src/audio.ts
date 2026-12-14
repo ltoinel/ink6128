@@ -40,7 +40,8 @@ export class AudioOutput {
   private context: AudioContext | undefined;
   private node: AudioWorkletNode | undefined;
   private machine: MachineNodes | undefined;
-  private starting: Promise<number> | undefined;
+  /** The graph being made or made (see start). */
+  private building: Promise<AudioContext> | undefined;
   private readonly drivePlan = new DriveSoundPlan();
   private isMuted = false;
   private machineOn = true;
@@ -69,12 +70,34 @@ export class AudioOutput {
   }
 
   /**
-   * Creates the audio graph. Browsers only allow this after a user gesture,
-   * so call it from a click or key handler. Resolves to the sample rate.
+   * Creates the audio graph, or resumes it when the browser suspended it
+   * (iOS in the background, a phone call: 'suspended' or Safari's
+   * 'interrupted'). Browsers only allow this after a user gesture, so call it
+   * from a click or key handler. Resolves to the sample rate. A graph that
+   * could not be made is made again on the next call, and each call asks
+   * the context to resume again: a resume the browser left pending does not
+   * keep the sound off for good.
    */
-  start(): Promise<number> {
-    this.starting ??= this.createGraph();
-    return this.starting;
+  async start(): Promise<number> {
+    this.building ??= this.createGraph().catch((error: unknown) => {
+      this.building = undefined;
+      throw error;
+    });
+    const context = await this.building;
+    await context.resume();
+    if (!this.context) {
+      this.context = context;
+      this.updateMachineLevel();
+    }
+    return context.sampleRate;
+  }
+
+  /** Called when the browser suspends, interrupts or resumes the sound. */
+  onStateChange: (() => void) | undefined;
+
+  /** The sound was started once: it may need resuming after the browser suspended it. */
+  get started(): boolean {
+    return this.context !== undefined;
   }
 
   /**
@@ -91,9 +114,19 @@ export class AudioOutput {
     this.node.port.postMessage(samples, [samples.buffer]);
   }
 
-  private async createGraph(): Promise<number> {
+  /** Makes the context, the worklet and the nodes; the context may still be suspended. */
+  private async createGraph(): Promise<AudioContext> {
     const context = new AudioContext({ latencyHint: 'interactive' });
-    await context.audioWorklet.addModule(workletUrl);
+    try {
+      await context.audioWorklet.addModule(workletUrl);
+    } catch (error) {
+      // The next start makes a new context: browsers limit how many a page keeps open.
+      void context.close();
+      throw error;
+    }
+    context.onstatechange = () => {
+      this.onStateChange?.();
+    };
     const node = new AudioWorkletNode(context, 'psg-player', { outputChannelCount: [2] });
     node.port.onmessage = (event: MessageEvent<QueueReport>) => {
       this.steer.update(event.data);
@@ -103,11 +136,8 @@ export class AudioOutput {
     const highPass = new BiquadFilterNode(context, { type: 'highpass', frequency: 20 });
     node.connect(highPass).connect(context.destination);
     this.machine = createMachineNodes(context);
-    await context.resume();
-    this.context = context;
     this.node = node;
-    this.updateMachineLevel();
-    return context.sampleRate;
+    return context;
   }
 
   /** Follows the drive motor: the hum spins up when it turns on and runs down when it stops. */

@@ -136,7 +136,7 @@ describe('the labels of a disc of disks/', () => {
     try {
       const started: [string, number | undefined][] = [];
       const host = {
-        insert: () => undefined,
+        insert: () => true,
         boot: () => undefined,
         flash: () => undefined,
         started: (game: GameListing, symbols?: SymbolTable) =>

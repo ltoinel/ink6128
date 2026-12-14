@@ -259,6 +259,8 @@ export const pt: Translation = {
   'drive.swapped': 'Unidade {drive}: {name} inserida',
   'drive.notKept':
     'Unidade {drive}: este navegador não conseguiu guardar a disquete. Descarregue-a para manter as alterações.',
+  'drive.replaceModified':
+    'Unidade {drive}: o CPC escreveu em {name} e ela não foi descarregada desde então. As alterações serão perdidas. Continuar?',
   'tape.empty': 'Sem cassete',
   'tape.play': 'Play',
   'tape.stop': 'Stop',

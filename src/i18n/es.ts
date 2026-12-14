@@ -260,6 +260,8 @@ export const es: Translation = {
   'drive.swapped': 'Unidad {drive}: {name} insertado',
   'drive.notKept':
     'Unidad {drive}: este navegador no ha podido guardar el disco. Descárgalo para conservar tus cambios.',
+  'drive.replaceModified':
+    'Unidad {drive}: el CPC ha escrito en {name} y no se ha descargado desde entonces. Sus cambios se perderán. ¿Continuar?',
   'tape.empty': 'Sin cinta',
   'tape.play': 'Reproducir',
   'tape.stop': 'Parar',

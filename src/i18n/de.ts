@@ -260,6 +260,8 @@ export const de: Translation = {
   'drive.swapped': 'Laufwerk {drive}: {name} eingelegt',
   'drive.notKept':
     'Laufwerk {drive}: Dieser Browser konnte die Diskette nicht speichern. Lade sie herunter, um deine Änderungen zu behalten.',
+  'drive.replaceModified':
+    'Laufwerk {drive}: Der CPC hat auf {name} geschrieben, und sie wurde seitdem nicht heruntergeladen. Ihre Änderungen gehen verloren. Fortfahren?',
   'tape.empty': 'Keine Kassette',
   'tape.play': 'Play',
   'tape.stop': 'Stopp',

@@ -58,7 +58,7 @@ describe('the discs of disks/', () => {
       await launchGame(
         listing,
         {
-          insert: (disk, name) => inserted.push([disk, name]),
+          insert: (disk, name) => inserted.push([disk, name]) > 0,
           boot: (command) => booted.push(command),
           flash: () => undefined,
           started: (game) => started.push(game),
@@ -70,8 +70,22 @@ describe('the discs of disks/', () => {
       expect(booted).toEqual([autostartCommand(parseDsk(bytes))]);
       expect(started).toEqual([listing]);
       // A disc rebuilt by the dev server is fetched again, not taken from the cache.
-      await launchGame(listing, { insert: () => 0, boot: () => 0, flash: () => 0 }, 'g/', 'no-cache');
+      await launchGame(listing, { insert: () => true, boot: () => 0, flash: () => 0 }, 'g/', 'no-cache');
       expect(fetchMock).toHaveBeenLastCalledWith('g/neonheat.dsk', { cache: 'no-cache' });
+      // The user kept the modified disc in drive A: the game is neither booted nor started.
+      booted.length = started.length = 0;
+      await launchGame(
+        listing,
+        {
+          insert: () => false,
+          boot: (command) => booted.push(command),
+          flash: () => undefined,
+          started: (game) => started.push(game),
+        },
+        'g/',
+      );
+      expect(booted).toEqual([]);
+      expect(started).toEqual([]);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -101,7 +115,7 @@ describe('the discs of disks/', () => {
   it('names the file and the status when a game cannot be fetched', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404, statusText: 'Not Found' })));
     try {
-      const host = { insert: () => 0, boot: () => 0, flash: () => 0 };
+      const host = { insert: () => true, boot: () => 0, flash: () => 0 };
       const listing: GameListing = {
         id: 'x',
         title: 'X',

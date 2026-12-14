@@ -56,8 +56,8 @@ const DEFAULT_LISTING = `10 MODE 1: INK 0,1: INK 1,24
 `;
 
 export interface BasicEditorActions {
-  /** Puts the generated disc in drive A. */
-  insert(disk: DiskImage, name: string): void;
+  /** Puts the generated disc in drive A; false when the user kept the modified disc that was in it. */
+  insert(disk: DiskImage, name: string): boolean;
   /** Types text on the CPC keyboard. */
   type(text: string): void;
   /** The disc in drive A, if any. */
@@ -191,7 +191,7 @@ class EditorPanel {
       'insert-run': () => {
         const built = this.build();
         if (!built) return;
-        this.actions.insert(built.disk, discImageName(built.file));
+        if (!this.actions.insert(built.disk, discImageName(built.file))) return;
         this.actions.type(`RUN"${built.file}\n`);
       },
       download: () => {

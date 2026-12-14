@@ -109,16 +109,20 @@ export class Toolbar {
       this.toggleMachineSounds();
       this.backToScreen(event);
     });
-    // Browsers only start audio after a user gesture: use the first one.
+    // Browsers only start audio after a user gesture: use the first one, and the next
+    // ones after the browser suspended it (iOS in the background, a phone call).
     for (const type of ['pointerdown', 'keydown'] as const) {
-      window.addEventListener(
-        type,
-        () => {
-          this.enableSound();
-        },
-        { once: true },
-      );
+      window.addEventListener(type, () => {
+        if (!this.soundFailed) this.enableSound();
+      });
     }
+    // Back on the page: try at once, a gesture may still be needed.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.devices.audio.started) this.enableSound();
+    });
+    this.devices.audio.onStateChange = () => {
+      this.showSound();
+    };
     this.joystickButton.addEventListener('click', (event) => {
       this.joystickButton.setAttribute('aria-pressed', String(this.toggleJoystick()));
       this.backToScreen(event);
@@ -207,11 +211,14 @@ export class Toolbar {
       .start()
       .then((sampleRate) => {
         psg.enableOutput(sampleRate);
+        this.soundFailed = false;
         this.showSound();
       })
       .catch((error: unknown) => {
         console.warn('Audio unavailable', error);
-        this.soundFailed = true;
+        // A sound that played once is only suspended: the next gesture resumes it.
+        // One that never started waits for the sound button, which tries again.
+        this.soundFailed = !audio.started;
         this.showSound();
       });
   }
