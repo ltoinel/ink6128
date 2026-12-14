@@ -87,9 +87,9 @@ FLAG = 1
   });
 
   it('accepts the usual alternative spellings', () => {
-    expect(
-      bytes(" sub a,b\n cp a,(hl)\n ld a,(ix)\n ex af,af'\n in f,(c)".replace(' in f,(c)', ' in (c)')),
-    ).toEqual([0x90, 0xbe, 0xdd, 0x7e, 0x00, 0x08, 0xed, 0x70]);
+    expect(bytes(" sub a,b\n cp a,(hl)\n ld a,(ix)\n ex af,af'\n in (c)")).toEqual([
+      0x90, 0xbe, 0xdd, 0x7e, 0x00, 0x08, 0xed, 0x70,
+    ]);
   });
 
   it('includes files and binaries', () => {
@@ -114,5 +114,65 @@ FLAG = 1
     expect(() => assemble('twice: nop\ntwice: nop')).toThrow(/Symbol twice is defined twice/);
     expect(() => assemble(' if 0\n else\n else\n endif')).toThrow(/Two ELSE/);
     expect(() => assemble('a:\n.x: nop\nb:\n.x: nop')).not.toThrow();
+  });
+
+  it('reports a circular EQU instead of giving it 0', () => {
+    expect(() => assemble('x equ y\ny equ x\n db x')).toThrow(/1: Symbol y cannot be resolved/);
+    expect(() => assemble('x equ x+1\n db x')).toThrow(/Symbol x cannot be resolved/);
+    expect(() => assemble('a equ b\nb equ nothere\n db a')).toThrow(AsmError);
+  });
+
+  it('resolves a chain of EQUs defined in reverse order', () => {
+    expect(bytes(' db s1\ns1 equ s2\ns2 equ s3\ns3 equ s4\ns4 equ 9\n ld a,s3')).toEqual([9, 0x3e, 9]);
+    expect(bytes('a equ b+1\nb equ c*2\nc equ 3\n db a,b')).toEqual([7, 6]);
+  });
+
+  it('accepts forward references in the bit number, RST and IM', () => {
+    expect(
+      bytes(' bit FLAG,a\n set FLAG,(ix+1)\n rst VEC\n im MODE\nFLAG equ 3\nVEC equ &38\nMODE equ 1'),
+    ).toEqual([0xcb, 0x5f, 0xdd, 0xcb, 0x01, 0xde, 0xff, 0xed, 0x56]);
+    expect(() => assemble(' bit FLAG,a\nFLAG equ 8')).toThrow(/Invalid operands for BIT/);
+  });
+
+  it('refuses code that goes past &FFFF', () => {
+    expect(() => assemble(' org &ffff\n db 1,2')).toThrow(/2: Code goes past &FFFF/);
+    expect(() => assemble(' org &fffe\n dw 1')).not.toThrow();
+    expect(assemble(' org &fffe\n dw 1\nlast:').symbols.get('LAST')).toBe(0x10000);
+  });
+
+  it('checks the count and the fill byte of DS', () => {
+    expect(() => assemble(' ds 2,300')).toThrow(/Byte out of range: 300/);
+    expect(() => assemble(' ds -1')).toThrow(/DS count out of range: -1/);
+    expect(bytes(' ds 2,-1')).toEqual([0xff, 0xff]);
+  });
+
+  it('refuses characters that have no CPC code', () => {
+    expect(() => assemble(' db "é"')).toThrow(/Character "é" is not ASCII/);
+    expect(() => assemble(" ld a,'é'")).toThrow(/Character "é" is not ASCII/);
+    expect(() => assemble(' db "🙂"')).toThrow(/is not ASCII/);
+  });
+
+  it('reads h-suffixed hexadecimal that starts like a binary number', () => {
+    expect(bytes(' db 0B1h, 0B0h, 0b10, 0b1h+1\n dw 0B10h')).toEqual([0xb1, 0xb0, 2, 0xb2, 0x10, 0x0b]);
+  });
+
+  it('reads a one-character string in an expression as its code', () => {
+    expect(bytes(' db "A"+&80, "AB", \'C\'+1\n ld a,"A"\n cp "z"')).toEqual([
+      0xc1, 0x41, 0x42, 0x44, 0x3e, 0x41, 0xfe, 0x7a,
+    ]);
+  });
+
+  it('takes single and double quotes alike for DB strings', () => {
+    expect(bytes(" db 'AB;C', \"it's\", '\"' ; comment")).toEqual([
+      0x41, 0x42, 0x3b, 0x43, 0x69, 0x74, 0x27, 0x73, 0x22,
+    ]);
+    // no escapes, as in Maxam: the backslash only lets '\'' stand for a quote
+    expect(bytes(" db '\\'', '\\n'")).toEqual([0x27, 0x6e]);
+  });
+
+  it('accepts the implicit A of ADD, ADC and SBC, and IN F,(C)', () => {
+    expect(bytes(' add b\n adc (hl)\n sbc 5\n add a,c\n in f,(c)\n add hl,de')).toEqual([
+      0x80, 0x8e, 0xde, 0x05, 0x81, 0xed, 0x70, 0x19,
+    ]);
   });
 });
