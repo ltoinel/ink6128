@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { buildId, stampServiceWorker } from '../scripts/service-worker';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildId, listFiles, stampServiceWorker } from '../scripts/service-worker';
 
 const SOURCE = readFileSync('public/sw.js', 'utf8');
 const ORIGIN = 'https://ink6128.com';
@@ -46,10 +49,10 @@ class FakeCaches {
 }
 
 /** Runs sw.js (as the build stamps it) with a fake network and cache storage. */
-function loadWorker(build: string, network: (url: string) => Promise<Response>) {
+function loadWorker(build: string, network: (url: string) => Promise<Response>, assets: string[] = []) {
   const handlers = new Map<string, Handler>();
   const caches = new FakeCaches();
-  runInNewContext(stampServiceWorker(SOURCE, build), {
+  runInNewContext(stampServiceWorker(SOURCE, build, assets), {
     self: {
       location: { origin: ORIGIN },
       addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
@@ -122,6 +125,18 @@ describe('the service worker', () => {
     expect(await (await worker.get('/disks/aurora.dsk'))?.text()).toBe('rom v2');
   });
 
+  it("precaches the page's bundled assets, which the old worker may have fetched into its own cache", async () => {
+    const worker = loadWorker('2', online('x'), ['./assets/index-new.js', './assets/audio-worklet-new.js']);
+    const old = await worker.caches.open('ink6128-1');
+    await old.add('./assets/index-new.js');
+    await worker.run('install', {});
+    await worker.run('activate', {});
+    const cache = worker.caches.stores.get('ink6128-2');
+    expect(cache?.has(`${ORIGIN}/assets/index-new.js`)).toBe(true);
+    expect(cache?.has(`${ORIGIN}/assets/audio-worklet-new.js`)).toBe(true);
+    expect(worker.caches.stores.has('ink6128-1')).toBe(false);
+  });
+
   it('leaves llms.txt to the network', async () => {
     const worker = loadWorker('b', online('text'));
     expect(await worker.get('/llms.txt')).toBeUndefined();
@@ -129,16 +144,51 @@ describe('the service worker', () => {
 });
 
 describe('the build id of the service worker', () => {
-  it('changes with the page or an asset, not with the order of the assets', () => {
-    const id = buildId('1.5.0', '<html>', ['index-a.js', 'index-b.css']);
+  const files = [
+    { path: 'index.html', content: '<html>' },
+    { path: 'assets/index-a.js', content: 'js' },
+    { path: 'disks/aurora.dsk', content: new Uint8Array([1, 2, 3]) },
+  ];
+
+  it('changes with the content of any file the worker serves, not with their order', () => {
+    const id = buildId('1.5.0', files);
     expect(id).toMatch(/^1\.5\.0-[0-9a-f]{12}$/);
-    expect(buildId('1.5.0', '<html>', ['index-b.css', 'index-a.js'])).toBe(id);
-    expect(buildId('1.5.0', '<html>', ['index-c.js', 'index-b.css'])).not.toBe(id);
-    expect(buildId('1.5.0', '<html lang>', ['index-a.js', 'index-b.css'])).not.toBe(id);
+    expect(buildId('1.5.0', [...files].reverse())).toBe(id);
+    // Same names, a disc changed: a new cache, or the old disc would be served.
+    const disc = { path: 'disks/aurora.dsk', content: new Uint8Array([1, 2, 4]) };
+    expect(buildId('1.5.0', [files[0], files[1], disc])).not.toBe(id);
+    for (const path of ['roms/cpc6128.rom', 'basic/index.json', 'disks/aurora.png'])
+      expect(buildId('1.5.0', [...files, { path, content: 'x' }])).not.toBe(id);
+    expect(buildId('1.5.0', [{ path: 'index.html', content: '<html lang>' }, ...files.slice(1)])).not.toBe(
+      id,
+    );
+    expect(buildId('1.5.1', files)).not.toBe(id);
   });
 
-  it('is written in the worker, which must have the line to stamp', () => {
-    expect(stampServiceWorker(SOURCE, '1.5.0-abc')).toContain("const BUILD = '1.5.0-abc';");
+  it('leaves out the worker itself and the files for crawlers', () => {
+    const id = buildId('1.5.0', files);
+    for (const path of ['sw.js', 'llms.txt', 'llms-full.txt'])
+      expect(buildId('1.5.0', [...files, { path, content: 'changes' }])).toBe(id);
+  });
+
+  it('lists the built files with their paths', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ink6128-sw-'));
+    try {
+      mkdirSync(join(dir, 'assets'));
+      writeFileSync(join(dir, 'index.html'), '');
+      writeFileSync(join(dir, 'assets', 'index-a.js'), '');
+      expect(listFiles(dir)).toEqual(['assets/index-a.js', 'index.html']);
+      expect(listFiles(join(dir, 'none'))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('is written in the worker with the assets, which must have the lines to stamp', () => {
+    const stamped = stampServiceWorker(SOURCE, '1.5.0-abc', ['./assets/b.js', './assets/a.css']);
+    expect(stamped).toContain("const BUILD = '1.5.0-abc';");
+    expect(stamped).toContain('const ASSETS = ["./assets/a.css","./assets/b.js"];');
     expect(() => stampServiceWorker('const CACHE = 1;', 'x')).toThrow(/BUILD/);
+    expect(() => stampServiceWorker("const BUILD = 'dev';", 'x')).toThrow(/ASSETS/);
   });
 });

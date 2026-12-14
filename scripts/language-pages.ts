@@ -7,6 +7,7 @@
  * the path.
  */
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TRANSLATIONS, type Language, type Translation } from '../src/i18n/i18n';
@@ -65,16 +66,47 @@ function setLink(html: string, rel: string, href: string): string {
   return html.replace(link, `$1${href}$2`);
 }
 
-/** What the build adds to the structured data: the version and the day it was built. */
+/** What the build adds to the structured data: the version and the day of its last change. */
 export interface BuildFacts {
   version: string;
   dateModified: string;
 }
 
-/** The version in package.json, and today's date. */
+/** The date (UTC) of the last commit, as `git log` gives it; undefined outside a git checkout. */
+function lastCommitDate(root: string): string | undefined {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cI'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The day the sources last changed, so that building the same commit on
+ * another day gives the same page (and the same service worker cache id):
+ * the last commit's date, else SOURCE_DATE_EPOCH (seconds, the convention of
+ * reproducible builds), else today when neither is known.
+ */
+export function sourceDate(
+  commitDate: string | undefined,
+  epoch: string | undefined,
+  today: Date = new Date(),
+): string {
+  const commit = commitDate ? new Date(commitDate) : undefined;
+  if (commit && !Number.isNaN(commit.getTime())) return commit.toISOString().slice(0, 10);
+  const seconds = epoch ? Number(epoch) : Number.NaN;
+  if (Number.isFinite(seconds)) return new Date(seconds * 1000).toISOString().slice(0, 10);
+  return today.toISOString().slice(0, 10);
+}
+
+/** The version in package.json, and the day of the last commit. */
 export function buildFacts(root = '.'): BuildFacts {
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
-  return { version, dateModified: new Date().toISOString().slice(0, 10) };
+  return { version, dateModified: sourceDate(lastCommitDate(root), process.env.SOURCE_DATE_EPOCH) };
 }
 
 /**

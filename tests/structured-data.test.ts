@@ -1,6 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { buildFacts, languageAddress, translatePage, withStructuredData } from '../scripts/language-pages';
+import {
+  buildFacts,
+  languageAddress,
+  sourceDate,
+  translatePage,
+  withStructuredData,
+} from '../scripts/language-pages';
 import {
   faqEntries,
   readWebApplication,
@@ -112,12 +119,24 @@ describe('structured data', () => {
     },
   );
 
-  it('reads the version from package.json and dates the build', () => {
+  it('reads the version from package.json and dates the build by its last commit', () => {
     const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-    expect(buildFacts()).toEqual({
-      version,
-      dateModified: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as string,
-    });
+    const commit = execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim();
+    expect(buildFacts()).toEqual({ version, dateModified: new Date(commit).toISOString().slice(0, 10) });
+  });
+
+  it('gives the same date whatever the day of the build', () => {
+    const monday = new Date('2027-01-04T12:00:00Z');
+    const friday = new Date('2027-01-08T12:00:00Z');
+    // The commit's date, in UTC.
+    expect(sourceDate('2026-12-14T00:53:15+01:00', undefined, monday)).toBe('2026-12-13');
+    expect(sourceDate('2026-12-14T00:53:15+01:00', '0', friday)).toBe('2026-12-13');
+    // Outside git, SOURCE_DATE_EPOCH (seconds).
+    expect(sourceDate(undefined, '1765670400', monday)).toBe('2025-12-14');
+    expect(sourceDate('not a date', '1765670400', friday)).toBe('2025-12-14');
+    // Neither: the day of the build.
+    expect(sourceDate(undefined, undefined, monday)).toBe('2027-01-04');
+    expect(sourceDate(undefined, 'soon', friday)).toBe('2027-01-08');
   });
 
   it('has no FAQ without the help section, and keeps "</" from closing the script', () => {

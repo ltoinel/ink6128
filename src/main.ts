@@ -532,13 +532,21 @@ function exposeToConsole(emulator: Emulator): void {
 /** Installs the service worker (production only): the page then works offline and installs as an app. */
 function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  navigator.serviceWorker
+  const container = navigator.serviceWorker;
+  // What the page loaded, maybe before the worker was there or through an older one.
+  const sendLoaded = (worker: ServiceWorker | null | undefined): void => {
+    const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
+    worker?.postMessage({ cache: [location.href.split('#')[0], ...loaded] });
+  };
+  // A new deployment's worker takes over an open page (skipWaiting, claim): it has its own cache.
+  container.addEventListener('controllerchange', () => {
+    sendLoaded(container.controller);
+  });
+  container
     .register(`${ROOT}sw.js`)
-    .then(() => navigator.serviceWorker.ready)
+    .then(() => container.ready)
     .then((registration) => {
-      // What this first visit loaded before the worker was there.
-      const loaded = performance.getEntriesByType('resource').map((entry) => entry.name);
-      registration.active?.postMessage({ cache: [location.href.split('#')[0], ...loaded] });
+      sendLoaded(container.controller ?? registration.active);
     })
     .catch((error: unknown) => {
       console.warn('No offline mode', error);

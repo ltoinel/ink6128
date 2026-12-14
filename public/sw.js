@@ -10,11 +10,15 @@
  * llms.txt and llms-full.txt are for crawlers: they are neither precached nor
  * kept, and always come from the network.
  *
- * Each build has its own cache: the build writes its id in BUILD
- * (scripts/service-worker.ts), and the new worker deletes the caches of the
- * builds before it when it takes over, so old assets do not pile up.
+ * Each build has its own cache: the build writes its id in BUILD and the
+ * page's bundled assets in ASSETS (scripts/service-worker.ts). The new worker
+ * precaches them with the shell, so the new page starts offline even when its
+ * files were first fetched through the old worker, and deletes the caches of
+ * the builds before it when it takes over, so old assets do not pile up.
  */
 const BUILD = 'dev';
+/** The page's hashed scripts, styles and audio worklet (none in development). */
+const ASSETS = [];
 const CACHE_PREFIX = 'ink6128-';
 const CACHE = `${CACHE_PREFIX}${BUILD}`;
 /** Files for crawlers, left to the network. */
@@ -42,7 +46,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled([...SHELL, ...ASSETS].map((url) => cache.add(url))))
       .then(() => self.skipWaiting()),
   );
 });
