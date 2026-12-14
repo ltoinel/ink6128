@@ -128,9 +128,14 @@ describe('the BASIC 1.1 detokeniser', () => {
   it('reports tokens BASIC 1.1 does not have, and cut lines', () => {
     expect(() => listOne(0xe2)).toThrow(/Unknown BASIC token &E2/);
     expect(() => listOne(0xff, 0x30)).toThrow(/Unknown BASIC function &FF &30/);
-    // A line whose real number is cut by the end of the line.
+    // A line whose number is cut by the end of the line.
     expect(() => detokenize(Uint8Array.of(7, 0, 10, 0, 0x19, 0, 0))).not.toThrow();
     expect(() => detokenize(Uint8Array.of(6, 0, 10, 0, 0x1a, 0, 0, 0))).toThrow(/cut short/);
+    // A real constant (5 bytes) cut short, at the end of the file or with a line after it.
+    expect(() => detokenize(Uint8Array.of(8, 0, 10, 0, 0x1f, 0, 0, 0))).toThrow(/cut short/);
+    expect(() => detokenize(Uint8Array.of(8, 0, 10, 0, 0x1f, 0, 0, 0, 6, 0, 20, 0, 0x8a, 0))).toThrow(
+      /cut short/,
+    );
   });
 });
 
